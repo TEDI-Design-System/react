@@ -136,13 +136,10 @@ export interface CollapseProps extends BreakpointSupport<CollapseBreakpointProps
    */
   contentAsRegion?: boolean;
   /**
-   * Renders the toggle button inside a heading of this level, following the WAI-ARIA accordion
-   * pattern: one control, named once by its visible text, that is also a heading. Pass the label as
-   * `openText` / `closeText`; a single one is used for both states. In this mode `title` is not
-   * rendered (it would repeat the button's name), and the whole row is the button. Leave unset to keep
-   * the title next to the toggle.
+   * Wraps the toggle button in a heading of this level (the WAI-ARIA accordion pattern). The label comes
+   * from `openText` / `closeText`, and `title` is not rendered. There is no `h1`: that is for the page title.
    */
-  headingLevel?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+  headingLevel?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 }
 
 export const Collapse = (props: CollapseProps): JSX.Element => {
