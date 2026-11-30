@@ -89,6 +89,9 @@ describe('footer-responsive', () => {
 
     it('lists nothing when the state never changes', () => {
       expect(getSwitchPoints<number>([], isPositive)).toEqual([]);
+    });
+
+    it('switches at `xs` when it starts on and no value applies there', () => {
       expect(
         getSwitchPoints<number>(
           [
