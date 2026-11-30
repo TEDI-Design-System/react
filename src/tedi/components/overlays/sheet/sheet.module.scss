@@ -188,10 +188,6 @@ $sheet-fade-duration: 200ms;
   cursor: grabbing;
 }
 
-.tedi-sheet__collapse-toggle > * {
-  scale: 1 -1;
-}
-
 .tedi-sheet__body {
   flex: 1 1 auto;
   padding: var(--tedi-sheet-body-padding);
