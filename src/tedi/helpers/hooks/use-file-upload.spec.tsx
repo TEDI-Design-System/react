@@ -121,6 +121,8 @@ describe('useFileUpload — more files than a single-file field holds', () => {
 describe('useFileUpload — replacing the file of a single-file field', () => {
   const pdf = (name: string) => makeFile(name, 'application/pdf');
 
+  afterEach(() => jest.useRealTimers());
+
   it('calls onDelete for the replaced file, after onChange', () => {
     const calls: string[] = [];
     const { result } = renderHook(() =>
@@ -154,7 +156,6 @@ describe('useFileUpload — replacing the file of a single-file field', () => {
     expect(result.current.innerFiles[0]).toBe(listed);
     expect(onDelete).not.toHaveBeenCalled();
     expect(result.current.announcement).toBe(`file-upload.duplicates-skipped ${q('scan.pdf')} 1`);
-    jest.useRealTimers();
   });
 
   it('still replaces the file with a different one of the same name', () => {
@@ -182,7 +183,6 @@ describe('useFileUpload — replacing the file of a single-file field', () => {
     expect(result.current.innerFiles).toHaveLength(1);
     expect(result.current.innerFiles[0]).toBe(listed);
     expect(result.current.announcement).toBe(`file-upload.duplicates-skipped ${q('scan.pdf')} 1`);
-    jest.useRealTimers();
   });
 
   it.each(['rename', 'replace'] as const)(
@@ -232,6 +232,46 @@ describe('useFileUpload — removing files', () => {
     });
 
     expect(calls).toEqual(['change 2', 'delete a.pdf', 'change 0', 'delete b.pdf', 'delete c.pdf']);
+  });
+});
+
+describe('useFileUpload — a controlled list that keeps a file the user removed', () => {
+  it('keeps the reason of a rejected file while the file is still listed', () => {
+    const onChange = jest.fn();
+    const view = renderHook(
+      ({ files }) => useFileUpload({ files, onChange, multiple: true, accept: '.pdf', keepRejectedFiles: true }),
+      { initialProps: { files: [] as NonNullable<Parameters<typeof useFileUpload>[0]['files']> } }
+    );
+    const reason = `file-upload.extension-rejected ${q('notes.txt')} 1`;
+
+    act(() => view.result.current.onFileChange(changeEvent([makeFile('notes.txt', 'text/plain')])));
+    const listed = onChange.mock.calls[0][0];
+    view.rerender({ files: listed });
+
+    expect(view.result.current.rejectionError).toBe(reason);
+
+    // The parent is asked to remove the file, and does not.
+    act(() => view.result.current.onFileRemove(listed[0]));
+    view.rerender({ files: listed });
+
+    expect(view.result.current.rejectionError).toBe(reason);
+  });
+
+  it('keeps the reasons of a selection the parent has not listed yet', () => {
+    const onChange = jest.fn();
+    const view = renderHook(
+      ({ files }) => useFileUpload({ files, onChange, multiple: true, accept: '.pdf', keepRejectedFiles: true }),
+      { initialProps: { files: [] as NonNullable<Parameters<typeof useFileUpload>[0]['files']> } }
+    );
+
+    // A second selection arrives before the parent has listed the first.
+    act(() => view.result.current.onFileChange(changeEvent([makeFile('notes.txt', 'text/plain')])));
+    act(() => view.result.current.onFileChange(changeEvent([makeFile('todo.txt', 'text/plain')])));
+    view.rerender({ files: [...onChange.mock.calls[0][0], ...onChange.mock.calls[1][0]] });
+
+    expect(view.result.current.rejectionError).toBe(
+      `file-upload.extension-rejected ${q('notes.txt')}, ${q('todo.txt')} 2`
+    );
   });
 });
 
@@ -306,7 +346,7 @@ describe('useFileUpload — accept matched on the end of the file name', () => {
 describe('useFileUpload — a rejected file in a single-file field that keeps rejected files', () => {
   const big = (name: string) => sizedFile(name, 20);
   const small = (name: string) => sizedFile(name, 5);
-  const setup = (defaultFiles: { id: string; name: string; isValid?: boolean }[] = []) => {
+  const setup = (defaultFiles: { id: string; name: string; isValid?: boolean; error?: string }[] = []) => {
     const onDelete = jest.fn();
     const view = renderHook(() => useFileUpload({ maxSize: 10, keepRejectedFiles: true, defaultFiles, onDelete }));
 
@@ -321,6 +361,15 @@ describe('useFileUpload — a rejected file in a single-file field that keeps re
     expect(result.current.innerFiles).toEqual([expect.objectContaining({ name: 'big.pdf', isValid: false })]);
     expect(result.current.unlistedRejectionError).toBeUndefined();
     expect(result.current.errorHelper?.text).toBe(`file-upload.size-rejected ${q('big.pdf')} 1`);
+  });
+
+  it('replaces a file that carries an error, though it is not marked invalid', () => {
+    const { result, onDelete } = setup([{ id: '1', name: 'cv.pdf', error: 'Server error' }]);
+
+    act(() => result.current.onFileChange(changeEvent([big('big.pdf')])));
+
+    expect(result.current.innerFiles).toEqual([expect.objectContaining({ name: 'big.pdf', isValid: false })]);
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a valid file in place and names the rejected one under the field', () => {
@@ -393,6 +442,26 @@ describe('useFileUpload — rejection summaries after a language switch', () => 
 });
 
 describe('useFileUpload — onFileRemove error clearing', () => {
+  it('drops the summary of discarded files with the last file that only carries an error', () => {
+    const { result } = renderHook(() =>
+      useFileUpload({
+        multiple: true,
+        accept: '.pdf',
+        defaultFiles: [
+          { id: '1', name: 'a.pdf', error: 'Server error' },
+          { id: '2', name: 'b.pdf' },
+        ],
+      })
+    );
+
+    act(() => result.current.onFileChange(changeEvent([makeFile('notes.txt', 'text/plain')])));
+    expect(result.current.unlistedRejectionError).toBeDefined();
+
+    act(() => result.current.onFileRemove(result.current.innerFiles[0]));
+
+    expect(result.current.unlistedRejectionError).toBeUndefined();
+  });
+
   it('clears a batch rejection error when the last file is removed (empty field)', () => {
     const { result } = renderHook(() =>
       useFileUpload({ multiple: true, maxSize: 0.00001, defaultFiles: [{ name: 'ok.jpg', id: 'v1' }] })
@@ -667,6 +736,14 @@ describe('useFileUpload — duplicates', () => {
     ]);
   });
 
+  it('keeps a `$` in the name of a folder file as it is', () => {
+    const { result } = renderHook(() => useFileUpload({ multiple: true }));
+
+    act(() => result.current.onFileChange(changeEvent([inFolder('a', 'cost$&.pdf')])));
+
+    expect(result.current.innerFiles[0].webkitRelativePath).toBe('a/cost$&.pdf');
+  });
+
   it('keeps the folder path when renaming a duplicate, with the new name as its last segment', () => {
     const { result } = renderHook(() => useFileUpload({ multiple: true, duplicates: 'rename' }));
 
@@ -805,19 +882,34 @@ describe('useFileUpload — an upload the consumer reports back', () => {
     ).toBe(`file-upload.uploaded ${q('a.pdf')} 1`);
   });
 
-  it.each([
-    [true, false],
-    [false, true],
-  ])('keeps same-named files without an id apart by their order (loading: %s, %s)', (first, second) => {
+  it('tells same-named files without an id apart by their size, whatever their order', () => {
     expect(
       announcedAfter(
         [
-          { name: 'a.pdf', isLoading: first },
-          { name: 'a.pdf', isLoading: second },
+          { name: 'a.pdf', size: 1, isLoading: true },
+          { name: 'a.pdf', size: 2 },
         ],
-        [{ name: 'a.pdf' }, { name: 'a.pdf' }]
+        [
+          { name: 'a.pdf', size: 2 },
+          { name: 'a.pdf', size: 1 },
+        ]
       )
     ).toBe(`file-upload.uploaded ${q('a.pdf')} 1`);
+  });
+
+  it('does not pass the upload state of a removed file on to its namesake', () => {
+    const namesake = { name: 'a.pdf' };
+
+    expect(announcedAfter([{ name: 'a.pdf', isLoading: true }, namesake], [namesake])).toBe('');
+    expect(
+      announcedAfter(
+        [
+          { name: 'a.pdf', size: 1, isLoading: true },
+          { name: 'a.pdf', size: 2 },
+        ],
+        [{ name: 'a.pdf', size: 2 }]
+      )
+    ).toBe('');
   });
 
   it('reads a queued upload result once', () => {
@@ -962,8 +1054,20 @@ describe('getFileUploadFeedback', () => {
       hint: 'Max 1 MB. Own',
       invalid: true,
       ids: { error: 'field-error', success: undefined, hint: 'field-helper' },
+      helperProps: { error: undefined, success: undefined, hint: undefined },
       describedBy: 'field-error field-helper',
     });
+  });
+
+  it('keeps the class and position of the deprecated helper on the message its text lands in', () => {
+    const helper = { type: 'error' as const, text: 'Helper', className: 'own', position: 'right' as const };
+
+    expect(feedback({ helper }).helperProps).toEqual({
+      error: { className: 'own', position: 'right' },
+      success: undefined,
+      hint: undefined,
+    });
+    expect(feedback({ error: 'Own error', helper }).helperProps.error).toBeUndefined();
   });
 
   it('is invalid through an error or the invalid flag, and hides success either way', () => {

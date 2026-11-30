@@ -110,12 +110,17 @@ describe('FileDropzone focus after removing a file', () => {
     });
   });
 
-  it('restores the focus when a controlled list re-renders before the file leaves', () => {
+  const withoutIds: FileUploadFile[] = files.map(({ name }) => ({ name }));
+
+  it.each([
+    ['with ids', files],
+    ['without ids', withoutIds],
+  ])('restores the focus when a controlled list re-renders before the file leaves, %s', (_, initial) => {
     jest.useFakeTimers();
 
-    // The parent first writes the list back with the file still in it, then drops it.
+    // The parent first writes the list back as copies, with the file still in it, then drops it.
     const TwoStepRemoval = () => {
-      const [list, setList] = React.useState(files);
+      const [list, setList] = React.useState(initial);
 
       return (
         <FileDropzone

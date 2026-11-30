@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import { useBreakpoint } from '../../../helpers';
@@ -30,5 +30,17 @@ describe('FileUpload add button size', () => {
     render(<FileUpload id="inline" name="inline" label="Files" size={size} />);
 
     expect(addButton()).toHaveClass('tedi-btn--small');
+  });
+});
+
+describe('FileUpload clear button', () => {
+  it('is an icon button from md up, which clears the files and moves focus to the add button', () => {
+    (useBreakpoint as jest.Mock).mockReturnValue('md');
+    render(<FileUpload id="inline" name="inline" label="Files" defaultFiles={[{ id: '1', name: 'a.pdf' }]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+
+    expect(screen.queryByText('a.pdf')).not.toBeInTheDocument();
+    expect(addButton()).toHaveFocus();
   });
 });

@@ -211,6 +211,8 @@ const joinFeedback = (parts: React.ReactNode[]): React.ReactNode => {
   return present.map((part, index) => React.createElement(React.Fragment, { key: index }, index > 0 && '. ', part));
 };
 
+type HelperProps = Pick<FeedbackTextProps, 'className' | 'position'>;
+
 /**
  * What a file field shows under itself: one validation message at most (an error, or a success
  * while the field is not invalid) and one hint, each joining the component's text and the consumer's.
@@ -235,6 +237,7 @@ export const getFileUploadFeedback = ({
   hint?: React.ReactNode;
   invalid: boolean;
   ids: { error?: string; success?: string; hint?: string };
+  helperProps: { error?: HelperProps; success?: HelperProps; hint?: HelperProps };
   describedBy?: string;
 } => {
   const helperError = helper?.type === 'error' ? helper.text : undefined;
@@ -250,9 +253,13 @@ export const getFileUploadFeedback = ({
   const successText = isInvalid ? undefined : ownSuccess;
   const hintText = joinFeedback([restrictionsHint, ownHint]);
 
-  // A deprecated `helper` keeps its own id, on the message its text lands in.
+  // A deprecated `helper` keeps its id, class and position on the message its text lands in.
+  const isHelpers = (own: React.ReactNode, helperText: React.ReactNode): boolean =>
+    isPresent(helperText) && own === helperText;
   const idFor = (suffix: string, own: React.ReactNode, helperText: React.ReactNode): string =>
-    (isPresent(helperText) && own === helperText && helper?.id) || `${id}-${suffix}`;
+    (isHelpers(own, helperText) && helper?.id) || `${id}-${suffix}`;
+  const propsFor = (own: React.ReactNode, helperText: React.ReactNode): HelperProps | undefined =>
+    isHelpers(own, helperText) ? { className: helper?.className, position: helper?.position } : undefined;
   const ids = {
     error: errorText ? idFor('error', ownError, helperError) : undefined,
     success: successText ? idFor('success', ownSuccess, helperSuccess) : undefined,
@@ -265,26 +272,40 @@ export const getFileUploadFeedback = ({
     hint: hintText,
     invalid: isInvalid,
     ids,
+    helperProps: {
+      error: propsFor(ownError, helperError),
+      success: propsFor(ownSuccess, helperSuccess),
+      hint: propsFor(ownHint, helperHint),
+    },
     describedBy: [ids.error, ids.success, ids.hint].filter(Boolean).join(' ') || undefined,
   };
 };
 
 const generateId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+/** A file is invalid when it is marked so, or when it carries an error. */
+const isInvalidFile = (file: FileUploadFile): boolean => file.isValid === false || !!file.error;
+
+const countBy = <T>(items: T[]): Map<T, number> =>
+  items.reduce((counts, item) => counts.set(item, (counts.get(item) ?? 0) + 1), new Map<T, number>());
+
+// `/` cannot be part of a file name, so this never meets a real one.
+const toDetailKey = (file: FileUploadFile): string => `${file.name}/${file.size}/${file.lastModified}`;
+
 // A file is followed by its id. Without one it is followed by its name, so a copy still counts as
-// the same file, and same-named files by their order.
+// the same file, unless files share the name: those are told apart by size and mtime, or else
+// followed as objects. Never by their order, which a removal would shift.
 const uploadKeysOf = (files: FileUploadFile[]): unknown[] => {
-  const repeats = new Map<string, number>();
+  const named = files.filter((file) => file.id === undefined && file.name !== undefined);
+  const names = countBy(named.map((file) => file.name));
+  const details = countBy(named.map(toDetailKey));
 
   return files.map((file) => {
     if (file.id !== undefined) return file.id;
     if (file.name === undefined) return file;
+    if (names.get(file.name) === 1) return file.name;
 
-    const repeat = repeats.get(file.name) ?? 0;
-
-    repeats.set(file.name, repeat + 1);
-    // `/` cannot be part of a file name, so this never meets a real one.
-    return repeat ? `${file.name}/${repeat}` : file.name;
+    return details.get(toDetailKey(file)) === 1 ? toDetailKey(file) : file;
   });
 };
 
@@ -307,7 +328,7 @@ const copyFile = (file: File, name: string = file.name): File => {
 
   if (file.webkitRelativePath) {
     Object.defineProperty(copy, 'webkitRelativePath', {
-      value: file.webkitRelativePath.replace(/[^/]+$/, name),
+      value: file.webkitRelativePath.replace(/[^/]+$/, () => name),
       configurable: true,
     });
   }
@@ -459,8 +480,7 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       const key = keys[index];
       const before = uploadStates.current.get(key);
       const quoted = `'${file.name ?? ''}'`;
-      // A file that carries an error has failed, whatever `isValid` says.
-      const invalid = file.isValid === false || !!file.error;
+      const invalid = isInvalidFile(file);
 
       if (before && !before.invalid && invalid) {
         failed.push(
@@ -515,7 +535,12 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
     rejections.forEach(({ name, reasons, message }) => {
       const quoted = `'${name}'`;
       reasons.forEach((reason) => builtIn[reason].push(quoted));
-      if (message) custom.set(message, [...(custom.get(message) ?? []), quoted]);
+      if (message) {
+        const names = custom.get(message);
+
+        if (names) names.push(quoted);
+        else custom.set(message, [quoted]);
+      }
     });
 
     return (
@@ -572,6 +597,12 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
     return actualFiles.filter((file) => !displaced.has(toNameKey(file)));
   };
 
+  // A controlled parent may keep the file, or list it later, so a reason is dropped only when the
+  // hook itself takes the file out.
+  const forgetReason = (file: FileUploadFile): void => {
+    if (!isControlled && file.id) rejectionsById.current.delete(file.id);
+  };
+
   const onFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     if (event.target.files) {
       const { skipped, fresh } = resolveDuplicates(Array.from(event.target.files));
@@ -625,7 +656,7 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       const trimmed = !multiple && kept.filter((file) => file.isValid).length > 1 ? single : undefined;
 
       // A rejected newcomer never takes the place of a valid file.
-      const displaces = !!single?.isValid || !actualFiles.some((file) => file.isValid !== false);
+      const displaces = !!single?.isValid || actualFiles.every(isInvalidFile);
 
       let newFiles = actualFiles;
       if (kept.length && (multiple || displaces)) {
@@ -647,7 +678,7 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       actualFiles
         .filter((file) => !newFiles.includes(file))
         .forEach((file) => {
-          if (file.id) rejectionsById.current.delete(file.id);
+          forgetReason(file);
           onDelete?.(file);
         });
 
@@ -687,11 +718,11 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
     if (!isControlled) {
       setInnerFiles(newFiles);
     }
-    if (file.id) rejectionsById.current.delete(file.id);
+    forgetReason(file);
     onChange?.(newFiles);
     onDelete?.(file);
 
-    if (newFiles.length === 0 || (file.isValid === false && !newFiles.some((f) => f.isValid === false))) {
+    if (newFiles.length === 0 || (isInvalidFile(file) && !newFiles.some(isInvalidFile))) {
       setUnlistedRejections([]);
     }
 
@@ -709,9 +740,11 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       setInnerFiles([]);
     }
     onChange?.([]);
-    deletedFiles.forEach((file) => onDelete?.(file));
+    deletedFiles.forEach((file) => {
+      forgetReason(file);
+      onDelete?.(file);
+    });
     setUnlistedRejections([]);
-    rejectionsById.current.clear();
 
     announce(getLabel('file-upload.cleared'));
 

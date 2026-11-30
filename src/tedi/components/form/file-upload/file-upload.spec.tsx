@@ -153,6 +153,97 @@ describe('FileUpload component', () => {
     expect(addButton()).toHaveAccessibleName('Report file-upload.add');
   });
 
+  it('takes its id from a surrounding InputGroup', () => {
+    const { container } = render(
+      <InputGroup label="Report" id="report">
+        <InputGroup.Input>
+          <FileUpload name="report-file" />
+        </InputGroup.Input>
+      </InputGroup>
+    );
+
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute('id', 'report');
+  });
+
+  it('generates an id when it is given none', () => {
+    render(<FileUpload name="generated" label="Files" />);
+
+    const input = screen.getByLabelText('Files');
+
+    expect(input).toHaveAttribute('type', 'file');
+    expect(input.id).not.toBe('');
+  });
+
+  it('lists files that have no id', () => {
+    render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'a.jpg' }, { name: 'b.jpg' }]} />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('a.jpg')).toBeInTheDocument();
+    expect(screen.getByText('b.jpg')).toBeInTheDocument();
+  });
+
+  it('exposes a failed single file to screen readers', () => {
+    render(
+      <FileUpload {...defaultProps} multiple={false} defaultFiles={[{ id: '1', name: 'bad.txt', isValid: false }]} />
+    );
+
+    expect(screen.getByText('(file-upload.failed)')).toHaveClass('sr-only');
+  });
+
+  it('picks up the label of a surrounding InputGroup that is added after mount', () => {
+    const group = (label?: string) => (
+      <InputGroup label={label} id="report">
+        <InputGroup.Input>
+          <FileUpload name="report-file" />
+        </InputGroup.Input>
+      </InputGroup>
+    );
+    const { rerender } = render(group());
+
+    expect(addButton()).toHaveAccessibleName('file-upload.add');
+
+    rerender(group('Report'));
+
+    expect(addButton()).toHaveAccessibleName('Report file-upload.add');
+  });
+
+  it('keeps the summary of discarded files while a file that only carries an error is listed', () => {
+    render(
+      <FileUpload
+        {...defaultProps}
+        defaultFiles={[
+          { id: '1', name: 'a.jpg' },
+          { id: '2', name: 'b.jpg', error: 'Server error' },
+        ]}
+      />
+    );
+    const summary = () => document.getElementById('test-file-upload-error');
+
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
+    });
+    expect(summary()).toHaveTextContent('file-upload.extension-rejected');
+
+    fireEvent.click(screen.getByRole('button', { name: /remove a.jpg/i }));
+
+    expect(summary()).toHaveTextContent('file-upload.extension-rejected');
+  });
+
+  it('keeps the class and position of the deprecated helper', () => {
+    const { container } = render(
+      <FileUpload
+        {...defaultProps}
+        accept={undefined}
+        maxSize={undefined}
+        helper={{ text: 'Old hint', className: 'own-helper', position: 'right' }}
+      />
+    );
+    const hint = container.querySelector('.own-helper');
+
+    expect(hint).toHaveTextContent('Old hint');
+    expect(hint).toHaveClass('tedi-feedback-text--right');
+  });
+
   it('shows a file that carries only an error as invalid', () => {
     render(<FileUpload {...defaultProps} files={[{ id: '1', name: 'a.pdf', error: 'Server error' }]} />);
 

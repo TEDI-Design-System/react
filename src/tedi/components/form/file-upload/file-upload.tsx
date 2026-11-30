@@ -192,7 +192,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
 
     if (external && !external.id) external.id = `${resolvedId}-label`;
     setExternalLabelId(external?.id);
-  }, [label, resolvedId]);
+  }, [label, resolvedId, shouldHideLabel]);
 
   const fileUploadBEM = cn(styles['tedi-file-upload'], { [styles['tedi-file-upload--disabled']]: disabled }, className);
   const feedback = getFileUploadFeedback({
@@ -215,7 +215,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
   const handleFileRemove = (file: FileUploadFile) => {
     onFileRemove(file);
     // The summary of the discarded files goes once no invalid file is left for it to describe.
-    if (!getFiles.some((current) => current !== file && current.isValid === false)) {
+    if (!getFiles.some((current) => current !== file && isInvalidFile(current))) {
       clearSelectionError();
     }
     focusAddButton();
@@ -276,7 +276,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
         {!shouldHideLabel && label && (
           <FormLabel
             id={resolvedId}
-            label={label ?? ''}
+            label={label}
             {...rest}
             renderWithoutLabel={readOnly}
             className={styles['tedi-file-upload__label']}
@@ -364,9 +364,18 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
       )}
       {!readOnly && (
         <>
-          {feedback.error && <FeedbackText type="error" text={feedback.error} id={feedback.ids.error} />}
-          {feedback.success && <FeedbackText type="valid" text={feedback.success} id={feedback.ids.success} />}
-          {feedback.hint && <FeedbackText text={feedback.hint} id={feedback.ids.hint} />}
+          {feedback.error && (
+            <FeedbackText {...feedback.helperProps.error} type="error" text={feedback.error} id={feedback.ids.error} />
+          )}
+          {feedback.success && (
+            <FeedbackText
+              {...feedback.helperProps.success}
+              type="valid"
+              text={feedback.success}
+              id={feedback.ids.success}
+            />
+          )}
+          {feedback.hint && <FeedbackText {...feedback.helperProps.hint} text={feedback.hint} id={feedback.ids.hint} />}
         </>
       )}
     </>

@@ -732,4 +732,90 @@ describe('FileDropzone', () => {
     expect(mockUseFileUpload).toHaveBeenLastCalledWith(expect.objectContaining({ multiple: false }));
     expect(mockUseDropzone).toHaveBeenLastCalledWith(expect.objectContaining({ multiple: false }));
   });
+
+  describe('drops', () => {
+    const renderWithHook = (props: Partial<React.ComponentProps<typeof FileDropzone>> = {}) => {
+      const onFileChange = jest.fn();
+      mockUseFileUpload.mockReturnValue({ innerFiles: [], onFileChange, onFileRemove: jest.fn() });
+      render(<FileDropzone id="drop" name="file" label="Upload File" {...props} />);
+
+      return { onFileChange, onDrop: mockUseDropzone.mock.calls[0][0].onDrop };
+    };
+    const file = new File(['a'], 'a.png', { type: 'image/png' });
+
+    it('hands over a drop that comes without a list of rejections', () => {
+      const { onFileChange, onDrop } = renderWithHook();
+
+      onDrop([file]);
+
+      expect(onFileChange).toHaveBeenCalledWith({ target: { files: [file] } });
+    });
+
+    it('ignores a drop that reaches a disabled zone', () => {
+      const { onFileChange, onDrop } = renderWithHook({ disabled: true });
+
+      onDrop([file]);
+
+      expect(onFileChange).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps the class and position of the deprecated helper', () => {
+    const { container } = render(
+      <FileDropzone
+        id="old"
+        name="file"
+        label="Upload File"
+        helper={{ text: 'Old hint', className: 'own-helper', position: 'right' }}
+      />
+    );
+    const hint = container.querySelector('.own-helper');
+
+    expect(hint).toHaveTextContent('Old hint');
+    expect(hint).toHaveClass('tedi-feedback-text--right');
+  });
+
+  it('calls a function passed as attachmentProps with each file', () => {
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [
+        { id: 'a', name: 'a.pdf' },
+        { id: 'b', name: 'b.pdf' },
+      ],
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    render(
+      <FileDropzone
+        id="fn"
+        name="file"
+        label="Upload File"
+        multiple
+        attachmentProps={(file) => ({ feedback: { text: `Signed ${file.name}` } })}
+      />
+    );
+
+    const [a, b] = screen.getAllByRole('listitem');
+
+    expect(within(a).getByText('Signed a.pdf')).toBeInTheDocument();
+    expect(within(b).getByText('Signed b.pdf')).toBeInTheDocument();
+  });
+
+  it('lists files that have no id, and one that has no name either', () => {
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [{ name: 'a.pdf', size: 1, lastModified: 2 }, { isValid: false }],
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    render(<FileDropzone id="bare" name="file" label="Upload File" multiple />);
+
+    // The rejected file leads the list.
+    const [nameless, named] = screen.getAllByRole('listitem');
+
+    expect(within(named).getByText('a.pdf')).toBeInTheDocument();
+    expect(within(named).getByRole('button', { name: 'remove a.pdf' })).toBeInTheDocument();
+    expect(within(nameless).getByRole('button', { name: 'remove' })).toBeInTheDocument();
+    expect(within(nameless).getByText('file-dropzone.failed')).toHaveClass('sr-only');
+  });
 });

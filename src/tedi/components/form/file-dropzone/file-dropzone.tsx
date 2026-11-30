@@ -99,6 +99,14 @@ export interface FileDropzoneProps extends UseFileUploadProps, UseFileUploadDupl
 /** A file is invalid when it is marked so, or when it carries an error to show. */
 const isInvalidFile = (file: FileUploadFile): boolean => file.isValid === false || !!file.error;
 
+/** Identifies a file's row: by its id, or else by what the file itself gives away. */
+const rowKeyOf = (file: FileUploadFile): string =>
+  file.id ?? `${file.name ?? 'file'}-${file.size ?? ''}-${file.lastModified ?? ''}`;
+
+// Counted by row key, not by object: a controlled parent may hand back copies of the files.
+const countRows = (files: FileUploadFile[], file: FileUploadFile): number =>
+  files.filter((listed) => rowKeyOf(listed) === rowKeyOf(file)).length;
+
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** react-dropzone rejections the upload hook checks again itself, so both report in one place. */
@@ -210,12 +218,10 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
   }, [innerFiles]);
 
   /** The file whose remove button was pressed, and the row it sat in, until the list has caught up. */
-  const removed = React.useRef<{ file: FileUploadFile; index: number } | null>(null);
+  const removed = React.useRef<{ file: FileUploadFile; index: number; rows: number } | null>(null);
 
   const handleFileRemove = (file: FileUploadFile, index: number) => {
-    if (disabled) return;
-
-    removed.current = { file, index };
+    removed.current = { file, index, rows: countRows(innerFiles, file) };
     onFileRemove(file);
   };
 
@@ -227,8 +233,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
 
     // A controlled list that still holds the file still has its button, and the focus with it. The
     // removal stays pending until the file leaves, however many renders that takes.
-    const stillListed = innerFiles.some((file) => file === pending.file || (!!file.id && file.id === pending.file.id));
-    if (stillListed) return;
+    if (countRows(innerFiles, pending.file) >= pending.rows) return;
 
     removed.current = null;
     // A controlled list may drop the file much later; by then the user may be somewhere else.
@@ -323,9 +328,18 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
       </div>
       {(feedback.error || feedback.success || feedback.hint) && (
         <div className={styles['tedi-file-dropzone__feedback']}>
-          {feedback.error && <FeedbackText type="error" text={feedback.error} id={feedback.ids.error} />}
-          {feedback.success && <FeedbackText type="valid" text={feedback.success} id={feedback.ids.success} />}
-          {feedback.hint && <FeedbackText text={feedback.hint} id={feedback.ids.hint} />}
+          {feedback.error && (
+            <FeedbackText {...feedback.helperProps.error} type="error" text={feedback.error} id={feedback.ids.error} />
+          )}
+          {feedback.success && (
+            <FeedbackText
+              {...feedback.helperProps.success}
+              type="valid"
+              text={feedback.success}
+              id={feedback.ids.success}
+            />
+          )}
+          {feedback.hint && <FeedbackText {...feedback.helperProps.hint} text={feedback.hint} id={feedback.ids.hint} />}
         </div>
       )}
       {!!innerFiles.length && (
@@ -342,10 +356,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
               ? { type: 'error', text: file.error }
               : overrideFeedback;
             return (
-              <List.Item
-                key={file.id ?? `${file.name ?? 'file'}-${file.size ?? ''}-${file.lastModified ?? ''}`}
-                className={styles['tedi-file-dropzone__file-list-item']}
-              >
+              <List.Item key={rowKeyOf(file)} className={styles['tedi-file-dropzone__file-list-item']}>
                 <Attachment
                   {...attachmentOverrides}
                   fileSize={
