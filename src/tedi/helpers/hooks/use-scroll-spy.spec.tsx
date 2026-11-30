@@ -242,6 +242,24 @@ describe('useScrollSpy', () => {
       expect(result.current.activeId).toBe('two');
     });
 
+    it('releases the hold when the scroll container changes', () => {
+      const { result, rerender } = renderSpy();
+      act(() => result.current.scrollToSection('three'));
+
+      rerender({ ids: IDS, scrollContainer: document.createElement('div') });
+      lastObserver().fire({ two: true });
+      expect(result.current.activeId).toBe('two');
+    });
+
+    it('keeps the hold when the ids or offset change', () => {
+      const { result, rerender } = renderSpy();
+      act(() => result.current.scrollToSection('three'));
+
+      rerender({ ids: ['one', 'two', 'three', 'four'], offset: 16 });
+      lastObserver().fire({ two: true });
+      expect(result.current.activeId).toBe('three');
+    });
+
     it('jumps instantly with prefers-reduced-motion', () => {
       (window.matchMedia as jest.Mock).mockImplementation((query: string) => ({
         matches: query === '(prefers-reduced-motion: reduce)',

@@ -72,6 +72,12 @@ export const useScrollSpy = (options: UseScrollSpyOptions): UseScrollSpyReturn =
     }, SCROLL_IDLE_MS);
   }, []);
 
+  // A hold belongs to the scroll it was made for, which a new container ends.
+  useEffect(() => {
+    lockedRef.current = false;
+    clearTimeout(unlockTimerRef.current);
+  }, [scrollContainer]);
+
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || scrollContainer === null) return undefined;
 
