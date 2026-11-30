@@ -26,7 +26,7 @@
     border-color: var(--file-dropzone-border-active);
   }
 
-  .tedi-file-dropzone__label-wrapper {
+  .tedi-file-dropzone__instructions-wrapper {
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -35,7 +35,7 @@
       gap: var(--layout-grid-gutters-04);
     }
 
-    .tedi-file-dropzone__label {
+    .tedi-file-dropzone__instructions {
       color: inherit;
       text-align: left;
 
@@ -44,7 +44,7 @@
       }
     }
 
-    .tedi-file-dropzone__label-icon {
+    .tedi-file-dropzone__instructions-icon {
       font-size: 1.5rem;
     }
   }
@@ -87,6 +87,10 @@
 
 .tedi-file-dropzone__input {
   display: none;
+}
+
+.tedi-file-dropzone__label--hidden-keep-space {
+  visibility: hidden;
 }
 
 .tedi-file-dropzone__feedback {

@@ -2,7 +2,13 @@ import cn from 'classnames';
 import React from 'react';
 
 import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
-import { FileUploadFile, useFileUpload } from '../../../helpers/hooks/use-file-upload';
+import {
+  FileUploadFeedbackProps,
+  FileUploadFile,
+  FileUploadValidator,
+  getFileUploadFeedback,
+  useFileUpload,
+} from '../../../helpers/hooks/use-file-upload';
 import { useLabels } from '../../../providers/label-provider';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
@@ -11,11 +17,11 @@ import { FormLabel, FormLabelProps } from '../../form/form-label/form-label';
 import { Col, Row } from '../../layout/grid';
 import Separator from '../../misc/separator/separator';
 import { Tag } from '../../tags/tag/tag';
-import { FeedbackText, FeedbackTextProps } from '../feedback-text/feedback-text';
+import { FeedbackText } from '../feedback-text/feedback-text';
 import { useOptionalInputGroup } from '../input-group/input-group';
 import styles from './file-upload.module.scss';
 
-export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'> {
+export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'>, FileUploadFeedbackProps {
   /**
    * Unique HTML id for the file input, also used to associate the label and
    * helper/error text for accessibility. When omitted, falls back to the
@@ -46,10 +52,6 @@ export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'> {
    */
   name: string;
   /**
-   * A helper text or error message to display below the file upload field.
-   */
-  helper?: FeedbackTextProps;
-  /**
    * Specifies the allowed file types (e.g., "image/png, image/jpeg").
    */
   accept?: string;
@@ -66,7 +68,7 @@ export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'> {
    */
   defaultFiles?: FileUploadFile[];
   /**
-   * Callback function triggered when a file is removed.
+   * Called after `onChange` for each file that leaves the list, whether removed, cleared or replaced.
    */
   onDelete?: (file: FileUploadFile) => void;
   /**
@@ -78,7 +80,8 @@ export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'> {
    */
   files?: FileUploadFile[];
   /**
-   * If `true`, prevents file selection and removal, making the field read-only.
+   * If `true`, prevents file selection and removal, making the field read-only. Only the label and
+   * the file list are shown: the hint, error and success message are left out.
    */
   readOnly?: boolean;
   /**
@@ -90,9 +93,13 @@ export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'> {
    */
   maxSize?: number;
   /**
+   * Your own rule for each selected file: return the reason it is rejected, or nothing to accept it.
+   */
+  validator?: FileUploadValidator;
+  /**
    * When `true`, files that fail validation stay in the list marked invalid instead of being
    * discarded, so the failing file is shown; when `false`, only valid files are added. Applies to
-   * both single and multiple uploads.
+   * both single and multiple uploads. The rejection reasons are summarised under the field either way.
    * @default false
    */
   keepRejectedFiles?: boolean;
@@ -108,6 +115,9 @@ export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'> {
    */
   size?: 'small' | 'default';
 }
+
+/** A file is invalid when it is marked so, or when it carries an error. */
+const isInvalidFile = (file: FileUploadFile): boolean => file.isValid === false || !!file.error;
 
 export const FileUpload = (props: FileUploadProps): JSX.Element => {
   const { getLabel } = useLabels();
@@ -127,16 +137,31 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     readOnly,
     disabled = false,
     maxSize,
+    validator,
     keepRejectedFiles = false,
     showRestrictions,
     size = 'default',
+    hint,
+    error,
+    success,
+    invalid,
     helper,
     ...rest
   } = props;
 
-  const { innerFiles, uploadErrorHelper, onFileChange, onFileRemove, handleClear, announcement } = useFileUpload({
+  const {
+    innerFiles,
+    rejectionError,
+    restrictionsHint,
+    onFileChange,
+    onFileRemove,
+    handleClear,
+    clearSelectionError,
+    announcement,
+  } = useFileUpload({
     accept,
     maxSize,
+    validator,
     multiple,
     keepRejectedFiles,
     defaultFiles,
@@ -147,6 +172,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
   });
 
   const currentBreakpoint = useBreakpoint();
+  const isStacked = isBreakpointBelow(currentBreakpoint, 'md');
   const generatedId = React.useId();
   const inputGroup = useOptionalInputGroup?.();
   const shouldHideLabel = inputGroup?.hasExternalLabel;
@@ -154,14 +180,31 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
 
   const inputRef = React.useRef<HTMLInputElement>(null);
   const addButtonRef = React.useRef<HTMLButtonElement>(null);
+  const addTextId = `${resolvedId}-add`;
+  const [externalLabelId, setExternalLabelId] = React.useState<string>();
+
+  // A label rendered elsewhere, such as an `InputGroup`'s, points at the hidden input, so the add
+  // button borrows it by id.
+  React.useEffect(() => {
+    const external = label
+      ? undefined
+      : Array.from(document.querySelectorAll('label')).find((candidate) => candidate.htmlFor === resolvedId);
+
+    if (external && !external.id) external.id = `${resolvedId}-label`;
+    setExternalLabelId(external?.id);
+  }, [label, resolvedId, shouldHideLabel]);
 
   const fileUploadBEM = cn(styles['tedi-file-upload'], { [styles['tedi-file-upload--disabled']]: disabled }, className);
-  const hasUploadError = uploadErrorHelper?.type === 'error';
-  const baseHelper = helper ?? (hasUploadError ? undefined : uploadErrorHelper);
-  const errorHelper = hasUploadError ? uploadErrorHelper : undefined;
-  const baseHelperId = baseHelper ? helper?.id ?? `${resolvedId}-helper` : undefined;
-  const errorHelperId = errorHelper ? `${resolvedId}-error` : undefined;
-  const describedBy = [baseHelperId, errorHelperId].filter(Boolean).join(' ') || undefined;
+  const feedback = getFileUploadFeedback({
+    id: resolvedId,
+    rejectionError,
+    restrictionsHint: restrictionsHint?.text,
+    hint,
+    error,
+    success,
+    invalid,
+    helper,
+  });
 
   const getFiles = React.useMemo(() => {
     return !!files && !!onChange ? files : innerFiles;
@@ -171,6 +214,10 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
 
   const handleFileRemove = (file: FileUploadFile) => {
     onFileRemove(file);
+    // The summary of the discarded files goes once no invalid file is left for it to describe.
+    if (!getFiles.some((current) => current !== file && isInvalidFile(current))) {
+      clearSelectionError();
+    }
     focusAddButton();
   };
 
@@ -180,7 +227,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
   };
 
   const getFileElement = (file: FileUploadFile, index: number) => {
-    const isFailed = file.isValid === false;
+    const isFailed = isInvalidFile(file);
 
     return (
       <li key={file.id ?? index}>
@@ -199,7 +246,11 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
   };
 
   const showFiles = () => {
-    if (getFiles.length > 1) {
+    // A multiple field shows even one file as a tag, so without a clear button the last file can
+    // still be removed.
+    if (multiple || getFiles.length > 1) {
+      if (!getFiles.length) return null;
+
       return (
         <ul className={styles['tedi-file-upload__items']}>
           {getFiles.map((file, index) => getFileElement(file, index))}
@@ -207,7 +258,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
       );
     } else if (getFiles.length === 1) {
       const singleFile = getFiles[0];
-      const isFailed = singleFile.isValid === false;
+      const isFailed = isInvalidFile(singleFile);
 
       return (
         <Text className={cn(styles['tedi-file-upload__items'], styles['tedi-file-upload__items--truncate'])}>
@@ -225,7 +276,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
         {!shouldHideLabel && label && (
           <FormLabel
             id={resolvedId}
-            label={label ?? ''}
+            label={label}
             {...rest}
             renderWithoutLabel={readOnly}
             className={styles['tedi-file-upload__label']}
@@ -246,8 +297,8 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
             styles['tedi-file-upload__container'],
             {
               [styles['tedi-file-upload--disabled']]: disabled,
-              [styles['tedi-file-upload--error']]: (uploadErrorHelper?.type || helper?.type) === 'error',
-              [styles['tedi-file-upload--valid']]: (uploadErrorHelper?.type || helper?.type) === 'valid',
+              [styles['tedi-file-upload--error']]: feedback.invalid,
+              [styles['tedi-file-upload--valid']]: !!feedback.success,
             },
             { [styles[`tedi-file-upload__container--${size}`]]: size },
             wrapperClassName
@@ -258,6 +309,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
               <Col className="flex">{showFiles()}</Col>
               <Col xs={12} md="auto">
                 <div className={fileUploadBEM}>
+                  {/* Not focusable: the add button is the control. */}
                   <input
                     ref={inputRef}
                     id={resolvedId}
@@ -267,12 +319,12 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
                     onChange={onFileChange}
                     multiple={multiple}
                     disabled={disabled}
-                    aria-invalid={!!uploadErrorHelper && uploadErrorHelper.type === 'error'}
-                    aria-describedby={describedBy}
+                    tabIndex={-1}
+                    aria-hidden
                   />
                   {hasClearButton && getFiles.length > 0 && !disabled && (
-                    <>
-                      {isBreakpointBelow(currentBreakpoint, 'md') ? (
+                    <div className={styles['tedi-file-upload__clear-group']}>
+                      {isStacked ? (
                         <Button
                           visualType="neutral"
                           iconLeft="close"
@@ -280,13 +332,13 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
                           onClick={handleClearAndFocus}
                           className={styles['tedi-file-upload__button']}
                         >
-                          {getLabel('clear')}
+                          {getLabel('remove')}
                         </Button>
                       ) : (
                         <ClosingButton onClick={handleClearAndFocus} iconSize={18} title={getLabel('clear')} />
                       )}
-                      <Separator axis="vertical" height={1.5} spacing={0.5} color="primary" />
-                    </>
+                      <Separator axis="vertical" height={1.5} color="primary" />
+                    </div>
                   )}
                   <Button
                     ref={addButtonRef}
@@ -295,10 +347,14 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
                     disabled={disabled}
                     onClick={() => inputRef.current?.click()}
                     className={styles['tedi-file-upload__button']}
-                    size={size}
-                    aria-describedby={describedBy}
+                    size={isStacked ? 'default' : 'small'}
+                    aria-labelledby={externalLabelId ? `${externalLabelId} ${addTextId}` : undefined}
+                    aria-invalid={feedback.invalid || undefined}
+                    aria-describedby={feedback.describedBy}
                   >
-                    {getLabel('file-upload.add')}
+                    {/* The label points at the hidden input, so the button carries the field's name itself. */}
+                    {label && <span className="sr-only">{`${label} `}</span>}
+                    <span id={addTextId}>{getLabel('file-upload.add')}</span>
                   </Button>
                 </div>
               </Col>
@@ -306,8 +362,22 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
           </div>
         </div>
       )}
-      {baseHelper && <FeedbackText {...baseHelper} id={baseHelperId} />}
-      {errorHelper && <FeedbackText {...errorHelper} id={errorHelperId} />}
+      {!readOnly && (
+        <>
+          {feedback.error && (
+            <FeedbackText {...feedback.helperProps.error} type="error" text={feedback.error} id={feedback.ids.error} />
+          )}
+          {feedback.success && (
+            <FeedbackText
+              {...feedback.helperProps.success}
+              type="valid"
+              text={feedback.success}
+              id={feedback.ids.success}
+            />
+          )}
+          {feedback.hint && <FeedbackText {...feedback.helperProps.hint} text={feedback.hint} id={feedback.ids.hint} />}
+        </>
+      )}
     </>
   );
 };

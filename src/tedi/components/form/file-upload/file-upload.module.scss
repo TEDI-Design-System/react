@@ -6,15 +6,22 @@ $container-height-small: 2rem;
 
 .tedi-file-upload {
   display: flex;
+  gap: var(--layout-grid-gutters-08);
   align-items: center;
 
   & input[type='file'] {
     @include mixins.visually-hidden;
   }
+}
 
-  & input[type='file']:focus-visible ~ .tedi-file-upload__button {
-    outline: 2px solid var(--form-input-border-active);
-    outline-offset: 2px;
+.tedi-file-upload__clear-group {
+  display: flex;
+  gap: var(--layout-grid-gutters-04);
+  align-items: center;
+
+  // Stacked, the clear button and the separator share the row with the add button as before.
+  @include breakpoints.media-breakpoint-down(md) {
+    display: contents;
   }
 }
 
@@ -58,6 +65,20 @@ $container-height-small: 2rem;
     .tedi-file-upload__button {
       height: $container-height-small;
       padding-left: var(--form-field-padding-x-md-default);
+
+      // Stacked, both field sizes use the default button.
+      @include breakpoints.media-breakpoint-down(md) {
+        height: $container-height;
+      }
+    }
+  }
+
+  // Stacked, both field sizes look the same: the default button with the field's padding around it.
+  @include breakpoints.media-breakpoint-down(md) {
+    &--default,
+    &--small {
+      padding-top: calc(var(--form-field-padding-y-md-has-button) - 1px);
+      padding-bottom: calc(var(--form-field-padding-y-md-has-button) - 1px);
     }
   }
 

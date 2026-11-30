@@ -2,9 +2,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import React from 'react';
 
 import { FileUploadFile } from '../../../helpers';
+import { InputGroup } from '../input-group/input-group';
 import FileUpload, { FileUploadProps } from './file-upload';
 
 import '@testing-library/jest-dom';
+
+/** Quotes a file name the way the rejection messages do. */
+const q = (name: string) => `'${name}'`;
+
+const addButton = () => screen.getByRole('button', { name: /file-upload.add/i });
 
 jest.mock('../../../providers/label-provider', () => ({
   useLabels: () => ({ getLabel: jest.fn((key) => key) }),
@@ -116,8 +122,132 @@ describe('FileUpload component', () => {
 
   it('associates the helper text with the add button as a description', () => {
     render(<FileUpload {...defaultProps} helper={{ text: 'Some hint', id: 'my-helper' }} />);
-    const addButton = screen.getByRole('button', { name: /file-upload.add/i });
-    expect(addButton).toHaveAttribute('aria-describedby', 'my-helper');
+    expect(addButton()).toHaveAttribute('aria-describedby', 'my-helper');
+  });
+
+  it('has one tab stop: the add button, named by the field label and its own text', () => {
+    render(<FileUpload {...defaultProps} />);
+    const input = screen.getByLabelText(/Upload files/i);
+
+    expect(input).toHaveAttribute('tabindex', '-1');
+    expect(input).toHaveAttribute('aria-hidden', 'true');
+    expect(addButton()).toHaveAccessibleName('Upload files file-upload.add');
+    expect(addButton()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('names the add button by its own text when the field has no label', () => {
+    render(<FileUpload {...defaultProps} label={undefined} />);
+
+    expect(addButton()).toHaveAccessibleName('file-upload.add');
+  });
+
+  it('names the add button by the label of a surrounding InputGroup', () => {
+    render(
+      <InputGroup label="Report" id="report">
+        <InputGroup.Input>
+          <FileUpload name="report-file" />
+        </InputGroup.Input>
+      </InputGroup>
+    );
+
+    expect(addButton()).toHaveAccessibleName('Report file-upload.add');
+  });
+
+  it('takes its id from a surrounding InputGroup', () => {
+    const { container } = render(
+      <InputGroup label="Report" id="report">
+        <InputGroup.Input>
+          <FileUpload name="report-file" />
+        </InputGroup.Input>
+      </InputGroup>
+    );
+
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute('id', 'report');
+  });
+
+  it('generates an id when it is given none', () => {
+    render(<FileUpload name="generated" label="Files" />);
+
+    const input = screen.getByLabelText('Files');
+
+    expect(input).toHaveAttribute('type', 'file');
+    expect(input.id).not.toBe('');
+  });
+
+  it('lists files that have no id', () => {
+    render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'a.jpg' }, { name: 'b.jpg' }]} />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('a.jpg')).toBeInTheDocument();
+    expect(screen.getByText('b.jpg')).toBeInTheDocument();
+  });
+
+  it('exposes a failed single file to screen readers', () => {
+    render(
+      <FileUpload {...defaultProps} multiple={false} defaultFiles={[{ id: '1', name: 'bad.txt', isValid: false }]} />
+    );
+
+    expect(screen.getByText('(file-upload.failed)')).toHaveClass('sr-only');
+  });
+
+  it('picks up the label of a surrounding InputGroup that is added after mount', () => {
+    const group = (label?: string) => (
+      <InputGroup label={label} id="report">
+        <InputGroup.Input>
+          <FileUpload name="report-file" />
+        </InputGroup.Input>
+      </InputGroup>
+    );
+    const { rerender } = render(group());
+
+    expect(addButton()).toHaveAccessibleName('file-upload.add');
+
+    rerender(group('Report'));
+
+    expect(addButton()).toHaveAccessibleName('Report file-upload.add');
+  });
+
+  it('keeps the summary of discarded files while a file that only carries an error is listed', () => {
+    render(
+      <FileUpload
+        {...defaultProps}
+        defaultFiles={[
+          { id: '1', name: 'a.jpg' },
+          { id: '2', name: 'b.jpg', error: 'Server error' },
+        ]}
+      />
+    );
+    const summary = () => document.getElementById('test-file-upload-error');
+
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
+    });
+    expect(summary()).toHaveTextContent('file-upload.extension-rejected');
+
+    fireEvent.click(screen.getByRole('button', { name: /remove a.jpg/i }));
+
+    expect(summary()).toHaveTextContent('file-upload.extension-rejected');
+  });
+
+  it('keeps the class and position of the deprecated helper', () => {
+    const { container } = render(
+      <FileUpload
+        {...defaultProps}
+        accept={undefined}
+        maxSize={undefined}
+        helper={{ text: 'Old hint', className: 'own-helper', position: 'right' }}
+      />
+    );
+    const hint = container.querySelector('.own-helper');
+
+    expect(hint).toHaveTextContent('Old hint');
+    expect(hint).toHaveClass('tedi-feedback-text--right');
+  });
+
+  it('shows a file that carries only an error as invalid', () => {
+    render(<FileUpload {...defaultProps} files={[{ id: '1', name: 'a.pdf', error: 'Server error' }]} />);
+
+    expect(screen.getByText(/file-upload.failed/)).toBeInTheDocument();
   });
 
   it('gives each file remove button an accessible name including the file name', () => {
@@ -174,9 +304,37 @@ describe('FileUpload component', () => {
     expect(screen.getAllByText(/file-upload.size-rejected/i)[0]).toBeInTheDocument();
   });
 
-  it('does not render close button when there is only one file', () => {
-    render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
-    expect(screen.queryByRole('button', { name: /close/i })).not.toBeInTheDocument();
+  it('marks the field invalid without a message, and hides success while it is', () => {
+    const { container } = render(
+      <FileUpload {...defaultProps} accept={undefined} maxSize={undefined} invalid success="Uploaded" />
+    );
+
+    expect(addButton()).toHaveAttribute('aria-invalid', 'true');
+    expect(container.querySelector('.tedi-file-upload--error')).toBeInTheDocument();
+    expect(container.querySelector('.tedi-file-upload--valid')).not.toBeInTheDocument();
+    expect(screen.queryByText('Uploaded')).not.toBeInTheDocument();
+  });
+
+  it('shows no hint, error or success message when readOnly is true', () => {
+    const feedback = { hint: 'Own hint', error: 'Own error', success: 'Own success' };
+    const { rerender } = render(
+      <FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} {...feedback} />
+    );
+
+    expect(screen.getByText(/file-upload.accept/)).toHaveTextContent('Own hint');
+    expect(screen.getByText('Own error')).toBeInTheDocument();
+
+    rerender(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} {...feedback} readOnly />);
+
+    expect(screen.getByText('test.jpg')).toBeInTheDocument();
+    expect(screen.queryByText(/file-upload.accept/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Own error')).not.toBeInTheDocument();
+
+    rerender(
+      <FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} success="Own success" readOnly />
+    );
+
+    expect(screen.queryByText('Own success')).not.toBeInTheDocument();
   });
 
   it('renders file list but no input when readOnly is true', () => {
@@ -188,7 +346,7 @@ describe('FileUpload component', () => {
 
   it('clears all files when clear button is clicked', () => {
     render(<FileUpload {...defaultProps} hasClearButton defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
-    const clearButton = screen.getByRole('button', { name: /clear/i });
+    const clearButton = screen.getByRole('button', { name: 'remove' });
     fireEvent.click(clearButton);
     expect(defaultProps.onChange).toHaveBeenCalledWith([]);
   });
@@ -285,7 +443,7 @@ describe('FileUpload component', () => {
     );
 
     const clearButton = screen.getByRole('button', {
-      name: /clear/i,
+      name: 'remove',
     });
 
     expect(clearButton).toBeInTheDocument();
@@ -327,7 +485,7 @@ describe('FileUpload component', () => {
 
   it('should update innerFiles when files prop is not provided', () => {
     render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
-    const removeButton = screen.getByRole('button', { name: /clear/i });
+    const removeButton = screen.getByRole('button', { name: 'remove' });
     fireEvent.click(removeButton);
     expect(screen.queryByText('test.jpg')).not.toBeInTheDocument();
   });
@@ -354,7 +512,7 @@ describe('FileUpload component', () => {
   it('should update innerFiles when files prop is not provided', () => {
     render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
 
-    const removeButton = screen.getByRole('button', { name: /clear/i });
+    const removeButton = screen.getByRole('button', { name: 'remove' });
     fireEvent.click(removeButton);
 
     expect(screen.queryByText('test.jpg')).not.toBeInTheDocument();
@@ -364,7 +522,7 @@ describe('FileUpload component', () => {
     const onChange = jest.fn();
     render(<FileUpload {...defaultProps} onChange={onChange} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
 
-    const removeButton = screen.getByRole('button', { name: /clear/i });
+    const removeButton = screen.getByRole('button', { name: 'remove' });
     fireEvent.click(removeButton);
 
     expect(onChange).toHaveBeenCalledWith([]);
@@ -380,7 +538,7 @@ describe('FileUpload component', () => {
     const file = { name: 'test.jpg', id: '1', isValid: true, isLoading: false };
     render(<FileUpload {...defaultProps} defaultFiles={[file]} />);
 
-    const closeButton = screen.getByRole('button', { name: /clear/i });
+    const closeButton = screen.getByRole('button', { name: /remove test.jpg/i });
     expect(closeButton).toBeInTheDocument();
   });
 
@@ -388,7 +546,7 @@ describe('FileUpload component', () => {
     const file = { name: 'test.jpg', id: '1', isValid: true, isLoading: true };
     render(<FileUpload {...defaultProps} defaultFiles={[file]} disabled readOnly />);
 
-    const closeButton = screen.queryByRole('button', { name: /clear/i });
+    const closeButton = screen.queryByRole('button', { name: /remove test.jpg/i });
     expect(closeButton).not.toBeInTheDocument();
   });
 
@@ -396,7 +554,7 @@ describe('FileUpload component', () => {
     const file = { name: 'test.jpg', id: '1', isValid: true, isLoading: false };
     render(<FileUpload {...defaultProps} defaultFiles={[file]} disabled />);
 
-    const closeButton = screen.queryByRole('button', { name: /clear/i });
+    const closeButton = screen.queryByRole('button', { name: /remove test.jpg/i });
     expect(closeButton).not.toBeInTheDocument();
   });
 
@@ -404,17 +562,143 @@ describe('FileUpload component', () => {
     const file = { name: 'test.jpg', id: '1', isValid: true, isLoading: false };
     render(<FileUpload {...defaultProps} defaultFiles={[file]} readOnly />);
 
-    const closeButton = screen.queryByRole('button', { name: /clear/i });
+    const closeButton = screen.queryByRole('button', { name: /remove test.jpg/i });
     expect(closeButton).not.toBeInTheDocument();
   });
 
-  it('renders single file name using Text component', () => {
+  it('keeps the id of the deprecated helper on its own message', () => {
+    render(<FileUpload {...defaultProps} helper={{ type: 'error', text: 'Bad file', id: 'own-error' }} />);
+
+    expect(screen.getByText('Bad file')).toHaveAttribute('id', 'own-error');
+    expect(addButton().getAttribute('aria-describedby')).toContain('own-error');
+  });
+
+  it('renders the file of a single-file field as plain text', () => {
     const file = { name: 'test.jpg', id: '1' };
-    render(<FileUpload {...defaultProps} defaultFiles={[file]} />);
+    render(<FileUpload {...defaultProps} multiple={false} defaultFiles={[file]} />);
 
     const fileName = screen.getByText('test.jpg');
     expect(fileName).toBeInTheDocument();
     expect(fileName.tagName.toLowerCase()).toBe('p');
+    expect(screen.queryByRole('button', { name: /remove test.jpg/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the one file of a multiple field as a removable tag', () => {
+    const file = { name: 'test.jpg', id: '1' };
+    render(<FileUpload {...defaultProps} hasClearButton={false} defaultFiles={[file]} />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /remove test.jpg/i }));
+
+    expect(screen.queryByText('test.jpg')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(defaultProps.onDelete).toHaveBeenCalledWith(file);
+  });
+
+  it('calls onDelete for the file a single-file field replaces, after onChange', () => {
+    const calls: string[] = [];
+    const onChange = jest.fn(() => calls.push('change'));
+    const onDelete = jest.fn(() => calls.push('delete'));
+    const old = { name: 'old.jpg', id: '1' };
+
+    render(
+      <FileUpload {...defaultProps} multiple={false} defaultFiles={[old]} onChange={onChange} onDelete={onDelete} />
+    );
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['a'], 'new.jpg', { type: 'image/jpeg' })] },
+    });
+
+    expect(screen.getByText('new.jpg')).toBeInTheDocument();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete).toHaveBeenCalledWith(old);
+    expect(calls).toEqual(['change', 'delete']);
+  });
+
+  it('leaves the file alone, and does not call onDelete, when the same file is picked again', () => {
+    const onDelete = jest.fn();
+    const file = new File(['a'], 'same.jpg', { type: 'image/jpeg', lastModified: 1 });
+
+    render(<FileUpload {...defaultProps} multiple={false} onDelete={onDelete} />);
+    const input = screen.getByLabelText(/Upload files/i);
+
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.change(input, {
+      target: { files: [new File(['a'], 'same.jpg', { type: 'image/jpeg', lastModified: 1 })] },
+    });
+
+    expect(screen.getByText('same.jpg')).toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps a valid file when a rejected one is picked with keepRejectedFiles, and says why', () => {
+    const onDelete = jest.fn();
+    const old = { name: 'old.jpg', id: '1' };
+
+    render(
+      <FileUpload {...defaultProps} multiple={false} keepRejectedFiles defaultFiles={[old]} onDelete={onDelete} />
+    );
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['a'], 'notes.txt', { type: 'text/plain' })] },
+    });
+
+    expect(screen.getByText('old.jpg')).toBeInTheDocument();
+    expect(screen.queryByText('notes.txt')).not.toBeInTheDocument();
+    expect(screen.getByText(/file-upload.extension-rejected/)).toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps the file, and does not call onDelete, when the replacement is rejected', () => {
+    const onDelete = jest.fn();
+    const old = { name: 'old.jpg', id: '1' };
+
+    render(<FileUpload {...defaultProps} multiple={false} defaultFiles={[old]} onDelete={onDelete} />);
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['a'], 'notes.txt', { type: 'text/plain' })] },
+    });
+
+    expect(screen.getByText('old.jpg')).toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it('clears the error for discarded files when any file is removed and no invalid file is listed', () => {
+    render(
+      <FileUpload
+        {...defaultProps}
+        defaultFiles={[
+          { name: 'a.jpg', id: '1' },
+          { name: 'b.jpg', id: '2' },
+        ]}
+      />
+    );
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['a'], 'notes.txt', { type: 'text/plain' })] },
+    });
+
+    expect(screen.getByText(/file-upload.extension-rejected/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /remove a.jpg/i }));
+
+    expect(screen.queryByText(/file-upload.extension-rejected/i)).not.toBeInTheDocument();
+    expect(screen.getByText('b.jpg')).toBeInTheDocument();
+  });
+
+  it('keeps the error for discarded files while an invalid file is still listed', () => {
+    render(
+      <FileUpload
+        {...defaultProps}
+        defaultFiles={[
+          { name: 'a.jpg', id: '1' },
+          { name: 'broken.jpg', id: '2', isValid: false },
+        ]}
+      />
+    );
+    fireEvent.change(screen.getByLabelText(/Upload files/i), {
+      target: { files: [new File(['a'], 'notes.txt', { type: 'text/plain' })] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /remove a.jpg/i }));
+
+    expect(screen.getByText(/file-upload.extension-rejected/i)).toBeInTheDocument();
   });
 
   it('triggers file input click when the "Add" button is clicked', () => {
@@ -457,7 +741,7 @@ describe('FileUpload component', () => {
       expect(screen.getAllByText(/file-upload.extension-rejected/i)[0]).toBeInTheDocument();
     });
 
-    const clearButton = screen.getByRole('button', { name: /clear/i });
+    const clearButton = screen.getByRole('button', { name: 'remove' });
     fireEvent.click(clearButton);
     await waitFor(() => {
       expect(screen.queryByText('initial.jpg')).not.toBeInTheDocument();
@@ -477,14 +761,14 @@ describe('FileUpload component', () => {
       act(() => {
         jest.advanceTimersByTime(100);
       });
-      expect(liveRegion).toHaveTextContent('file-upload.success-added');
+      expect(liveRegion).toHaveTextContent('file-upload.added');
 
       fireEvent.change(input, { target: { files: [new File(['b'], 'b.jpg', { type: 'image/jpeg' })] } });
       expect(liveRegion).toBeEmptyDOMElement();
       act(() => {
         jest.advanceTimersByTime(100);
       });
-      expect(liveRegion).toHaveTextContent('file-upload.success-added');
+      expect(liveRegion).toHaveTextContent('file-upload.added');
     } finally {
       jest.useRealTimers();
     }
@@ -547,6 +831,65 @@ describe('FileUpload component', () => {
 
       expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ name: 'good.jpg' })]);
       expect(screen.getByText('good.jpg')).toBeInTheDocument();
+    });
+  });
+
+  describe('hint, error and success', () => {
+    const feedbackTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('[data-name="feedback-text"]')).map((node) => node.textContent);
+
+    it('renders the validation message before the hint, combining the restrictions with hint', () => {
+      const { container } = render(
+        <FileUpload {...defaultProps} maxSize={undefined} accept=".pdf" hint="Own hint" error="Server error" />
+      );
+
+      expect(feedbackTexts(container)).toEqual(['Server error', 'file-upload.accept .pdf. Own hint']);
+      expect(addButton()).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('keeps the restrictions hint visible when the component rejects a file', () => {
+      const { container } = render(<FileUpload {...defaultProps} maxSize={undefined} accept=".pdf" />);
+
+      fireEvent.change(screen.getByLabelText(/Upload files/i), {
+        target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+      });
+
+      expect(feedbackTexts(container)).toEqual(['file-upload.extension-rejected', 'file-upload.accept .pdf']);
+    });
+
+    it('shows success only while there is no error', () => {
+      const { container, rerender } = render(<FileUpload {...defaultProps} success="Uploaded" />);
+      expect(feedbackTexts(container)[0]).toBe('Uploaded');
+      expect(container.querySelector('.tedi-file-upload--valid')).toBeInTheDocument();
+
+      rerender(<FileUpload {...defaultProps} success="Uploaded" error="Failed" />);
+      expect(screen.queryByText('Uploaded')).not.toBeInTheDocument();
+      expect(screen.getByText('Failed')).toBeInTheDocument();
+    });
+
+    it('sets aria-invalid for an error passed through the deprecated helper', () => {
+      render(<FileUpload {...defaultProps} helper={{ type: 'error', text: 'Required' }} />);
+      expect(addButton()).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('rejects files with the validator and reports the reason', () => {
+      const onChange = jest.fn();
+      render(
+        <FileUpload
+          {...defaultProps}
+          accept={undefined}
+          maxSize={undefined}
+          onChange={onChange}
+          validator={(file) => (file.size === 0 ? 'Empty file' : null)}
+        />
+      );
+
+      fireEvent.change(screen.getByLabelText(/Upload files/i), {
+        target: { files: [new File([], 'empty.png', { type: 'image/png' })] },
+      });
+
+      expect(onChange).toHaveBeenLastCalledWith([]);
+      expect(screen.getByText(`Empty file: ${q('empty.png')}`)).toBeInTheDocument();
     });
   });
 });

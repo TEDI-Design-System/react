@@ -56,7 +56,7 @@ heavily-populated `form-<component>-*` families (`form-checkbox-*`, `form-toggle
 | Role family | Tokens | Example members |
 | --- | --- | --- |
 | `form-calendar-*` | 1 | `form-calendar-date-width` |
-| `form-checkbox-*` | 22 | `form-checkbox-radio-card-checkbox-icon-padding-y`, `form-checkbox-radio-card-checkbox-indicator-padding-y` |
+| `form-checkbox-*` | 25 | `form-checkbox-radio-card-checkbox-icon-padding-y`, `form-checkbox-radio-card-checkbox-indicator-padding-y` |
 | `form-choice-*` | 111 | `form-choice-card-primary-selected-background-active`, `form-choice-card-primary-selected-background-default` |
 | `form-datepicker-*` | 11 | `form-datepicker-date-active`, `form-datepicker-date-available` |
 | `form-field-*` | 18 | `form-field-button-height`, `form-field-button-height-sm` |
