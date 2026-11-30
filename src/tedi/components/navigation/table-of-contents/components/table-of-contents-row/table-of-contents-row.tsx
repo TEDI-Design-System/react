@@ -58,6 +58,7 @@ export const TableOfContentsRow = ({ node, depth, index, numberPrefix }: TableOf
   const isSelected = !!id && id === activeId;
   const isOpen = hasChildren && (defaultOpen || (!!id && activeTrail.has(id)));
   const level = Math.min(depth, 2);
+  const isFirstRow = depth === 1 && index === 0;
 
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -68,18 +69,29 @@ export const TableOfContentsRow = ({ node, depth, index, numberPrefix }: TableOf
     if (!row) return;
 
     const container = getScrollableAncestor(row);
-    if (!container || typeof container.scrollBy !== 'function') return;
+    if (!container) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+
+    // Scroll back to the very top for the first item so the heading above it comes into view too.
+    if (isFirstRow) {
+      if (container.scrollTop > 0 && typeof container.scrollTo === 'function') {
+        container.scrollTo({ top: 0, behavior });
+      }
+      return;
+    }
+
+    if (typeof container.scrollBy !== 'function') return;
 
     const rowRect = row.getBoundingClientRect();
     const containerRect = container.getBoundingClientRect();
     const delta = getRowScrollDelta(rowRect.top, rowRect.bottom, containerRect.top, containerRect.bottom);
     if (delta === 0) return;
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    container.scrollBy({ top: delta, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-  }, [scrollActiveIntoView, isSelected, activeIdChanged]);
+    container.scrollBy({ top: delta, behavior });
+  }, [scrollActiveIntoView, isSelected, activeIdChanged, isFirstRow]);
 
   const numberBase = numberPrefix ? `${numberPrefix}.${index + 1}` : `${index + 1}`;
   const ordinal = numberPrefix ? numberBase : `${numberBase}.`;

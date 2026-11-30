@@ -40,12 +40,8 @@ type TableOfContentsBreakpointProps = {
    */
   sticky?: boolean;
   /**
-   * Keep the active item visible inside a scrollable table of contents. When the `activeId`
-   * changes, the active item's row is scrolled into view within the nearest scroll container
-   * (the sticky card, or a scrollable wrapper you provide) using "nearest" semantics — it only
-   * scrolls when the row is out of view, leaving ~8px of margin. Positions on the row itself,
-   * not its expanded children. Has no effect in non-scrollable layouts and respects
-   * `prefers-reduced-motion`.
+   * Keep the active item in view in the TOC's own scroll area, scrolling back to the top for the
+   * first item so the heading shows.
    * @default false
    */
   scrollActiveIntoView?: boolean;

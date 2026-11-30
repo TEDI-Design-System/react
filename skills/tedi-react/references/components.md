@@ -183,7 +183,8 @@ files. This is the part of this document worth maintaining by hand.
   never the page. That area is the sticky card (`sticky` is on by default) or, when `sticky={false}`,
   a scrollable wrapper *you* put around the component. With neither, there's nothing to scroll and the
   prop is a no-op. It reacts only to genuine `activeId` transitions (not the initial render), scrolls
-  the active row itself (not its expanded children), and respects `prefers-reduced-motion`.
+  the active row itself (not its expanded children) or back to the top for the first item, and
+  respects `prefers-reduced-motion`.
 - **`TableCard`'s `collapsible` needs a `title`.** The header becomes the disclosure toggle; `rows`,
   `summary` and `children` collapse together while the `actions` footer stays visible. `layout`
   (`horizontal` key/value vs `vertical` stacked) and the column / grid props are breakpoint-aware.

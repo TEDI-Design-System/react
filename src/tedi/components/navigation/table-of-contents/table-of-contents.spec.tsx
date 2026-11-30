@@ -321,7 +321,12 @@ describe('TableOfContents', () => {
     const renderInScrollContainer = (
       activeId: string,
       extra: { defaultOpen?: boolean } = {}
-    ): { rerenderWith: (nextId: string) => void; scrollBy: jest.Mock } => {
+    ): {
+      rerenderWith: (nextId: string) => void;
+      scrollBy: jest.Mock;
+      scrollTo: jest.Mock;
+      container: HTMLElement;
+    } => {
       const tree = (id: string) => (
         <div data-testid="scroll-container" style={{ overflowY: 'auto' }}>
           <Tree activeId={id} sticky={false} scrollActiveIntoView {...extra} />
@@ -335,9 +340,47 @@ describe('TableOfContents', () => {
       container.getBoundingClientRect = () => rect(0, 200);
       const scrollBy = jest.fn();
       container.scrollBy = scrollBy;
+      const scrollTo = jest.fn();
+      container.scrollTo = scrollTo;
 
-      return { rerenderWith: (nextId: string) => rerender(tree(nextId)), scrollBy };
+      return { rerenderWith: (nextId: string) => rerender(tree(nextId)), scrollBy, scrollTo, container };
     };
+
+    it('scrolls the container back to the top when the first item becomes active, revealing the heading', () => {
+      const { rerenderWith, scrollBy, scrollTo, container } = renderInScrollContainer('c');
+      container.scrollTop = 300;
+
+      rerenderWith('a');
+
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('does not scroll when the first item becomes active and the container is already at the top', () => {
+      const { rerenderWith, scrollBy, scrollTo } = renderInScrollContainer('c');
+
+      rerenderWith('a');
+
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('treats only the first top-level row as the first item, not the first nested row', () => {
+      const { rerenderWith, scrollBy, scrollTo, container } = renderInScrollContainer('c');
+      container.scrollTop = 300;
+
+      const alphaChildRow = screen
+        .getByRole('link', { name: 'Alpha 1' })
+        .closest('.tedi-table-of-contents__row') as HTMLElement;
+      alphaChildRow.getBoundingClientRect = () => rect(-100, -60);
+
+      rerenderWith('a1');
+
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(scrollBy).toHaveBeenCalledTimes(1);
+      expect(scrollBy.mock.calls[0][0].top).toBeLessThan(0); // row is above → scroll up
+    });
 
     it('does not scroll on initial render', () => {
       const { scrollBy } = renderInScrollContainer('a');
