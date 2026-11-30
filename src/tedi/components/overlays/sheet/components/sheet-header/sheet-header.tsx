@@ -197,8 +197,8 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
       {collapsible && (
         <CollapseButton
           ref={collapseToggleRef}
-          className={styles['tedi-sheet__collapse-toggle']}
           hideText
+          expandDirection="up"
           open={!collapsed}
           onOpenChange={(next) => {
             // Only a grouped header switches layout.
