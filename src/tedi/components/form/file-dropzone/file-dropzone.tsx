@@ -101,7 +101,7 @@ const isInvalidFile = (file: FileUploadFile): boolean => file.isValid === false 
 
 /** Identifies a file's row: by its id, or else by what the file itself gives away. */
 const rowKeyOf = (file: FileUploadFile): string =>
-  file.id ?? `${file.name ?? 'file'}-${file.size ?? ''}-${file.lastModified ?? ''}`;
+  file.id ?? `${file.webkitRelativePath ?? ''}-${file.name ?? 'file'}-${file.size ?? ''}-${file.lastModified ?? ''}`;
 
 // Counted by row key, not by object: a controlled parent may hand back copies of the files.
 const countRows = (files: FileUploadFile[], file: FileUploadFile): number =>

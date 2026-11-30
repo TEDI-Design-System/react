@@ -760,6 +760,28 @@ describe('FileDropzone', () => {
     });
   });
 
+  it('gives files without an id that sit in different folders rows of their own', () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [
+        { name: 'a.pdf', webkitRelativePath: 'one/a.pdf' },
+        { name: 'a.pdf', webkitRelativePath: 'two/a.pdf' },
+      ],
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    try {
+      render(<FileDropzone id="folders" name="file" label="Upload File" multiple />);
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+      // React reports two rows that share a key.
+      expect(consoleError.mock.calls.flat().join(' ')).not.toContain('same key');
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it('keeps the class and position of the deprecated helper', () => {
     const { container } = render(
       <FileDropzone
