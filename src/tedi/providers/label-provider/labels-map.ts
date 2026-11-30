@@ -1175,7 +1175,7 @@ export const labelsMap = validateDefaultLabels({
   'pagination.select-page': {
     description: 'Heading of the mobile page picker',
     components: ['Pagination'],
-    et: 'Vali lehekülg',
+    et: 'Vali leht',
     en: 'Select page',
     ru: 'Выберите страницу',
   },
