@@ -329,7 +329,8 @@ export const LogoBreakpointSource: Story = {
  *   override at all to keep it on the right.
  *
  * A side that changes slot like this is rendered once in each slot and CSS shows the one that fits, so
- * keyboard and screen-reader order follow what is on screen. Keep ids out of its content.
+ * keyboard and screen-reader order follow what is on screen. Keep the content static (no ids, state or side
+ * effects), since it exists twice in the markup.
  *
  * `position` sets the vertical alignment within the side slot on desktop. Both `placement` and
  * `position` accept breakpoint props. The first example is shown in a resizable frame so you can

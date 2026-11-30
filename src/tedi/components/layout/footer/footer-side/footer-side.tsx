@@ -21,7 +21,7 @@ export interface FooterSideBaseProps {
    *
    * A side whose placement changes with the breakpoint is rendered once in each slot and CSS shows the one
    * that fits, so the tab and screen-reader order follows what is on screen. The content exists twice in the
-   * markup, so keep ids out of it.
+   * markup, so keep it static: no ids, no state, no side effects.
    * @default start
    */
   placement?: FooterSidePlacement;
