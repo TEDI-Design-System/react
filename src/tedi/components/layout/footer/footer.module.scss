@@ -26,9 +26,8 @@
   padding: var(--layout-footer-padding-y) var(--layout-footer-padding-x);
 }
 
-@mixin footer-body-grid($breakpoint) {
+@mixin footer-body-grid {
   display: grid;
-  grid-template-columns: repeat(var(--tedi-footer-body-columns-#{$breakpoint}), minmax(0, 1fr));
   align-items: start;
   justify-content: initial;
 
@@ -48,13 +47,22 @@
 }
 
 .tedi-footer-body--grid {
-  @include footer-body-grid(xs);
+  @include footer-body-grid;
+}
+
+// The column count of every breakpoint, read wherever the body is a grid.
+.tedi-footer-body--columns {
+  grid-template-columns: repeat(var(--tedi-footer-body-columns-xs), minmax(0, 1fr));
 }
 
 // One block per breakpoint, smallest first, so a larger breakpoint overrides a smaller one.
 @include breakpoint-classes.each-from using ($breakpoint) {
+  .tedi-footer-body--columns {
+    grid-template-columns: repeat(var(--tedi-footer-body-columns-#{$breakpoint}), minmax(0, 1fr));
+  }
+
   .tedi-footer-body--grid-from-#{$breakpoint} {
-    @include footer-body-grid($breakpoint);
+    @include footer-body-grid;
   }
 
   .tedi-footer-body--flex-from-#{$breakpoint} {

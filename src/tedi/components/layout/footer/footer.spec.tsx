@@ -184,6 +184,7 @@ describe('Footer', () => {
       '4',
       '4',
     ]);
+    expect(body).toHaveClass('tedi-footer-body--grid', 'tedi-footer-body--columns');
   });
 
   it('switches the grid on at the first breakpoint with columns, leaving the breakpoints below on the row', () => {
@@ -461,6 +462,20 @@ describe('Footer side responsive rules', () => {
           });
         });
       });
+    });
+  });
+
+  it('reads the column count of every breakpoint from its own custom property, smallest first', () => {
+    const reads = ['xs', ...BREAKPOINTS].map((bp) => {
+      const rule = new RegExp(
+        `\\.tedi-footer-body--columns \\{\\s*grid-template-columns: repeat\\(var\\(--tedi-footer-body-columns-${bp}\\)`
+      );
+      return css.search(rule);
+    });
+
+    reads.forEach((index, i) => {
+      expect(index).toBeGreaterThan(-1);
+      if (i > 0) expect(index).toBeGreaterThan(reads[i - 1]);
     });
   });
 

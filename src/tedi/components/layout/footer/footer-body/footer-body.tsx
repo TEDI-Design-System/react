@@ -47,8 +47,8 @@ export const FooterBody = (props: FooterBodyProps): JSX.Element => {
   const { children, className } = props;
   const { mobileBreakpoint } = useContext(FooterContext);
 
-  // A class marks each breakpoint where the layout switches between the row and the grid (`0` is the row); the column
-  // count of every breakpoint goes to CSS as a custom property.
+  // A class marks each breakpoint where the layout switches between the row and the grid (`0` is the row), and the
+  // column count of every breakpoint goes to CSS as a custom property.
   const columnValues = getResponsiveValues<FooterBodyBreakpointProps, 'columns'>(props, 'columns');
   const layoutClasses = getSwitchPoints(columnValues, (columns = 0) => columns > 0).map(([bp, isGrid]) =>
     getLayoutClass(bp, isGrid)
@@ -68,6 +68,7 @@ export const FooterBody = (props: FooterBodyProps): JSX.Element => {
         styles['tedi-footer-body'],
         styles[`tedi-footer-body--below-${mobileBreakpoint}`],
         layoutClasses,
+        useGrid && styles['tedi-footer-body--columns'],
         className
       )}
       style={useGrid ? columnVars : undefined}
