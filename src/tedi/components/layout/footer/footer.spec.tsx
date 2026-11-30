@@ -40,6 +40,31 @@ describe('Footer', () => {
     expect(screen.getByText('Privacy')).toBeInTheDocument();
   });
 
+  it('renders text and other elements where they were placed, between the body and the end sides', () => {
+    const { container } = render(
+      <Footer>
+        <Footer.Body>
+          <Footer.Section heading="A">
+            <a href="#">A link</a>
+          </Footer.Section>
+        </Footer.Body>
+        Plain text
+        <div>Custom block</div>
+        <Footer.Side placement="end">
+          <img alt="logo" />
+        </Footer.Side>
+      </Footer>
+    );
+
+    const text = container.textContent ?? '';
+    const follows = (first: Node, second: Node) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(text.indexOf('Plain text')).toBeGreaterThan(text.indexOf('A link'));
+    expect(text.indexOf('Custom block')).toBeGreaterThan(text.indexOf('Plain text'));
+    expect(follows(screen.getByText('Custom block'), screen.getByAltText('logo'))).toBe(true);
+  });
+
   it('places start sides before the body and end sides after', () => {
     const { container } = render(
       <Footer>
