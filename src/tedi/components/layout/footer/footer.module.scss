@@ -227,11 +227,14 @@
       margin-top: var(--layout-footer-item-vertical-spacing);
     }
 
-    // Clips the closed content; the margin leaves room for the links' focus ring.
+    // Clips the closed content. The padding, undone by the margin, keeps the links' focus ring inside the clipped box.
     .tedi-footer-section__content-inner {
+      --tedi-footer-focus-ring-space: calc(var(--tedi-borders-02) + var(--tedi-borders-01));
+
       min-height: 0;
-      overflow: clip;
-      overflow-clip-margin: 3px;
+      padding: var(--tedi-footer-focus-ring-space);
+      margin: calc(-1 * var(--tedi-footer-focus-ring-space));
+      overflow: hidden;
     }
 
     // Printing shows every section open, without the toggle.
