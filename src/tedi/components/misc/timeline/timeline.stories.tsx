@@ -12,7 +12,7 @@ import Separator from '../separator/separator';
 import { Timeline } from './timeline';
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.60.78?node-id=11335-186480&m=dev" target="_blank">Figma ↗</a><br/>
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?m=dev&node-id=25945-119670" target="_blank">Figma ↗</a><br/>
  * <a href="https://www.tedi.ee/1ee8444b7/p/27208b-timeline" target="_blank">Zeroheight ↗</a>
  */
 const meta: Meta<typeof Timeline> = {
@@ -26,7 +26,7 @@ const meta: Meta<typeof Timeline> = {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.60.78?node-id=11335-186480&m=dev',
+      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?m=dev&node-id=25945-119670',
     },
     chromatic: { disableSnapshot: true },
   },

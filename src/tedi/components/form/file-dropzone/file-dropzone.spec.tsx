@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { useDropzone } from 'react-dropzone';
 
@@ -6,7 +6,10 @@ import { useFileUpload } from '../../../helpers/hooks/use-file-upload';
 import { useLabels } from '../../../providers/label-provider';
 import FileDropzone from './file-dropzone';
 
-jest.mock('../../../helpers/hooks/use-file-upload');
+jest.mock('../../../helpers/hooks/use-file-upload', () => ({
+  ...jest.requireActual('../../../helpers/hooks/use-file-upload'),
+  useFileUpload: jest.fn(),
+}));
 // The icon-only tooltip opens on hover only off touch devices, and jsdom is not one.
 jest.mock('../../../helpers/hooks/use-is-touch-device', () => ({
   useIsTouchDevice: () => false,
@@ -46,6 +49,7 @@ describe('FileDropzone', () => {
           type: 'file',
         })),
         isDragActive: false,
+        rootRef: { current: null },
         ...props,
       };
     });
@@ -68,7 +72,7 @@ describe('FileDropzone', () => {
   it('renders the dropzone with an error message', () => {
     mockUseFileUpload.mockReturnValue({
       innerFiles: [],
-      errorHelper: { type: 'error', text: 'Error message' },
+      unlistedRejectionError: 'Error message',
       restrictionsHint: undefined,
       onFileChange: jest.fn(),
       onFileRemove: jest.fn(),
@@ -80,10 +84,16 @@ describe('FileDropzone', () => {
     expect(screen.getByText('Error message')).toBeInTheDocument();
   });
 
-  it('does not render the aggregate hook error under the dropzone with individual validation', () => {
+  it('shows each kept file its own reason instead of a summary under the dropzone', () => {
     mockUseFileUpload.mockReturnValue({
-      innerFiles: [],
+      innerFiles: [
+        { id: 'a', name: 'photo.png', isValid: false, error: 'Wrong format. Too large' },
+        { id: 'b', name: 'video.mov', isValid: false, error: 'Wrong format' },
+        { id: 'c', name: 'ok.pdf', isValid: true },
+      ],
+      // The summary of the listed files, which FileUpload shows; the dropzone leaves it to the rows.
       errorHelper: { type: 'error', text: 'Aggregate error' },
+      unlistedRejectionError: undefined,
       restrictionsHint: undefined,
       onFileChange: jest.fn(),
       onFileRemove: jest.fn(),
@@ -93,23 +103,80 @@ describe('FileDropzone', () => {
 
     render(<FileDropzone id="3b" name="file" label="Upload File" multiple keepRejectedFiles />);
 
+    const [photo, video, ok] = screen.getAllByRole('listitem');
+
+    expect(within(photo).getByText('Wrong format. Too large')).toBeInTheDocument();
+    expect(within(video).getByText('Wrong format')).toBeInTheDocument();
+    expect(ok.querySelector('[data-name="feedback-text"]')).not.toBeInTheDocument();
     expect(screen.queryByText('Aggregate error')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload File/ })).toHaveAttribute('aria-invalid', 'false');
   });
 
-  it('suppresses the aggregate hook error for single-file keepRejectedFiles too (the kept file carries it)', () => {
+  it('treats a file that carries an error as invalid, even without isValid false', () => {
     mockUseFileUpload.mockReturnValue({
-      innerFiles: [],
-      errorHelper: { type: 'error', text: 'Aggregate error' },
+      innerFiles: [
+        { id: 'a', name: 'ok.pdf' },
+        { id: 'b', name: 'infected.pdf', error: 'Virus found' },
+      ],
+      unlistedRejectionError: undefined,
       restrictionsHint: undefined,
       onFileChange: jest.fn(),
       onFileRemove: jest.fn(),
-      handleClear: jest.fn(),
-      fileInputRef: { current: null },
     });
 
-    render(<FileDropzone id="3d" name="file" label="Upload File" keepRejectedFiles />);
+    render(<FileDropzone id="3f" name="file" label="Upload File" multiple />);
 
-    expect(screen.queryByText('Aggregate error')).not.toBeInTheDocument();
+    const [first, second] = screen.getAllByRole('listitem');
+
+    expect(within(first).getByText('Virus found')).toBeInTheDocument();
+    expect(first.querySelector('.tedi-attachment--invalid')).toBeInTheDocument();
+    expect(within(first).getByText('file-dropzone.failed infected.pdf')).toBeInTheDocument();
+    expect(second.querySelector('.tedi-attachment--invalid')).not.toBeInTheDocument();
+    expect(within(second).getByText('ok.pdf')).toBeInTheDocument();
+  });
+
+  it('names a rejected file that is not listed under the dropzone, even with keepRejectedFiles', () => {
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [{ id: 'a', name: 'ok.pdf', isValid: true }],
+      unlistedRejectionError: 'big.pdf is too large',
+      restrictionsHint: undefined,
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    render(<FileDropzone id="3e" name="file" label="Upload File" keepRejectedFiles />);
+
+    expect(screen.getByText('big.pdf is too large')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload File/ })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('shows the error of a file in place of the feedback passed through attachmentProps', () => {
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [
+        { id: 'a', name: 'photo.png', isValid: false, error: 'Wrong format' },
+        { id: 'b', name: 'ok.pdf', isValid: true },
+      ],
+      errorHelper: undefined,
+      restrictionsHint: undefined,
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    render(
+      <FileDropzone
+        id="3d"
+        name="file"
+        label="Upload File"
+        multiple
+        attachmentProps={{ feedback: { text: 'Signed' } }}
+      />
+    );
+
+    const [photo, ok] = screen.getAllByRole('listitem');
+
+    expect(within(photo).getByText('Wrong format')).toBeInTheDocument();
+    expect(within(photo).queryByText('Signed')).not.toBeInTheDocument();
+    expect(within(ok).getByText('Signed')).toBeInTheDocument();
   });
 
   it('still renders a consumer-provided error helper under the dropzone with individual validation', () => {
@@ -197,7 +264,8 @@ describe('FileDropzone', () => {
     const useDropzoneMock = useDropzone as jest.Mock;
     const dropzoneProps = useDropzoneMock.mock.calls[0][0];
 
-    expect(dropzoneProps.accept).toEqual({ 'image/png': [] });
+    // The type is checked by the upload hook, for picked and dropped files alike.
+    expect(dropzoneProps.accept).toBeUndefined();
     expect(dropzoneProps.multiple).toBe(true);
     expect(dropzoneProps.maxSize).toBe(5 * 1024 ** 2);
 
@@ -211,7 +279,7 @@ describe('FileDropzone', () => {
     } as unknown as React.ChangeEvent<HTMLInputElement>);
   });
 
-  it('does not re-accept files react-dropzone rejected for reasons the hook cannot classify', () => {
+  it('hands the hook the files react-dropzone turned away from a single-file zone', () => {
     const onFileChange = jest.fn();
     mockUseFileUpload.mockReturnValue({
       innerFiles: [],
@@ -235,6 +303,26 @@ describe('FileDropzone', () => {
       ]
     );
 
+    expect(onFileChange).toHaveBeenCalledWith({ target: { files: [a, b] } });
+  });
+
+  it('does not re-accept files react-dropzone rejected for reasons the hook cannot classify', () => {
+    const onFileChange = jest.fn();
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [],
+      uploadErrorHelper: undefined,
+      onFileChange,
+      onFileRemove: jest.fn(),
+      handleClear: jest.fn(),
+      fileInputRef: { current: null },
+    });
+
+    render(<FileDropzone id="8" name="file" label="Upload File" />);
+    const dropzoneProps = (useDropzone as jest.Mock).mock.calls[0][0];
+
+    const a = new File(['a'], 'a.png', { type: 'image/png' });
+    dropzoneProps.onDrop([], [{ file: a, errors: [{ code: 'file-too-small', message: 'too small' }] }]);
+
     expect(onFileChange).not.toHaveBeenCalled();
   });
 
@@ -252,11 +340,104 @@ describe('FileDropzone', () => {
     expect(screen.getByText('PDF only')).toHaveAttribute('id', 'role-test-helper');
   });
 
-  it('names the dropzone button with its visible label only', () => {
-    render(<FileDropzone id="name-test" name="file" label="Upload File" />);
+  it('names the dropzone button with the field label followed by its instructions', () => {
+    render(<FileDropzone id="name-test" name="file" label="Application files" />);
     const dropzone = screen.getByRole('button');
-    expect(dropzone).toHaveAccessibleName('Upload File');
+
+    expect(dropzone).toHaveAttribute('aria-labelledby', 'name-test-label name-test-instructions');
+    expect(dropzone).toHaveAccessibleName('Application files file-dropzone.instructions');
     expect(dropzone).not.toHaveAttribute('aria-label');
+  });
+
+  it('keeps naming the dropzone button from its instructions alone with no label', () => {
+    const { container } = render(<FileDropzone id="no-label" name="file" />);
+    const dropzone = screen.getByRole('button');
+
+    expect(dropzone).not.toHaveAttribute('aria-labelledby');
+    expect(dropzone).toHaveAccessibleName('file-dropzone.instructions');
+    expect(container.querySelector('label')).toBeNull();
+  });
+
+  it('renders the label above the dropzone and custom instructions inside it', () => {
+    render(<FileDropzone id="parts" name="file" label="Application files" instructions="Drop the application here" />);
+    const dropzone = screen.getByRole('button');
+
+    expect(dropzone).toContainElement(screen.getByText('Drop the application here'));
+    expect(dropzone).not.toContainElement(screen.getByText('Application files'));
+    expect(dropzone).toHaveAccessibleName('Application files Drop the application here');
+  });
+
+  it('marks the field label as required and announces it, keeping the asterisk out of the accessible name', () => {
+    render(<FileDropzone id="req" name="file" label="Application files" required />);
+    const dropzone = screen.getByRole('button');
+
+    expect(screen.getByText('Application files')).toHaveTextContent('Application files*');
+    expect(dropzone).toHaveAttribute('aria-labelledby', 'req-label req-instructions req-required');
+    expect(dropzone).toHaveAccessibleName('Application files file-dropzone.instructions file-dropzone.required');
+  });
+
+  describe('a required dropzone without a visible label', () => {
+    let warn: jest.SpyInstance;
+
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => warn.mockRestore());
+
+    it('is still announced as required, and warns that the asterisk is missing', () => {
+      render(<FileDropzone id="req-bare" name="file" required />);
+      const dropzone = screen.getByRole('button');
+
+      expect(dropzone).not.toHaveAttribute('aria-labelledby');
+      expect(dropzone).toHaveAccessibleName('file-dropzone.instructions file-dropzone.required');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('`required` needs a visible `label`'));
+    });
+
+    it.each([true, 'keep-space'] as const)('warns when the label is hidden with hideLabel=%p', (hideLabel) => {
+      render(<FileDropzone id="req-hidden" name="file" label="Files" hideLabel={hideLabel} required />);
+
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not warn with a visible label, or when the field is optional', () => {
+      render(<FileDropzone id="req-ok" name="file" label="Files" required />);
+      render(<FileDropzone id="opt-bare" name="file-2" />);
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
+  it('shows an info button with the tooltip next to the label, outside the dropzone name', () => {
+    render(<FileDropzone id="tip" name="file" label="Application files" tooltip="PDF or DOCX" />);
+
+    expect(screen.getByRole('button', { name: 'infoButton.moreInformation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /file-dropzone\.instructions/ })).toHaveAccessibleName(
+      'Application files file-dropzone.instructions'
+    );
+  });
+
+  it('hides the label visually while it still names the dropzone', () => {
+    render(<FileDropzone id="hidden" name="file" label="Application files" hideLabel />);
+
+    expect(screen.getByText('Application files')).toHaveClass('sr-only');
+    expect(screen.getByRole('button')).toHaveAccessibleName('Application files file-dropzone.instructions');
+  });
+
+  it('keeps the room of a hidden label with keep-space', () => {
+    render(<FileDropzone id="kept" name="file" label="Application files" hideLabel="keep-space" />);
+    const label = screen.getByText('Application files');
+
+    expect(label).toHaveClass('tedi-file-dropzone__label--hidden-keep-space');
+    expect(label).not.toHaveClass('sr-only');
+    expect(screen.getByRole('button')).toHaveAccessibleName('Application files file-dropzone.instructions');
+  });
+
+  it('leaves the required wording out when the field is optional', () => {
+    render(<FileDropzone id="opt" name="file" label="Application files" />);
+
+    expect(screen.getByRole('button')).toHaveAccessibleName('Application files file-dropzone.instructions');
   });
 
   it('exposes an invalid file status to screen readers', () => {
@@ -281,11 +462,11 @@ describe('FileDropzone', () => {
       onFileRemove: jest.fn(),
       handleClear: jest.fn(),
       fileInputRef: { current: null },
-      announcement: 'file-upload.success-added',
+      announcement: 'file-upload.added',
     });
 
     render(<FileDropzone id="ann" name="file" label="Upload File" />);
-    expect(screen.getByRole('status')).toHaveTextContent('file-upload.success-added');
+    expect(screen.getByRole('status')).toHaveTextContent('file-upload.added');
   });
 
   it('renders uploaded files', () => {
@@ -322,6 +503,86 @@ describe('FileDropzone', () => {
     expect(onFileRemove).toHaveBeenCalledWith(file);
   });
 
+  describe('showFileSize', () => {
+    const sized = () =>
+      mockUseFileUpload.mockReturnValue({
+        innerFiles: [
+          { id: '1', name: 'a.pdf', size: 1536 },
+          { id: '2', name: 'b.pdf' },
+        ],
+        uploadErrorHelper: undefined,
+        onFileChange: jest.fn(),
+        onFileRemove: jest.fn(),
+      });
+    const sizeOf = (row: HTMLElement) => within(row).queryByText(/kB|MB/);
+
+    it('hides the file size unless showFileSize is set', () => {
+      sized();
+      const { rerender } = render(<FileDropzone id="size" name="file" label="Upload File" multiple />);
+
+      expect(sizeOf(screen.getAllByRole('listitem')[0])).not.toBeInTheDocument();
+
+      rerender(<FileDropzone id="size" name="file" label="Upload File" multiple showFileSize />);
+      const [withSize, withoutSize] = screen.getAllByRole('listitem');
+
+      expect(sizeOf(withSize)).toHaveTextContent(/^1,5\skB$/);
+      expect(sizeOf(withoutSize)).not.toBeInTheDocument();
+    });
+
+    it('writes the size the way the current language does', () => {
+      sized();
+      mockUseLabels.mockReturnValue({ getLabel: (key: string) => key, locale: 'en' });
+      render(<FileDropzone id="size" name="file" label="Upload File" multiple showFileSize />);
+
+      expect(sizeOf(screen.getAllByRole('listitem')[0])).toHaveTextContent(/^1\.5\skB$/);
+    });
+
+    it('lets a fileSize from attachmentProps take its place', () => {
+      sized();
+      render(
+        <FileDropzone
+          id="size"
+          name="file"
+          label="Upload File"
+          multiple
+          showFileSize
+          attachmentProps={{ fileSize: 'about 2 kB' }}
+        />
+      );
+
+      expect(within(screen.getAllByRole('listitem')[0]).getByText('about 2 kB')).toBeInTheDocument();
+    });
+  });
+
+  it('disables the remove buttons of a disabled dropzone, leaving own actions alone', () => {
+    const onFileRemove = jest.fn();
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [{ id: '1', name: 'a.pdf' }],
+      uploadErrorHelper: undefined,
+      onFileChange: jest.fn(),
+      onFileRemove,
+    });
+
+    render(
+      <FileDropzone
+        id="off"
+        name="file"
+        label="Upload File"
+        disabled
+        attachmentProps={{ actions: <button type="button">Download</button> }}
+      />
+    );
+
+    const removeButton = screen.getByRole('button', { name: /remove/i });
+
+    expect(removeButton).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
+
+    fireEvent.click(removeButton);
+
+    expect(onFileRemove).not.toHaveBeenCalled();
+  });
+
   it('gives the remove button a tooltip without naming it twice', async () => {
     const file = { id: '1', name: 'file.png', isValid: true };
     mockUseFileUpload.mockReturnValue({
@@ -346,8 +607,9 @@ describe('FileDropzone', () => {
 
   it('disables the dropzone when disabled prop is true', () => {
     render(<FileDropzone id="7" name="file" label="Upload File" disabled />);
-    const dropzone = screen.getByText('Upload File').closest('.tedi-file-dropzone');
+    const dropzone = screen.getByRole('button');
     expect(dropzone).toHaveClass('tedi-file-dropzone--disabled');
+    expect(dropzone).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('does not leak upload props onto the <label>, and puts name on the input', () => {
@@ -376,8 +638,98 @@ describe('FileDropzone', () => {
   });
 
   it('associates the label with the input via the generated id fallback', () => {
-    render(<FileDropzone name="file" label="Upload File" />);
+    const { container } = render(<FileDropzone name="file" label="Upload File" />);
+    const input = screen.getByRole('button').querySelector('input');
 
-    expect(screen.getByLabelText(/Upload File/)).toBe(screen.getByRole('button').querySelector('input'));
+    expect(input).toHaveAttribute('id');
+    expect(container.querySelector('label')).toHaveAttribute('for', input?.id);
+  });
+
+  it('renders the error or success before the combined hint', () => {
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [],
+      errorHelper: undefined,
+      restrictionsHint: { text: 'Max 1 MB' },
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    const { container, rerender } = render(
+      <FileDropzone id="fb" name="file" label="Upload File" hint="No spaces" success="Uploaded" />
+    );
+    const texts = () =>
+      Array.from(container.querySelectorAll('[data-name="feedback-text"]')).map((node) => node.textContent);
+
+    expect(texts()).toEqual(['Uploaded', 'Max 1 MB. No spaces']);
+    expect(screen.getByRole('button', { name: /Upload File/ })).toHaveClass('tedi-file-dropzone--valid');
+
+    rerender(
+      <FileDropzone id="fb" name="file" label="Upload File" hint="No spaces" success="Uploaded" error="Server" />
+    );
+    expect(texts()).toEqual(['Server', 'Max 1 MB. No spaces']);
+    expect(screen.getByRole('button', { name: /Upload File/ })).toHaveAttribute(
+      'aria-describedby',
+      'fb-error fb-helper'
+    );
+  });
+
+  it('marks the dropzone invalid without a message, and hides success while it is', () => {
+    const { container } = render(<FileDropzone id="inv" name="file" label="Upload File" invalid success="Uploaded" />);
+    const dropzone = screen.getByRole('button', { name: /Upload File/ });
+
+    expect(dropzone).toHaveAttribute('aria-invalid', 'true');
+    expect(dropzone).toHaveClass('tedi-file-dropzone--invalid');
+    expect(dropzone).not.toHaveClass('tedi-file-dropzone--valid');
+    expect(screen.queryByText('Uploaded')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-name="feedback-text"]')).not.toBeInTheDocument();
+  });
+
+  it('combines the rejection message with a consumer error', () => {
+    mockUseFileUpload.mockReturnValue({
+      innerFiles: [],
+      unlistedRejectionError: 'Rejected',
+      restrictionsHint: undefined,
+      onFileChange: jest.fn(),
+      onFileRemove: jest.fn(),
+    });
+
+    render(<FileDropzone id="combo" name="file" label="Upload File" error="Server" />);
+    expect(screen.getByText('Rejected. Server')).toBeInTheDocument();
+  });
+
+  it('runs validator and duplicates in the hook, not in react-dropzone', () => {
+    const validator = jest.fn();
+    render(<FileDropzone id="val" name="file" label="Upload File" validator={validator} duplicates="rename" />);
+
+    expect(mockUseFileUpload).toHaveBeenCalledWith(expect.objectContaining({ validator, duplicates: 'rename' }));
+    expect(mockUseDropzone.mock.calls[0][0]).not.toHaveProperty('validator');
+  });
+
+  it('sets webkitdirectory on the input with uploadFolder', () => {
+    const { container, rerender } = render(<FileDropzone id="folder" name="file" label="Upload File" />);
+    expect(container.querySelector('input[type="file"]')).not.toHaveAttribute('webkitdirectory');
+
+    rerender(<FileDropzone id="folder" name="file" label="Upload File" uploadFolder />);
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute('webkitdirectory');
+  });
+
+  it('holds several files with uploadFolder when multiple is left unset', () => {
+    const lastMultiple = (mock: jest.Mock) => mock.mock.calls[mock.mock.calls.length - 1][0].multiple;
+    const { rerender } = render(<FileDropzone id="folder" name="file" label="Upload File" />);
+
+    expect(lastMultiple(mockUseFileUpload)).toBe(false);
+    expect(lastMultiple(mockUseDropzone)).toBe(false);
+
+    rerender(<FileDropzone id="folder" name="file" label="Upload File" uploadFolder />);
+
+    expect(lastMultiple(mockUseFileUpload)).toBe(true);
+    expect(lastMultiple(mockUseDropzone)).toBe(true);
+  });
+
+  it('keeps an own multiple over the one uploadFolder implies', () => {
+    render(<FileDropzone id="folder" name="file" label="Upload File" uploadFolder multiple={false} />);
+
+    expect(mockUseFileUpload).toHaveBeenLastCalledWith(expect.objectContaining({ multiple: false }));
+    expect(mockUseDropzone).toHaveBeenLastCalledWith(expect.objectContaining({ multiple: false }));
   });
 });
