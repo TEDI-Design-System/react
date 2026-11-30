@@ -488,7 +488,7 @@ describe('Pagination — compact mobile picker (below md)', () => {
 describe('pagination labels', () => {
   it('uses the agreed Estonian wording', () => {
     expect(labelsMap['pagination.title'].et).toBe('Lehed');
-    expect(labelsMap['pagination.select-page'].et).toBe('Vali lehekülg');
+    expect(labelsMap['pagination.select-page'].et).toBe('Vali leht');
     expect(labelsMap['pagination.page'].et(3)).toBe('Leht 3');
     expect(labelsMap['pagination.page-status'].et(4, 10)).toBe('Leht 4 / 10');
     expect(labelsMap['pagination.prev-page'].et).toBe('Eelmine leht');
