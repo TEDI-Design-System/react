@@ -320,11 +320,13 @@ describe('TableOfContents', () => {
 
     const renderInScrollContainer = (
       activeId: string,
-      extra: { defaultOpen?: boolean } = {}
-    ): { rerenderWith: (nextId: string) => void; scrollBy: jest.Mock } => {
+      extra: { defaultOpen?: boolean; contentAbove?: boolean } = {}
+    ): { rerenderWith: (nextId: string) => void; scrollBy: jest.Mock; container: HTMLElement } => {
+      const { contentAbove, ...treeProps } = extra;
       const tree = (id: string) => (
         <div data-testid="scroll-container" style={{ overflowY: 'auto' }}>
-          <Tree activeId={id} sticky={false} scrollActiveIntoView {...extra} />
+          {contentAbove && <p>Filters</p>}
+          <Tree activeId={id} sticky={false} scrollActiveIntoView {...treeProps} />
         </div>
       );
       const { rerender } = render(tree(activeId));
@@ -336,8 +338,58 @@ describe('TableOfContents', () => {
       const scrollBy = jest.fn();
       container.scrollBy = scrollBy;
 
-      return { rerenderWith: (nextId: string) => rerender(tree(nextId)), scrollBy };
+      return { rerenderWith: (nextId: string) => rerender(tree(nextId)), scrollBy, container };
     };
+
+    const mockFirstItemRects = (container: HTMLElement, tocTop: number, rowTop: number): void => {
+      (container.querySelector('.tedi-table-of-contents') as HTMLElement).getBoundingClientRect = () =>
+        rect(tocTop, tocTop + 600);
+      (
+        screen.getByRole('link', { name: 'Alpha' }).closest('.tedi-table-of-contents__row') as HTMLElement
+      ).getBoundingClientRect = () => rect(rowTop, rowTop + 40);
+    };
+
+    it('scrolls back up to the heading when the first item becomes active', () => {
+      const { rerenderWith, scrollBy, container } = renderInScrollContainer('c');
+      container.scrollTop = 300;
+      mockFirstItemRects(container, -300, -250);
+
+      rerenderWith('a');
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: -308, behavior: 'smooth' });
+    });
+
+    it('does not scroll when the first item becomes active and the container is already at the top', () => {
+      const { rerenderWith, scrollBy, container } = renderInScrollContainer('c');
+      mockFirstItemRects(container, 0, 40);
+
+      rerenderWith('a');
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('scrolls the first item into view in a wrapper with content above the table of contents', () => {
+      const { rerenderWith, scrollBy, container } = renderInScrollContainer('c', { contentAbove: true });
+      mockFirstItemRects(container, 300, 340);
+
+      rerenderWith('a');
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 188, behavior: 'smooth' });
+    });
+
+    it('treats only the first top-level row as the first item, not the first nested row', () => {
+      const { rerenderWith, scrollBy, container } = renderInScrollContainer('c');
+      container.scrollTop = 300;
+
+      const alphaChildRow = screen
+        .getByRole('link', { name: 'Alpha 1' })
+        .closest('.tedi-table-of-contents__row') as HTMLElement;
+      alphaChildRow.getBoundingClientRect = () => rect(-100, -60);
+
+      rerenderWith('a1');
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: -108, behavior: 'smooth' });
+    });
 
     it('does not scroll on initial render', () => {
       const { scrollBy } = renderInScrollContainer('a');
@@ -392,7 +444,8 @@ describe('TableOfContents', () => {
     });
 
     it('scrolls a selected child that mounts into a reopened branch when defaultOpen is false', () => {
-      const { rerenderWith, scrollBy } = renderInScrollContainer('a', { defaultOpen: false });
+      const { rerenderWith, scrollBy, container } = renderInScrollContainer('a', { defaultOpen: false });
+      container.scrollTop = 300;
 
       expect(screen.queryByRole('link', { name: 'Bravo 1' })).not.toBeInTheDocument();
 

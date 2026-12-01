@@ -58,6 +58,7 @@ export const TableOfContentsRow = ({ node, depth, index, numberPrefix }: TableOf
   const isSelected = !!id && id === activeId;
   const isOpen = hasChildren && (defaultOpen || (!!id && activeTrail.has(id)));
   const level = Math.min(depth, 2);
+  const isFirstRow = depth === 1 && index === 0;
 
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -71,15 +72,18 @@ export const TableOfContentsRow = ({ node, depth, index, numberPrefix }: TableOf
     if (!container || typeof container.scrollBy !== 'function') return;
 
     const rowRect = row.getBoundingClientRect();
+    // For the first item, also reveal the heading above it: from the TOC's top edge down to the row.
+    const tocRoot = isFirstRow ? row.closest(`.${styles['tedi-table-of-contents']}`) : null;
+    const revealTop = tocRoot ? tocRoot.getBoundingClientRect().top : rowRect.top;
     const containerRect = container.getBoundingClientRect();
-    const delta = getRowScrollDelta(rowRect.top, rowRect.bottom, containerRect.top, containerRect.bottom);
-    if (delta === 0) return;
+    const delta = getRowScrollDelta(revealTop, rowRect.bottom, containerRect.top, containerRect.bottom);
+    if (delta === 0 || (delta < 0 && container.scrollTop === 0)) return;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     container.scrollBy({ top: delta, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-  }, [scrollActiveIntoView, isSelected, activeIdChanged]);
+  }, [scrollActiveIntoView, isSelected, activeIdChanged, isFirstRow]);
 
   const numberBase = numberPrefix ? `${numberPrefix}.${index + 1}` : `${index + 1}`;
   const ordinal = numberPrefix ? numberBase : `${numberBase}.`;
