@@ -169,6 +169,20 @@ describe('useScrollSpy', () => {
     expect(lastObserver().options.root).toBeNull();
   });
 
+  it('re-observes when the offset changes', () => {
+    const { rerender } = renderSpy();
+    rerender({ ids: IDS, offset: 48 });
+    expect(observers[0].disconnect).toHaveBeenCalled();
+    expect(lastObserver().options.rootMargin).toBe('-48px 0px -55% 0px');
+  });
+
+  it('re-observes when the ids change', () => {
+    const { rerender } = renderSpy();
+    rerender({ ids: ['one', 'two'] });
+    expect(observers[0].disconnect).toHaveBeenCalled();
+    expect(lastObserver().observed.map((el) => el.id)).toEqual(['one', 'two']);
+  });
+
   it('does not re-observe when given an equal ids array', () => {
     const { rerender } = renderSpy();
     rerender({ ids: [...IDS] });
@@ -218,6 +232,16 @@ describe('useScrollSpy', () => {
       expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
+    it('clears the pending hold on unmount', () => {
+      jest.useFakeTimers();
+      const { result, unmount } = renderSpy();
+      act(() => result.current.scrollToSection('two'));
+      const pending = jest.getTimerCount();
+
+      unmount();
+      expect(jest.getTimerCount()).toBe(pending - 1);
+    });
+
     it('holds the clicked section until the scroll settles', () => {
       jest.useFakeTimers();
       const { result } = renderSpy();
@@ -239,6 +263,54 @@ describe('useScrollSpy', () => {
         jest.advanceTimersByTime(100);
       });
       lastObserver().fire({ two: true });
+      expect(result.current.activeId).toBe('two');
+    });
+
+    it('rechecks the active section when the scroll is interrupted', () => {
+      jest.useFakeTimers();
+      (document.getElementById('three') as HTMLElement).getBoundingClientRect = () => rect(900);
+      const { result } = renderSpy();
+
+      act(() => result.current.scrollToSection('three'));
+      setDocumentScroll(300, 5000);
+      window.dispatchEvent(new Event('scroll'));
+      lastObserver().fire({ two: true });
+      expect(result.current.activeId).toBe('three');
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(result.current.activeId).toBe('two');
+    });
+
+    it('keeps the clicked section when the scroll reaches it', () => {
+      jest.useFakeTimers();
+      (document.getElementById('three') as HTMLElement).getBoundingClientRect = () => rect(900);
+      const { result } = renderSpy();
+
+      act(() => result.current.scrollToSection('three'));
+      setDocumentScroll(900, 5000);
+      window.dispatchEvent(new Event('scroll'));
+      lastObserver().fire({ two: true });
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(result.current.activeId).toBe('three');
+    });
+
+    it('keeps the clicked section when the scroll area ends before it', () => {
+      jest.useFakeTimers();
+      (document.getElementById('two') as HTMLElement).getBoundingClientRect = () => rect(4800);
+      const { result } = renderSpy();
+
+      act(() => result.current.scrollToSection('two'));
+      setDocumentScroll(4500, 5000);
+      window.dispatchEvent(new Event('scroll'));
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
       expect(result.current.activeId).toBe('two');
     });
 
@@ -274,7 +346,16 @@ describe('useScrollSpy', () => {
 
       act(() => result.current.scrollToSection('two'));
 
-      expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+      expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
+    });
+
+    it('does nothing while the scroll container is null', () => {
+      const { result } = renderSpy({ scrollContainer: null });
+
+      act(() => result.current.scrollToSection('two'));
+
+      expect(result.current.activeId).toBe('one');
+      expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
     it('ignores an unknown id', () => {

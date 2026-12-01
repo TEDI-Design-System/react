@@ -14,7 +14,6 @@ export interface UseScrollSpyOptions {
   scrollContainer?: HTMLElement | null;
   /**
    * Height in px of anything covering the top of the scroll container, such as a sticky header.
-   * Sections under it don't count as in view, and `scrollToSection` stops this far below the top.
    * @default 0
    */
   offset?: number;
@@ -34,16 +33,25 @@ export interface UseScrollSpyReturn {
 
 /** How long scrolling must pause before a `scrollToSection` scroll counts as finished. */
 const SCROLL_IDLE_MS = 100;
-/** Tolerance (px) for sub-pixel rounding when checking whether the end of the scroll area is reached. */
-const BOTTOM_TOLERANCE = 2;
+/** Sub-pixel rounding tolerance (px) when comparing scroll positions. */
+const SCROLL_TOLERANCE = 2;
 
 // `> 0`: an area too short to scroll is at its top, not its bottom.
 const isAtBottom = (container: HTMLElement | undefined): boolean =>
   container
     ? container.scrollTop > 0 &&
-      container.scrollTop + container.clientHeight >= container.scrollHeight - BOTTOM_TOLERANCE
+      container.scrollTop + container.clientHeight >= container.scrollHeight - SCROLL_TOLERANCE
     : window.scrollY > 0 &&
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - BOTTOM_TOLERANCE;
+      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - SCROLL_TOLERANCE;
+
+const reachedTop = (container: HTMLElement | null | undefined, top: number): boolean => {
+  const current = container ? container.scrollTop : window.scrollY;
+  const max = container
+    ? container.scrollHeight - container.clientHeight
+    : document.documentElement.scrollHeight - window.innerHeight;
+  const target = Math.min(Math.max(0, top), Math.max(0, max));
+  return Math.abs(current - target) <= SCROLL_TOLERANCE;
+};
 
 /**
  * Tracks which page section is in view, e.g. for `TableOfContents`' `activeId` or any other in-page
@@ -63,12 +71,17 @@ export const useScrollSpy = (options: UseScrollSpyOptions): UseScrollSpyReturn =
 
   const lockedRef = useRef(false);
   const unlockTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const heldRef = useRef<{ container: HTMLElement | null | undefined; top: number }>({ container: undefined, top: 0 });
+  const pickActiveRef = useRef<(() => void) | undefined>(undefined);
 
   const holdUntilScrollSettles = useCallback(() => {
     lockedRef.current = true;
     clearTimeout(unlockTimerRef.current);
     unlockTimerRef.current = setTimeout(() => {
       lockedRef.current = false;
+      // An interrupted scroll stopped somewhere else, so the clicked section may not be in view.
+      const { container, top } = heldRef.current;
+      if (!reachedTop(container, top)) pickActiveRef.current?.();
     }, SCROLL_IDLE_MS);
   }, []);
 
@@ -97,6 +110,8 @@ export const useScrollSpy = (options: UseScrollSpyOptions): UseScrollSpyReturn =
       if (visible) setPicked(visible);
     };
 
+    pickActiveRef.current = pickActive;
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => visibility.set(entry.target.id, entry.isIntersecting));
@@ -124,6 +139,7 @@ export const useScrollSpy = (options: UseScrollSpyOptions): UseScrollSpyReturn =
     return () => {
       observer.disconnect();
       scroller.removeEventListener('scroll', onScroll);
+      pickActiveRef.current = undefined;
     };
   }, [scrollContainer, offset, idsKey, holdUntilScrollSettles]);
 
@@ -132,21 +148,22 @@ export const useScrollSpy = (options: UseScrollSpyOptions): UseScrollSpyReturn =
   const scrollToSection = useCallback(
     (id: string) => {
       const section = document.getElementById(id);
-      if (!section) return;
-
-      setPicked(id);
-      holdUntilScrollSettles();
+      // A `null` container is not ready yet; falling through would scroll the window instead.
+      if (!section || scrollContainer === null) return;
 
       const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+      const behavior: ScrollBehavior = prefersReducedMotion ? 'instant' : 'smooth';
       const sectionTop = section.getBoundingClientRect().top;
 
-      if (scrollContainer) {
-        const containerTop = scrollContainer.getBoundingClientRect().top;
-        scrollContainer.scrollTo({ top: scrollContainer.scrollTop + sectionTop - containerTop - offset, behavior });
-      } else {
-        window.scrollTo({ top: window.scrollY + sectionTop - offset, behavior });
-      }
+      const top = scrollContainer
+        ? scrollContainer.scrollTop + sectionTop - scrollContainer.getBoundingClientRect().top - offset
+        : window.scrollY + sectionTop - offset;
+
+      setPicked(id);
+      heldRef.current = { container: scrollContainer, top };
+      holdUntilScrollSettles();
+
+      (scrollContainer ?? window).scrollTo({ top, behavior });
     },
     [scrollContainer, offset, holdUntilScrollSettles]
   );
