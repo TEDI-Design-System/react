@@ -620,6 +620,27 @@ export const labelsMap = validateDefaultLabels({
     en: 'Expand',
     ru: 'Развернуть',
   },
+  'sheet.previous': {
+    description: 'Label for the previous sheet button',
+    components: ['Sheet'],
+    et: 'Eelmine paneel',
+    en: 'Previous sheet',
+    ru: 'Предыдущая панель',
+  },
+  'sheet.next': {
+    description: 'Label for the next sheet button',
+    components: ['Sheet'],
+    et: 'Järgmine paneel',
+    en: 'Next sheet',
+    ru: 'Следующая панель',
+  },
+  'sheet.position': {
+    description: 'Current position in the group of open sheets',
+    components: ['Sheet'],
+    et: (current: number, total: number) => `Paneel ${current} / ${total}`,
+    en: (current: number, total: number) => `Sheet ${current} of ${total}`,
+    ru: (current: number, total: number) => `Панель ${current} из ${total}`,
+  },
   'dateField.disabledDateError': {
     description:
       'Inline error shown when the user types a date that fails the disable matchers (`disablePast`, `disableFuture`, `minDate`, `maxDate`, `disabledMatchers`).',

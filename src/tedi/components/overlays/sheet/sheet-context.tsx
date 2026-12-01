@@ -1,5 +1,7 @@
 import { FloatingContext, ReferenceType } from '@floating-ui/react';
-import { createContext, useContext } from 'react';
+import { ContextType, createContext, useContext } from 'react';
+
+import type { SheetGroupContext } from './components/sheet-group/sheet-group';
 
 export interface SheetContextValue {
   /** Whether the sheet is open (the controlled `open` prop, or the internal state). */
@@ -10,8 +12,8 @@ export interface SheetContextValue {
   reference: (node: ReferenceType | null) => void;
   /** Ref callback registering the sheet panel with Floating UI (used by `Sheet.Content`). */
   floating: (node: HTMLElement | null) => void;
-  /** Merges the trigger's interaction props (click to toggle, ARIA attributes) into the given props. */
-  getReferenceProps: (userProps?: React.HTMLProps<HTMLElement>) => Record<string, unknown>;
+  /** Merges the trigger's interactions and ARIA attributes into the given props. */
+  getReferenceProps: (userProps?: React.HTMLProps<HTMLElement>, toggle?: boolean) => Record<string, unknown>;
   /** Merges the panel's interaction props (dialog role, dismiss handling) into the given props. */
   getFloatingProps: (userProps?: React.HTMLProps<HTMLElement>) => Record<string, unknown>;
   /** Floating UI context, used for the focus manager and transition status. */
@@ -26,6 +28,8 @@ export interface SheetContextValue {
   collapsed: boolean;
   /** Collapses or expands the sheet - updates the internal state when uncontrolled and calls `onCollapsedChange`. */
   onCollapsedChange: (collapsed: boolean) => void;
+  group: ContextType<typeof SheetGroupContext>;
+  groupId: string;
 }
 
 export const SheetContext = createContext<SheetContextValue | null>(null);
