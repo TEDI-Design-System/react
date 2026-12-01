@@ -16,6 +16,7 @@ import { TextGroup } from '../../content/text-group/text-group';
 import { Checkbox } from '../../form/checkbox';
 import { ChoiceGroup } from '../../form/choice-group/choice-group';
 import { DateField } from '../../form/date-field/date-field';
+import { Radio } from '../../form/radio';
 import { Search } from '../../form/search/search';
 import { TextField } from '../../form/textfield/textfield';
 import { TimeField } from '../../form/time-field/time-field';
@@ -36,6 +37,7 @@ const FIGMA_URL = 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READ
 const meta: Meta<typeof Sheet> = {
   component: Sheet,
   subcomponents: {
+    'Sheet.Group': Sheet.Group,
     'Sheet.Trigger': Sheet.Trigger,
     'Sheet.Content': Sheet.Content,
     'Sheet.Header': Sheet.Header,
@@ -469,7 +471,6 @@ export const Default: StoryObj = {
 };
 
 export const ActionsSlot: Story = {
-  name: 'Actions slot',
   render: () =>
     exampleRow([
       {
@@ -504,7 +505,6 @@ export const ActionsSlot: Story = {
 
 /** Corner radius also supports breakpoint overrides. */
 export const CornerRadius: Story = {
-  name: 'Corner radius',
   render: () =>
     exampleRow([
       ...(
@@ -535,7 +535,6 @@ export const CornerRadius: Story = {
 };
 
 export const HeaderVariant: Story = {
-  name: 'Header variant',
   render: () =>
     exampleRow([
       {
@@ -561,7 +560,6 @@ export const HeaderVariant: Story = {
 };
 
 export const HeaderType: Story = {
-  name: 'Header type',
   render: () => (
     <VerticalSpacing size={2}>
       {exampleGroup('Default', [
@@ -704,7 +702,6 @@ export const HeaderType: Story = {
  * - Set `closeOnBackdropClick` to `false` on `Sheet` so clicks outside don't close it.
  */
 export const DockedPeek: Story = {
-  name: 'Docked peek',
   render: () => (
     <Sheet {...dockedSheetProps}>
       <Sheet.Trigger>
@@ -719,6 +716,96 @@ export const DockedPeek: Story = {
   ),
 };
 
+const MultiSheetExample = ({
+  docked = false,
+  initiallyOpen = false,
+}: {
+  docked?: boolean;
+  initiallyOpen?: boolean;
+}): JSX.Element => {
+  const [measurementOpen, setMeasurementOpen] = useState(initiallyOpen);
+  const [drawingOpen, setDrawingOpen] = useState(initiallyOpen);
+  const [measurementCollapsed, setMeasurementCollapsed] = useState(docked);
+  const [drawingCollapsed, setDrawingCollapsed] = useState(docked);
+
+  return (
+    <Sheet.Group>
+      <ExampleRow>
+        <Button
+          onClick={() => {
+            setMeasurementCollapsed(docked);
+            setDrawingCollapsed(docked);
+            setMeasurementOpen(true);
+            setDrawingOpen(true);
+          }}
+        >
+          Ava mõlemad paneelid
+        </Button>
+        <Sheet
+          open={measurementOpen}
+          onToggle={setMeasurementOpen}
+          collapsed={measurementCollapsed}
+          onCollapsedChange={setMeasurementCollapsed}
+        >
+          <Sheet.Trigger toggle={!docked}>
+            <Button visualType="secondary" onClick={() => setMeasurementCollapsed(false)}>
+              Mõõda
+            </Button>
+          </Sheet.Trigger>
+          <Sheet.Content>
+            <Sheet.Header title="Mõõtmine" collapsible={docked} closeButton={docked} />
+            <Sheet.Body>
+              <Radio.Group label="Mõõtmise tüüp" defaultValue="length">
+                <Radio label="Mõõda joone pikkust" value="length" />
+                <Radio label="Mõõda pindala" value="area" />
+                <Radio label="Mõõda ringina" value="circle" />
+              </Radio.Group>
+            </Sheet.Body>
+            {!docked && <ApplyFooter />}
+          </Sheet.Content>
+        </Sheet>
+        <Sheet
+          open={drawingOpen}
+          onToggle={setDrawingOpen}
+          collapsed={drawingCollapsed}
+          onCollapsedChange={setDrawingCollapsed}
+        >
+          <Sheet.Trigger toggle={!docked}>
+            <Button visualType="secondary" onClick={() => setDrawingCollapsed(false)}>
+              Joonista
+            </Button>
+          </Sheet.Trigger>
+          <Sheet.Content>
+            <Sheet.Header title="Joonistamine" collapsible={docked} closeButton={docked} />
+            <Sheet.Body>
+              <Radio.Group label="Joonise tüüp" defaultValue="line">
+                <Radio label="Joon" value="line" />
+                <Radio label="Ring" value="circle" />
+                <Radio label="Polügon" value="polygon" />
+                <Radio label="Nool" value="arrow" />
+              </Radio.Group>
+            </Sheet.Body>
+            {!docked && <ApplyFooter />}
+          </Sheet.Content>
+        </Sheet>
+      </ExampleRow>
+    </Sheet.Group>
+  );
+};
+
+/** Select an option, switch sheets using the arrows, and return to the same selection. */
+export const MultipleSheets: Story = {
+  render: () => <MultiSheetExample />,
+};
+
+/**
+ * While docked, grouped sheets leave the page interactive and share one compact header row: the arrows sit on either
+ * side of the title, and the collapse and close buttons stay at the end. Mõõda and Joonista expand their sheet.
+ */
+export const MultipleSheetsDocked: Story = {
+  render: () => <MultiSheetExample docked />,
+};
+
 /**
  * Set `snapPoints={[0.4, 0.9]}` on `Sheet.Content` to let the sheet settle at 40% or 90% of the viewport height.
  *
@@ -727,7 +814,6 @@ export const DockedPeek: Story = {
  * - Collapse the sheet to show only its header; expanding restores the previous snap point.
  */
 export const SnapPoints: Story = {
-  name: 'Snap points',
   render: () => (
     <Sheet>
       <Sheet.Trigger>
@@ -797,7 +883,6 @@ export const Controlled: Story = {
  * drawing is confirmed. Collapsing only hides the body, so the form keeps its values; closing removes it.
  */
 export const ControlledCollapse: Story = {
-  name: 'Controlled collapse',
   render: function ControlledCollapse() {
     const [open, setOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
@@ -849,7 +934,6 @@ export const ControlledCollapse: Story = {
  * so their form values are preserved when navigating between them.
  */
 export const ContentNavigation: Story = {
-  name: 'Content navigation',
   render: () => <ContentNavigationSheet />,
 };
 
@@ -857,7 +941,6 @@ export const ContentNavigation: Story = {
  * `maxHeight` limits the sheet height. The body scrolls while the header and footer remain visible.
  */
 export const ScrollableContent: Story = {
-  name: 'Scrollable content',
   render: () => (
     <Sheet>
       <Sheet.Trigger>
@@ -896,7 +979,6 @@ export const Padding: Story = {
 
 /** `align` places the actions; `fullWidth` stretches them, with or without `right`. */
 export const FooterAlignment: Story = {
-  name: 'Footer alignment',
   render: () => (
     <ExampleRow>
       {(['left', 'center', 'right'] as const).map((align) =>
@@ -1017,6 +1099,18 @@ export const CollapsedForVisualTest: Story = {
       </Sheet.Content>
     </Sheet>
   ),
+};
+
+export const MultipleSheetsForVisualTest: Story = {
+  ...visualTest,
+  tags: ['!dev', '!autodocs'],
+  render: () => <MultiSheetExample initiallyOpen />,
+};
+
+export const MultipleSheetsDockedForVisualTest: Story = {
+  ...visualTest,
+  tags: ['!dev', '!autodocs'],
+  render: () => <MultiSheetExample initiallyOpen docked />,
 };
 
 export const OpenSnapPointForVisualTest: Story = {

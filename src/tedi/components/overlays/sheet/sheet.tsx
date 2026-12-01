@@ -1,10 +1,13 @@
 import { useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import { ReactNode, useCallback, useId, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useContext, useId, useMemo, useState } from 'react';
 
+import { useIsomorphicLayoutEffect } from '../../../helpers/hooks/use-isomorphic-layout-effect';
+import { getActiveElementInRoot } from '../../../helpers/shadow-dom';
 import { SheetBody } from './components/sheet-body/sheet-body';
 import { SheetCloser } from './components/sheet-closer/sheet-closer';
 import { SheetContent } from './components/sheet-content/sheet-content';
 import { SheetFooter } from './components/sheet-footer/sheet-footer';
+import { SheetGroup, SheetGroupContext } from './components/sheet-group/sheet-group';
 import { SheetHeader } from './components/sheet-header/sheet-header';
 import { SheetTrigger } from './components/sheet-trigger/sheet-trigger';
 import { SheetContext, SheetContextValue } from './sheet-context';
@@ -31,7 +34,7 @@ export interface SheetProps {
    */
   onToggle?: (open: boolean) => void;
   /**
-   * Close the sheet when the backdrop is clicked.
+   * Close the sheet when the backdrop is clicked. Docked sheets in a group leave the page interactive.
    * @default true
    */
   closeOnBackdropClick?: boolean;
@@ -80,6 +83,12 @@ export const Sheet = (props: SheetProps): JSX.Element => {
   const isControlled = typeof controlledOpen !== 'undefined';
   const isOpen = isControlled ? controlledOpen : internalOpen;
 
+  const baseId = useId();
+  const group = useContext(SheetGroupContext);
+  const setGroupOpen = group?.setOpen;
+  const activateInGroup = group?.activate;
+  const isPresented = group ? group.activeId === baseId : isOpen;
+
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed);
   const isCollapsedControlled = controlledCollapsed !== undefined;
   const collapsed = isCollapsedControlled ? controlledCollapsed : internalCollapsed;
@@ -110,21 +119,48 @@ export const Sheet = (props: SheetProps): JSX.Element => {
   }
 
   const { refs, context } = useFloating({
-    open: isOpen,
-    onOpenChange: handleOpenChange,
+    open: isPresented,
+    onOpenChange: (next) => {
+      if (next && isOpen && activateInGroup) {
+        activateInGroup(baseId);
+      } else {
+        handleOpenChange(next);
+      }
+    },
   });
 
-  const { getReferenceProps, getFloatingProps } = useInteractions([
-    useClick(context),
-    useRole(context, { role }),
-    useDismiss(context, {
-      enabled: closeOnBackdropClick || closeOnEscape,
-      escapeKey: closeOnEscape,
-      outsidePress: closeOnBackdropClick,
-    }),
+  const { domReference } = refs;
+  useIsomorphicLayoutEffect(() => () => setGroupOpen?.(baseId, false), [baseId, setGroupOpen]);
+  useIsomorphicLayoutEffect(() => {
+    if (!setGroupOpen) return;
+    const trigger = domReference.current;
+    setGroupOpen(baseId, isOpen, trigger ? getActiveElementInRoot(trigger) : document.activeElement);
+  }, [baseId, domReference, isOpen, setGroupOpen]);
+
+  const trigger = context.elements.domReference;
+  const registerTrigger = group?.registerTrigger;
+  useIsomorphicLayoutEffect(
+    () => (trigger && registerTrigger ? registerTrigger(trigger) : undefined),
+    [trigger, registerTrigger]
+  );
+
+  // In a group, another sheet's trigger switches sheets instead of closing this one.
+  const isGroupTrigger = group?.isTrigger;
+  const outsidePress =
+    closeOnBackdropClick && !(group && collapsed) && ((event: MouseEvent) => !isGroupTrigger?.(event.target));
+  const roleInteraction = useRole(context, { role });
+  const dismiss = useDismiss(context, {
+    enabled: Boolean(outsidePress) || closeOnEscape,
+    escapeKey: closeOnEscape,
+    outsidePress,
+  });
+  const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), roleInteraction, dismiss]);
+  const { getReferenceProps: getOpenOnlyReferenceProps } = useInteractions([
+    useClick(context, { toggle: false }),
+    roleInteraction,
+    dismiss,
   ]);
 
-  const baseId = useId();
   const labelId = `${baseId}-label`;
   const [hasTitle, setHasTitle] = useState(false);
 
@@ -134,7 +170,8 @@ export const Sheet = (props: SheetProps): JSX.Element => {
       onOpenChange: handleOpenChange,
       reference: refs.setReference,
       floating: refs.setFloating,
-      getReferenceProps,
+      getReferenceProps: (props, toggle = true) =>
+        toggle ? getReferenceProps(props) : getOpenOnlyReferenceProps(props),
       getFloatingProps,
       context,
       labelId: hasTitle ? labelId : '',
@@ -142,6 +179,8 @@ export const Sheet = (props: SheetProps): JSX.Element => {
       setHasTitle,
       collapsed,
       onCollapsedChange: handleCollapsedChange,
+      group,
+      groupId: baseId,
     }),
     [
       isOpen,
@@ -149,16 +188,23 @@ export const Sheet = (props: SheetProps): JSX.Element => {
       refs.setReference,
       refs.setFloating,
       getReferenceProps,
+      getOpenOnlyReferenceProps,
       getFloatingProps,
       context,
       hasTitle,
       labelId,
       collapsed,
       handleCollapsedChange,
+      group,
+      baseId,
     ]
   );
 
-  return <SheetContext.Provider value={value}>{children}</SheetContext.Provider>;
+  return (
+    <SheetContext.Provider value={value}>
+      <SheetGroupContext.Provider value={null}>{children}</SheetGroupContext.Provider>
+    </SheetContext.Provider>
+  );
 };
 
 Sheet.Trigger = SheetTrigger;
@@ -167,6 +213,7 @@ Sheet.Header = SheetHeader;
 Sheet.Body = SheetBody;
 Sheet.Footer = SheetFooter;
 Sheet.Closer = SheetCloser;
+Sheet.Group = SheetGroup;
 
 Sheet.displayName = 'Sheet';
 export default Sheet;
