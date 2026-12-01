@@ -21,6 +21,15 @@ describe('HorizontalStepper', () => {
     expect(screen.getByRole('navigation', { name: 'Form progress' })).toBeInTheDocument();
   });
 
+  it('applies the transparent modifier with backgroundColor and the deprecated background prop', () => {
+    const { unmount } = renderStepper({ backgroundColor: 'transparent' });
+    expect(screen.getByRole('navigation').className).toMatch(/tedi-horizontal-stepper--transparent/);
+    unmount();
+
+    renderStepper({ background: 'transparent' });
+    expect(screen.getByRole('navigation').className).toMatch(/tedi-horizontal-stepper--transparent/);
+  });
+
   it('auto-numbers the steps that have no completed/error indicator', () => {
     render(
       <HorizontalStepper aria-label="Steps">

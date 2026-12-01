@@ -423,6 +423,12 @@ describe('Pagination component', () => {
     expect(root?.className).toMatch(/tedi-pagination--bg-transparent/);
   });
 
+  it('supports the deprecated background prop', () => {
+    const { container } = render(<Pagination pageCount={5} defaultPage={1} background="transparent" />);
+    const root = container.querySelector('[data-name="tedi-pagination"]');
+    expect(root?.className).toMatch(/tedi-pagination--bg-transparent/);
+  });
+
   it('applies the top border modifier by default', () => {
     const { container } = render(<Pagination pageCount={5} defaultPage={1} />);
     const root = container.querySelector('[data-name="tedi-pagination"]');

@@ -104,6 +104,11 @@ type PaginationBreakpointProps = {
    */
   backgroundColor?: PaginationBackground;
   /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background?: PaginationBackground;
+  /**
    * Where the separator border is drawn around the pagination strip:
    * - `'top'` (default) — separator above only (typical "table then pager"
    *   layout).
@@ -257,7 +262,8 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
   const {
     boundaryCount = 1,
     siblingCount = 1,
-    backgroundColor = 'white',
+    backgroundColor: backgroundColorProp,
+    background,
     borders = 'top',
     showPrevNextButtons = false,
     showEdgeNavLabels = false,
@@ -265,6 +271,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
     nextIcon = 'arrow_forward',
     arrowVariant = 'default',
   } = getCurrentBreakpointProps<PaginationBreakpointProps>(props);
+  const backgroundColor = backgroundColorProp ?? background ?? 'white';
 
   const { getLabel } = useLabels();
   const breakpoint = useBreakpoint();

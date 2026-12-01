@@ -69,6 +69,21 @@ describe('Card Component', () => {
     expect(content).not.toHaveClass('tedi-card--background--primary');
   });
 
+  it('supports the deprecated background prop on Card, CardContent and CardHeader', () => {
+    render(
+      <Card background="secondary">
+        <CardHeader background="tertiary">Header</CardHeader>
+        <CardContent>Inherited</CardContent>
+        <CardContent background="accent">Own</CardContent>
+      </Card>
+    );
+
+    expect(screen.getByText('Header')).toHaveClass('tedi-card--background--tertiary');
+    expect(screen.getByText('Inherited')).toHaveClass('tedi-card--background--secondary');
+    expect(screen.getByText('Own')).toHaveClass('tedi-card--background--accent');
+    expect(screen.getByTestId('tedi-card')).not.toHaveAttribute('background');
+  });
+
   it('applies border styles correctly', () => {
     render(
       <Card border="primary">

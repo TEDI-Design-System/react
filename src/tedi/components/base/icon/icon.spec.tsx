@@ -82,6 +82,15 @@ describe('Icon component', () => {
     expect(iconElement).toBeInTheDocument();
   });
 
+  it('supports the deprecated background prop', () => {
+    const { container } = render(<Icon name="Add" background="primary" />);
+    const wrapperElement = container.querySelector('div.tedi-icon__wrapper');
+    const iconElement = container.querySelector('span[data-name="icon"]');
+
+    expect(wrapperElement).toHaveClass('tedi-icon__wrapper--bg-primary');
+    expect(iconElement).not.toHaveAttribute('background');
+  });
+
   it('renders with custom wrapper size', () => {
     const { container } = render(<Icon name="Add" size={48} backgroundColor="secondary" />);
     const wrapperElement = container.querySelector('div.tedi-icon__wrapper');

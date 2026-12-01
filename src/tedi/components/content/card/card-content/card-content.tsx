@@ -31,7 +31,8 @@ export const CardContent = (props: CardContentProps): JSX.Element => {
     children,
     className,
     padding,
-    backgroundColor = 'primary',
+    backgroundColor,
+    background,
     backgroundImage,
     backgroundPosition,
     backgroundSize,
@@ -42,10 +43,10 @@ export const CardContent = (props: CardContentProps): JSX.Element => {
     ...rest
   } = getCurrentBreakpointProps<CardContentProps>(props, {
     padding: rootPadding,
-    backgroundColor: rootBackgroundColor,
   });
 
-  const backgroundClass = backgroundColor ? styles[`tedi-card--background--${backgroundColor}`] : '';
+  const resolvedBackgroundColor = backgroundColor ?? background ?? rootBackgroundColor ?? 'primary';
+  const backgroundClass = styles[`tedi-card--background--${resolvedBackgroundColor}`];
   const backgroundStyle: React.CSSProperties = {
     backgroundImage: backgroundImage ? `url(${backgroundImage})` : undefined,
     backgroundPosition,

@@ -23,6 +23,11 @@ export interface HorizontalStepperProps {
    */
   backgroundColor?: HorizontalStepperBackground;
   /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background?: HorizontalStepperBackground;
+  /**
    * Collapse labels so only the indicators plus the selected step's label are
    * visible. `true` collapses at every width; a breakpoint (`'sm'`, `'md'`,
    * `'lg'`, `'xl'`, `'xxl'`) collapses only below that breakpoint.
@@ -36,7 +41,11 @@ export interface HorizontalStepperProps {
 }
 
 const HorizontalStepperComponent = forwardRef<HTMLElement, HorizontalStepperProps>(
-  ({ children, 'aria-label': ariaLabel, backgroundColor = 'default', compact = 'sm', className }, ref) => {
+  (
+    { children, 'aria-label': ariaLabel, backgroundColor: backgroundColorProp, background, compact = 'sm', className },
+    ref
+  ) => {
+    const backgroundColor = backgroundColorProp ?? background ?? 'default';
     let stepNumber = 0;
     const items = Children.map(children, (child) => {
       if (isValidElement(child) && child.type === HorizontalStepperItem) {

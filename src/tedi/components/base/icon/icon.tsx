@@ -65,14 +65,26 @@ export interface IconWithBackgroundProps extends IconSharedProps {
   /**
    * Add round background
    */
-  backgroundColor: IconBackgroundColor;
+  backgroundColor?: IconBackgroundColor;
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background?: IconBackgroundColor;
+  /**
+   * Display mode of the icon. `inline` sizes it to the surrounding text.
+   */
   display?: 'block';
 }
 
 export interface IconWithoutBackgroundProps extends IconSharedProps {
   backgroundColor?: undefined;
   /**
-   * Type of display
+   * @deprecated Use `backgroundColor` instead.
+   */
+  background?: undefined;
+  /**
+   * Display mode of the icon. `inline` sizes it to the surrounding text.
    * @default block
    */
   display?: 'block' | 'inline';
@@ -89,10 +101,12 @@ export const Icon = forwardRef<HTMLDivElement, IconProps>((props: IconProps, ref
     filled,
     display = 'block',
     color = 'primary',
-    backgroundColor,
+    backgroundColor: backgroundColorProp,
+    background,
     label,
     ...rest
   } = props;
+  const backgroundColor = backgroundColorProp ?? background;
 
   const wrapperBEM = cn(
     styles['tedi-icon__wrapper'],
