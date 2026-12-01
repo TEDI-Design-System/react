@@ -69,28 +69,20 @@ export const TableOfContentsRow = ({ node, depth, index, numberPrefix }: TableOf
     if (!row) return;
 
     const container = getScrollableAncestor(row);
-    if (!container) return;
+    if (!container || typeof container.scrollBy !== 'function') return;
+
+    const rowRect = row.getBoundingClientRect();
+    // For the first item, also reveal the heading above it: from the TOC's top edge down to the row.
+    const tocRoot = isFirstRow ? row.closest(`.${styles['tedi-table-of-contents']}`) : null;
+    const revealTop = tocRoot ? tocRoot.getBoundingClientRect().top : rowRect.top;
+    const containerRect = container.getBoundingClientRect();
+    const delta = getRowScrollDelta(revealTop, rowRect.bottom, containerRect.top, containerRect.bottom);
+    if (delta === 0 || (delta < 0 && container.scrollTop === 0)) return;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
 
-    // Scroll back to the very top for the first item so the heading above it comes into view too.
-    if (isFirstRow) {
-      if (container.scrollTop > 0 && typeof container.scrollTo === 'function') {
-        container.scrollTo({ top: 0, behavior });
-      }
-      return;
-    }
-
-    if (typeof container.scrollBy !== 'function') return;
-
-    const rowRect = row.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-    const delta = getRowScrollDelta(rowRect.top, rowRect.bottom, containerRect.top, containerRect.bottom);
-    if (delta === 0) return;
-
-    container.scrollBy({ top: delta, behavior });
+    container.scrollBy({ top: delta, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }, [scrollActiveIntoView, isSelected, activeIdChanged, isFirstRow]);
 
   const numberBase = numberPrefix ? `${numberPrefix}.${index + 1}` : `${index + 1}`;
