@@ -42,3 +42,9 @@ export type TColorsBackground =
   | ColorsFunctional
   | 'transparent';
 export type TColorsBorder = ColorsPrimary | ColorsAccent | ColorsBorder | ColorsFunctional;
+
+/**
+ * `Omit` that keeps a union a union. Plain `Omit` merges the members, so props that only go together
+ * (like Button's `visualType` and `color`) lose their pairing.
+ */
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
