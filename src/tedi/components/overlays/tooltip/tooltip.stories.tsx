@@ -385,9 +385,10 @@ export const OpenWidthsForVisualTest: Story = {
 export const OpenInsideScrollContainerForVisualTest: Story = {
   tags: ['!dev', '!autodocs'],
   render: () => (
-    <div style={{ display: 'flex', gap: 16, paddingTop: 80 }}>
+    <div style={{ display: 'flex', gap: 16 }}>
       <div style={{ flex: 3, overflowX: 'auto', border: '1px dashed' }}>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+        {/* Room above the trigger, so the bubble opens inside the container next to the panel. */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '120px 8px 8px' }}>
           <Tooltip defaultOpen placement="top">
             <Tooltip.Trigger>Help</Tooltip.Trigger>
             <Tooltip.Content>Tooltip content that is wider than the space to the right of its trigger</Tooltip.Content>
