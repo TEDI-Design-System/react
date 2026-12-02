@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { useIsTouchDevice } from '../../../helpers';
+import { UnknownType } from '../../../types/commonTypes';
 import ButtonContent, { ButtonContentProps } from './button-content';
 
 import '@testing-library/jest-dom';
@@ -144,5 +145,44 @@ describe('ButtonContent component', () => {
     const content = await screen.findByTestId('overlay-content');
     expect(content).toHaveAttribute('aria-hidden', 'true');
     expect(button).not.toHaveAttribute('aria-describedby');
+  });
+
+  describe('unsupported visualType and color pairs', () => {
+    let warnSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      warnSpy.mockRestore();
+    });
+
+    // Cast because the types already reject these pairs; Storybook controls, breakpoint props and plain JS don't.
+    const unsupported = (visualType: string, color: string) => ({ visualType, color } as UnknownType);
+
+    it('falls back to the default color and warns', () => {
+      render(<ButtonContent {...defaultProps} {...unsupported('secondary', 'success')} />);
+      const button = screen.getByRole('button');
+      expect(button).toHaveClass('tedi-btn--secondary', 'tedi-btn--default');
+      expect(button).not.toHaveClass('tedi-btn--success');
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('`color="success"` is not supported'));
+    });
+
+    it('checks the pair against the default visualType', () => {
+      render(<ButtonContent {...defaultProps} {...unsupported('primary', 'text')} />);
+      expect(screen.getByRole('button')).toHaveClass('tedi-btn--primary', 'tedi-btn--default');
+    });
+
+    it('keeps supported pairs and does not warn', () => {
+      render(<ButtonContent {...defaultProps} visualType="neutral" color="danger" />);
+      expect(screen.getByRole('button')).toHaveClass('tedi-btn--neutral', 'tedi-btn--danger');
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not warn when noStyle is set', () => {
+      render(<ButtonContent {...defaultProps} {...unsupported('secondary', 'success')} noStyle />);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
   });
 });

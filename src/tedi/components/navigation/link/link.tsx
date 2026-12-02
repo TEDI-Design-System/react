@@ -18,7 +18,7 @@ export type InternalLinkProps = {
 type AllowedTags = 'a' | React.ComponentType<UnknownType>;
 
 export type LinkProps<C extends React.ElementType = 'a'> = BreakpointSupport<
-  ButtonContentProps<C, InternalLinkProps, AllowedTags> & {
+  ButtonContentProps<C, InternalLinkProps, AllowedTags, 'link'> & {
     /**
      * Whether the link should be underlined by default
      * @default true

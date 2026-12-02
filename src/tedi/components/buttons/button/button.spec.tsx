@@ -88,4 +88,41 @@ describe('Button component', () => {
     render(<Button>Save</Button>);
     expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('no-print');
   });
+
+  it('applies the classes for a visualType and color pair', () => {
+    render(
+      <Button visualType="neutral" color="danger">
+        Delete
+      </Button>
+    );
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('tedi-btn--neutral', 'tedi-btn--danger');
+  });
+
+  it('only accepts the visualType and color pairs that have styles', () => {
+    // The @ts-expect-error lines are checked by tsc, not by Jest.
+    const buttons = [
+      <Button key="1" color="success">
+        Primary success
+      </Button>,
+      <Button key="2" visualType="secondary" color="inverted">
+        Secondary inverted
+      </Button>,
+      <Button key="3" visualType="link" color="text">
+        Link text
+      </Button>,
+      // @ts-expect-error secondary has no success color
+      <Button key="4" visualType="secondary" color="success">
+        Secondary success
+      </Button>,
+      // @ts-expect-error neutral has no success color
+      <Button key="5" visualType="neutral" color="success">
+        Neutral success
+      </Button>,
+      // @ts-expect-error text is only for the link visual type
+      <Button key="6" color="text">
+        Primary text
+      </Button>,
+    ];
+    expect(buttons).toHaveLength(6);
+  });
 });
