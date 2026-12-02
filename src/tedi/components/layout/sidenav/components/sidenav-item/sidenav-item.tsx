@@ -1,6 +1,7 @@
 import cn from 'classnames';
 import React, { useState } from 'react';
 
+import { useSafeId } from '../../../../../helpers';
 import { useLabels } from '../../../../../providers/label-provider';
 import { Icon, IconWithoutBackgroundProps } from '../../../../base/icon/icon';
 import Collapse from '../../../../content/collapse/collapse';
@@ -81,7 +82,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
   const { getLabel } = useLabels();
   const [isCollapsedInternal, setIsCollapsedInternal] = useState(isDefaultOpen ?? false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const collapseId = React.useId();
+  const collapseId = useSafeId('sidenav-collapse');
   const displayTitle = isCollapsed && collapsedText ? collapsedText : children;
 
   const groupsToRender = subItemGroups ?? (subItems ? [{ subItems }] : null);
@@ -193,12 +194,10 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
                 id={collapseId}
                 hideCollapseText
                 inverted
+                contentAsRegion={false}
                 open={isCollapsedInternal}
                 onToggle={handleCollapseToggle}
-                toggleLabel={getLabel('sidenav.toggleSubmenuChildren', {
-                  isCollapsedInternal,
-                  children,
-                })}
+                toggleLabel={getLabel('sidenav.toggleSubmenuChildren', { children })}
                 className={styles['tedi-sidenav__collapse']}
                 titleRowProps={{ element: 'span' }}
               >
@@ -212,14 +211,12 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
             hideCollapseText
             inverted
             fullRowToggle
+            contentAsRegion={false}
             open={isCollapsedInternal}
             onToggle={handleCollapseToggle}
             className={styles['tedi-sidenav__collapse']}
             titleRowProps={{ element: 'span' }}
-            toggleLabel={getLabel('sidenav.toggleSubmenuChildren', {
-              isCollapsedInternal,
-              children,
-            })}
+            toggleLabel={getLabel('sidenav.toggleSubmenuChildren', { children })}
             title={
               <span
                 className={cn(

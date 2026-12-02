@@ -6,6 +6,7 @@ import {
   getSubcomponentProps,
   subcomponentArgTypes,
 } from '../../../../../.storybook/subcomponent-controls';
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { Icon } from '../../base/icon/icon';
 import { Text } from '../../base/typography/text/text';
 import { Col, ColProps, Row } from '../../layout/grid';
@@ -21,6 +22,7 @@ import { ExtendedChoiceGroupItemProps } from './components/choice-group-item/cho
  * <a href="https://www.tedi.ee/1ee8444b7/p/93e423-radio" target="_BLANK">Radio Zeroheight ↗</a><br/>
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-(work-in-progress)?node-id=4228-72934&m=dev" target="_BLANK">Checkbox Figma ↗</a><br />
  * <a href="https://www.tedi.ee/1ee8444b7/p/796203-checkbox" target="_BLANK">Checkbox Zeroheight ↗</a><br/><hr/>
+ * <b>Deprecated</b> — use the compound <code>Radio.Group</code> / <code>Checkbox.Group</code> (with composable <code>Radio</code> / <code>Checkbox</code> children, including <code>variant="card"</code>) instead. <br/>
  * The `ChoiceGroup` component manages the state of input elements with either the radio or checkbox role. <br/>
  * It provides flexibility to show or hide the `FormLabel` for the fieldset and supports displaying a `FormHelper` to provide additional context or guidance for the entire group.
  */
@@ -29,7 +31,6 @@ const meta: Meta<typeof ChoiceGroup> = {
   title: 'TEDI-Ready/Components/Form/ChoiceGroup/ChoiceGroup',
   subcomponents: { 'ChoiceGroup.Item': ChoiceGroup.Item } as never,
   parameters: {
-    a11y: { test: 'todo' },
     docs: {
       source: {
         transform: (code: string) => {
@@ -38,11 +39,17 @@ const meta: Meta<typeof ChoiceGroup> = {
       },
     },
     status: {
-      type: [{ name: 'breakpointSupport', url: '?path=/docs/helpers-usebreakpointprops--usebreakpointprops' }],
+      type: [
+        'deprecated',
+        { name: 'breakpointSupport', url: '?path=/docs/helpers-usebreakpointprops--usebreakpointprops' },
+      ],
     },
     controls: {
       exclude: ['sm', 'md', 'lg', 'xl', 'xxl'],
     },
+    // ChoiceGroup is deprecated and slated for removal — skip the a11y gate for its stories.
+    a11y: { test: 'off' },
+    chromatic: { disableSnapshot: true },
   },
 };
 
@@ -544,7 +551,7 @@ export const CustomItemHTMLLabels: Story = {
       {
         id: 'checkbox-custom-item-labels-2',
         label: (
-          <div className="display-flex">
+          <div className="flex">
             <Icon name="check" color="success" aria-hidden="true" />
             <Text>Lorem ipsum 2</Text>
           </div>
@@ -564,4 +571,64 @@ export const CustomItemHTMLLabels: Story = {
       },
     ],
   },
+};
+
+const visualTestBlocks: { label: string; content: React.ReactNode }[] = [
+  { label: 'Radio', content: <VisualTestStory story={Radio as Story} component={ChoiceGroup} /> },
+  { label: 'Radio row', content: <VisualTestStory story={RadioRow} component={ChoiceGroup} /> },
+  { label: 'Checkbox', content: <VisualTestStory story={Checkbox} component={ChoiceGroup} /> },
+  { label: 'Checkbox row', content: <VisualTestStory story={CheckboxRow} component={ChoiceGroup} /> },
+  { label: 'Radio card segmented', content: <VisualTestStory story={{ render: RadioCardSegmented }} /> },
+  { label: 'Radio card separated', content: <VisualTestStory story={{ render: RadioCardSeparated }} /> },
+  { label: 'Checkbox card', content: <VisualTestStory story={{ render: CheckboxCard }} /> },
+  { label: 'Radio card with icon', content: <VisualTestStory story={RadioCardWithIcon} component={ChoiceGroup} /> },
+  {
+    label: 'Checkbox card with icon',
+    content: <VisualTestStory story={CheckboxCardWithIcon} component={ChoiceGroup} />,
+  },
+  { label: 'With error', content: <VisualTestStory story={WithError} component={ChoiceGroup} /> },
+  {
+    label: 'With default value',
+    content: (
+      <VisualTestStory
+        story={WithDefaultValue}
+        component={ChoiceGroup}
+        props={{ id: 'example-2-vt-default-value', name: 'check-2-vt-default-value' }}
+      />
+    ),
+  },
+  {
+    label: 'With indeterminate',
+    content: (
+      <VisualTestStory
+        story={WithIndeterminate}
+        component={ChoiceGroup}
+        props={{ id: 'example-2-vt-indeterminate', name: 'check-2-vt-indeterminate' }}
+      />
+    ),
+  },
+  { label: 'With extra content', content: <VisualTestStory story={WithExtraContent} component={ChoiceGroup} /> },
+  { label: 'Custom label', content: <VisualTestStory story={CustomLabel} component={ChoiceGroup} /> },
+  { label: 'Custom item labels', content: <VisualTestStory story={CustomItemLabels} component={ChoiceGroup} /> },
+  {
+    label: 'Custom item HTML labels',
+    content: <VisualTestStory story={CustomItemHTMLLabels} component={ChoiceGroup} />,
+  },
+  { label: 'Responsive', content: <VisualTestStory story={Responsive} component={ChoiceGroup} /> },
+];
+
+/** Chromatic snapshot for ChoiceGroup: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={2}>
+      {visualTestBlocks.map(({ label, content }) => (
+        <VerticalSpacing size={0.5} key={label}>
+          <Text modifiers="bold">{label}</Text>
+          {content}
+        </VerticalSpacing>
+      ))}
+    </VerticalSpacing>
+  ),
 };

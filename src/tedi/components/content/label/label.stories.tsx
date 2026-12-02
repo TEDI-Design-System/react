@@ -1,16 +1,23 @@
 import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
+import { Text } from '../../base/typography/text/text';
+import { VerticalSpacing } from '../../layout/vertical-spacing';
 import { Label, LabelProps } from './label';
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-(work-in-progress)?node-id=2137-19322&m=dev" target="_BLANK">Figma ↗</a><br />
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.102.102?m=dev&node-id=5797-117046" target="_BLANK">Figma ↗</a><br />
  * <a href="https://www.tedi.ee/1ee8444b7/p/64479c-label" target="_BLANK">Zeroheight ↗</a>
  */
 
 const meta: Meta<typeof Label> = {
   component: Label,
   title: 'TEDI-Ready/Content/Label',
+  argTypes: {
+    tooltip: { control: false },
+  },
   parameters: {
+    chromatic: { disableSnapshot: true },
     status: {
       type: [{ name: 'breakpointSupport', url: '?path=/docs/helpers-usebreakpointprops--usebreakpointprops' }],
     },
@@ -95,4 +102,30 @@ export const DefaultSmallBold: Story = {
     isBold: true,
     isSmall: true,
   },
+};
+
+const visualTestVariants: { label: string; story: Story }[] = [
+  { label: 'Default', story: Default },
+  { label: 'Required field', story: Required },
+  { label: 'Bold', story: DefaultBold },
+  { label: 'Bold required field', story: RequiredBold },
+  { label: 'Info button', story: InfoButtonStory },
+  { label: 'Small', story: DefaultSmall },
+  { label: 'Small bold', story: DefaultSmallBold },
+];
+
+/** Chromatic snapshot for Label: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={1}>
+      {visualTestVariants.map(({ label, story }) => (
+        <VerticalSpacing key={label} size={0.25}>
+          <Text modifiers="bold">{label}</Text>
+          <VisualTestStory story={story} />
+        </VerticalSpacing>
+      ))}
+    </VerticalSpacing>
+  ),
 };

@@ -12,6 +12,7 @@
   &--small {
     font-size: var(--body-small-regular-size);
     font-weight: var(--body-small-regular-weight);
+    line-height: var(--body-small-regular-line-height);
   }
 
   &--bold {
@@ -25,11 +26,12 @@
   }
 
   &__info {
-    margin-left: var(--layout-grid-gutters-08);
+    display: inline-flex;
+    margin-left: var(--content-label-inner-spacing-x);
+    vertical-align: top;
   }
 }
 
 .tedi-label__wrapper {
-  display: inline-flex;
-  align-items: center;
+  display: inline;
 }

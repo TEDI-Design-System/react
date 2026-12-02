@@ -9,14 +9,18 @@ import { Button } from '../../buttons/button/button';
 import { List } from '../../content/list';
 import { Attachment, AttachmentProps } from '../../misc/attachment/attachment';
 import FeedbackText, { FeedbackTextProps } from '../feedback-text/feedback-text';
-import FormLabel, { FormLabelProps } from '../form-label/form-label';
+import FormLabel from '../form-label/form-label';
 import styles from './file-dropzone.module.scss';
 
 export type FileDropzoneAttachmentProps =
   | Partial<Omit<AttachmentProps, 'name'>>
   | ((file: FileUploadFile) => Partial<Omit<AttachmentProps, 'name'>>);
 
-export interface FileDropzoneProps extends Omit<FormLabelProps, 'size' | 'hideLabel' | 'label'>, UseFileUploadProps {
+export interface FileDropzoneProps extends UseFileUploadProps {
+  /**
+   * Unique identifier for the underlying file input. Auto-generated when omitted.
+   */
+  id?: string;
   /**
    * Additional CSS class names to apply to the dropzone for custom styling
    */
@@ -26,9 +30,13 @@ export interface FileDropzoneProps extends Omit<FormLabelProps, 'size' | 'hideLa
    */
   name: string;
   /**
+   * Marks the field as required — adds the required indicator to the label.
+   */
+  required?: boolean;
+  /**
    * The text label displayed for the file dropzone, providing context for users.
    * Defaults to the `LabelProvider`'s localised `file-dropzone.label` (e.g. "Lohista
-   * failid siia või klõpsa, et sirvida" in Estonian).
+   * failid siia või klõpsa failide valimiseks" in Estonian).
    */
   label?: string;
   /**
@@ -83,28 +91,30 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     helper,
     id,
     name,
+    required,
     attachmentProps,
     accept,
     maxSize,
     multiple,
-    validateIndividually,
+    keepRejectedFiles,
     defaultFiles,
     files,
     onChange,
     onDelete,
     announcementTimeout,
-    ...rest
+    showRestrictions,
   } = props;
-  const { innerFiles, uploadErrorHelper, onFileChange, onFileRemove, announcement } = useFileUpload({
+  const { innerFiles, errorHelper, restrictionsHint, onFileChange, onFileRemove, announcement } = useFileUpload({
     accept,
     maxSize,
     multiple,
-    validateIndividually,
+    keepRejectedFiles,
     defaultFiles,
     files,
     onChange,
     onDelete,
     announcementTimeout,
+    showRestrictions,
   });
 
   const generatedId = React.useId();
@@ -114,7 +124,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     disabled,
     accept: toDropzoneAccept(accept),
     multiple,
-    maxSize: maxSize ? maxSize * 1024 ** 2 : undefined,
+    maxSize,
     onDrop: (acceptedFiles, fileRejections = []) => {
       if (disabled) return;
 
@@ -134,16 +144,25 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     },
   });
 
-  const feedback = uploadErrorHelper?.type === 'error' ? uploadErrorHelper : helper ?? uploadErrorHelper;
-  const helperId = feedback ? feedback.id ?? `${resolvedId}-helper` : undefined;
+  const orderedFiles = React.useMemo(() => {
+    const rejected = innerFiles.filter((file) => file.isValid === false);
+
+    return rejected.length ? [...rejected, ...innerFiles.filter((file) => file.isValid !== false)] : innerFiles;
+  }, [innerFiles]);
+
+  const autoError = keepRejectedFiles ? undefined : errorHelper;
+  const errorFeedback = autoError ?? (helper?.type === 'error' ? helper : undefined);
+  const hintFeedback = helper && helper.type !== 'error' ? helper : restrictionsHint;
+
+  const errorId = errorFeedback ? errorFeedback.id ?? `${resolvedId}-error` : undefined;
+  const hintId = hintFeedback ? hintFeedback.id ?? `${resolvedId}-helper` : undefined;
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
 
   const fileDropzoneBEM = cn(
     styles['tedi-file-dropzone'],
     { [styles['tedi-file-dropzone--disabled']]: disabled },
-    // Drive the visual state from the same `feedback` that is rendered, so the
-    // invalid/valid styling never diverges from the message shown.
-    { [styles['tedi-file-dropzone--invalid']]: feedback?.type === 'error' },
-    { [styles['tedi-file-dropzone--valid']]: feedback?.type === 'valid' },
+    { [styles['tedi-file-dropzone--invalid']]: !!errorFeedback },
+    { [styles['tedi-file-dropzone--valid']]: !errorFeedback && hintFeedback?.type === 'valid' },
     { [styles['tedi-file-dropzone--drop-over']]: isDragActive },
     className
   );
@@ -155,7 +174,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
           role: 'button',
           tabIndex: disabled ? -1 : 0,
           'aria-disabled': disabled,
-          'aria-describedby': helperId,
+          'aria-describedby': describedBy,
         })}
         className={fileDropzoneBEM}
       >
@@ -167,33 +186,34 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
           disabled={disabled}
         />
         <div className={styles['tedi-file-dropzone__label-wrapper']}>
+          <Icon
+            color="inherit"
+            size={24}
+            name="attach_file"
+            display="inline"
+            className={styles['tedi-file-dropzone__label-icon']}
+          />
           <FormLabel
-            {...rest}
             id={resolvedId}
-            label={
-              <>
-                <Icon
-                  color={disabled ? 'tertiary' : 'secondary'}
-                  size={24}
-                  name="attach_file"
-                  display="inline"
-                  className={styles['tedi-file-dropzone__label-icon']}
-                />
-                {label}
-              </>
-            }
+            required={required}
+            label={label}
             className={styles['tedi-file-dropzone__label']}
           />
         </div>
       </div>
-      {feedback && <FeedbackText {...feedback} id={helperId} />}
+      {(errorFeedback || hintFeedback) && (
+        <div className={styles['tedi-file-dropzone__feedback']}>
+          {errorFeedback && <FeedbackText {...errorFeedback} id={errorId} />}
+          {hintFeedback && <FeedbackText {...hintFeedback} id={hintId} />}
+        </div>
+      )}
       {!!innerFiles.length && (
         <List
           className={styles['tedi-file-dropzone__file-list']}
           style="none"
           aria-label={getLabel('file-dropzone.selected-files')}
         >
-          {innerFiles.map((file: FileUploadFile) => {
+          {orderedFiles.map((file: FileUploadFile) => {
             const overrides = typeof attachmentProps === 'function' ? attachmentProps(file) : attachmentProps;
             const { actions: overrideActions, ...attachmentOverrides } = overrides ?? {};
             return (
@@ -209,7 +229,12 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
                   actions={
                     <>
                       {overrideActions}
-                      <Button visualType="neutral" icon="delete" onClick={() => onFileRemove(file)}>
+                      <Button
+                        visualType="neutral"
+                        icon={file.isValid === false ? 'close' : 'delete'}
+                        showTooltip
+                        onClick={() => onFileRemove(file)}
+                      >
                         {`${getLabel('remove')} ${file.name ?? ''}`}
                       </Button>
                     </>

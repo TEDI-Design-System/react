@@ -1,16 +1,19 @@
 import { Controls, Description, Primary, Stories, Subtitle, Title } from '@storybook/addon-docs/blocks';
 import { Preview, StoryContext } from '@storybook/react-vite';
 
-import StorybookDecorator from './storybook-decorator';
+import { freezeDateInChromatic } from './fixed-date';
+import StorybookDecorator, { hasOwnStorybookDecorator } from './storybook-decorator';
 
 import '../src/tedi/styles/index.scss';
 import '../src/community/styles/index.scss';
+import '../node_modules/@tedi-design-system/core/icons/_all.scss';
 import '../node_modules/@tedi-design-system/core/tedi-storybook-styles.scss';
-import '../src/community/styles/storybook.scss';
 
 import { PrintingProvider } from '../src/tedi/providers/printing-provider';
 import { ThemeProvider } from '../src/tedi/providers/theme-provider/theme-provider';
 import { useEffect } from 'react';
+
+freezeDateInChromatic();
 
 export const globalTypes = {
   theme: {
@@ -20,8 +23,8 @@ export const globalTypes = {
     toolbar: {
       icon: 'paintbrush',
       items: [
-        { value: 'default', title: 'Default' },
-        { value: 'dark', title: 'Dark' },
+        { value: 'default', title: 'Light mode (default)' },
+        { value: 'dark', title: 'Dark mode' },
       ],
       showName: true,
     },
@@ -42,7 +45,7 @@ export const decorators: Preview['decorators'] = [
     return (
       <ThemeProvider theme={theme}>
         <PrintingProvider>
-          {context.componentId === 'components-labelprovider' ? (
+          {hasOwnStorybookDecorator(context.title) ? (
             <Story />
           ) : (
             <StorybookDecorator>
@@ -64,17 +67,18 @@ const preview: Preview = {
     viewMode: 'docs',
     a11y: {
       test: 'error',
+      // axe leaves target-size (WCAG 2.2, 2.5.8) off by default. Set via options.rules, not
+      // config.rules, so stories that override config.rules don't drop it. To turn it off in a
+      // story, use options.rules too: config.rules can't override it.
+      options: {
+        rules: { 'target-size': { enabled: true } },
+      },
     },
     backgrounds: {
       options: {
-        default: { name: 'default', value: 'var(--color-bg-default)' },
-        muted: { name: 'muted', value: 'var(--color-bg-muted)' },
-        subtle: { name: 'subtle', value: 'var(--color-bg-subtle)' },
-        disabled: { name: 'disabled', value: 'var(--color-bg-disabled)' },
-        black: { name: 'black', value: 'var(--color-black)' },
-        inverted: { name: 'inverted', value: 'var(--color-bg-inverted)' },
-        'inverted-contrast': { name: 'inverted-contrast', value: 'var(--color-bg-inverted-contrast)' },
-        brand: { name: 'brand', value: 'var(--tedi-primary-600)' },
+        default: { name: 'Default', value: 'var(--general-surface-primary)' },
+        inverted: { name: 'Inverted', value: 'var(--general-surface-inverted-primary)' },
+        brand: { name: 'Brand', value: 'var(--general-surface-brand-primary)' },
       },
     },
     docs: {
@@ -119,6 +123,12 @@ const preview: Preview = {
           color: '#fff',
           description:
             'This component lacks some TEDI-Ready functionality, e.g it may rely on another component that has not yet been developed',
+        },
+        deprecated: {
+          background: '#b00020',
+          color: '#fff',
+          description:
+            'This component is deprecated and will be removed in a future release. Migrate to its replacement.',
         },
         mobileViewDifference: {
           background: '#99BDDA',

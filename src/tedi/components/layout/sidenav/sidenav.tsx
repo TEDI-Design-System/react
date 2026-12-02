@@ -70,8 +70,10 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
    * const [isOpen, setIsOpen] = useState(true);
    *
    * <SideNav.Toggle menuOpen={isOpen} toggleMenu={() => setIsOpen(!isOpen)} />
-   * <SideNav isMobileOpen={isOpen} ariaLabel="Mobile menu" navItems={...} />
+   * <SideNav isMobileOpen={isOpen} onMenuToggle={setIsOpen} ariaLabel="Main" navItems={...} />
    * ```
+   *
+   * Always pass `onMenuToggle` as well: the open overlay closes itself (Escape, choosing a link) through it.
    *
    * If not provided, the mobile menu manages its open state internally based on viewport size.
    */
@@ -193,6 +195,11 @@ const SideNavComponent: <C extends React.ElementType = 'a'>(props: SideNavProps<
     <Print visibility="hide">
       <nav id={props.id} data-name="sidenav" {...rest} className={BEM} aria-label={ariaLabel}>
         {isCollapsible && <MobileNavToggle menuOpen={!isCollapsed} toggleMenu={toggleCollapse} variant="collapse" />}
+        {/* Disclosure Navigation (WAI-ARIA APG), not a menubar: SideNav is site
+            navigation (links + `aria-expanded` groups) without menu keyboard
+            semantics. A plain list inside the `<nav aria-label>` landmark is the
+            correct model — and a `menubar` can't legally contain the expandable
+            item's Collapse toggle button. */}
         <ul className={styles['tedi-sidenav__list']}>
           {navItems.map((item, key) => (
             <SideNavItem

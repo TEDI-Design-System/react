@@ -2,7 +2,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 <Meta name="Get Started" title="Documentation/Get started" />
 
-# Get started with tedi-design-system/react
+# Get started with @tedi-design-system/react
 
 ### Installation
 
@@ -10,59 +10,175 @@ import { Meta } from '@storybook/addon-docs/blocks';
 npm install @tedi-design-system/react
 ```
 
-### Labels - LabelProvider
+Supported React versions are **React 18.3.1 and React 19**. See
+[Supported versions](https://github.com/TEDI-Design-System/general/wiki/Supported-versions) for the
+support policy.
 
-@tedi-design-system/react uses labels that are provided with <b>{'<LabelProvider>'}</b> component. Every
-application should be wrapped with LabelProvider to provide all necessary labels for users (mostly for
-accessibility). See all labels under [Documentation/Labels](/docs/documentation-labels--docs).
-More documentation about LabelProvider can be found under [components](/docs/components-labelprovider--docs).
+`dayjs` is a peer dependency and must be installed by the application — see the Day.js section below.
 
-#### 1. Wrap Application with LabelProvider
+### Importing components
 
-```tsx
-<LabelProvider labels={labels} locale={locale}>
-  <YourApp />
-</LabelProvider>
-```
-
-### Styles - StyleProvider
-
-@tedi-design-system/react depends on some global styles. Follow next steps to import styles to your
-application.
-
-#### 1. Wrap Application with StyleProvider
+Components are published as two separate entry points:
 
 ```tsx
-<StyleProvider>
-  <YourApp />
-</StyleProvider>
+import { Button } from '@tedi-design-system/react/tedi';
+import { Card } from '@tedi-design-system/react/community';
 ```
 
-#### 2. Add styles import to the root of application
+**TEDI-Ready** components are maintained by the TEDI team and meet the full
+[Definition of Done](https://github.com/TEDI-Design-System/general/wiki/Definition-of-Done).
+**Community** components are contributed and held to a lighter standard. Prefer a TEDI-Ready
+component where one exists.
+
+### Application setup
+
+Import the styles once at the root of your application and wrap it in the provider chain:
 
 ```tsx
 import '@tedi-design-system/react/index.css';
+
+import { AccessibilityProvider, LabelProvider, StyleProvider, ThemeProvider } from '@tedi-design-system/react/tedi';
+
+<ThemeProvider>
+  <LabelProvider>
+    <StyleProvider>
+      <AccessibilityProvider>
+        <YourApp />
+      </AccessibilityProvider>
+    </StyleProvider>
+  </LabelProvider>
+</ThemeProvider>;
 ```
 
-#### 3. If u are not using Layout component u should wrap your application with AccessibilityProvider
+Each provider does one thing: `ThemeProvider` applies the theme class to the `html` element,
+`StyleProvider` imports the library's global SCSS, `LabelProvider` supplies the label context
+components read, and `AccessibilityProvider` initializes `what-input` and renders the live region
+that loaders announce through.
 
-It provides some global functionality for accessibility. For example Skeleton accessibilty texts and initializes what-input library.
+#### ThemeProvider
+
+Provides the active theme, applied as a `.tedi-theme--*` class on the `html` element. Dark mode is a
+semantic-token override applied through this provider.
+
+Only `default` and `dark` ship with the library's CSS. Any other theme name is a custom theme and is
+**not bundled** — you generate it from your project's Figma variables and include its stylesheet
+yourself. The prop is not validated, so an unknown name fails silently. See
+[Custom theming](/docs/documentation-custom-theming--docs).
+
+Inside a Shadow DOM the class is applied to the `StyleProvider` `containerElement` instead, so
+`ThemeProvider` has to be rendered inside `StyleProvider`:
 
 ```tsx
-<AccessibilityProvider>
-  <YourApp />
-</AccessibilityProvider>
+<StyleProvider containerElement={shadowRootElement}>
+  <ThemeProvider>{children}</ThemeProvider>
+</StyleProvider>
 ```
 
-### Dayjs
+#### LabelProvider
 
-Some @tedi-design-system/react components depend on Day.js and MUI X.
-Day.js must be an application dependency, so it's recommended to use it for handling dates.
+Provides the labels components use, mostly for accessibility. Every application should be wrapped
+with it. See all labels under [Documentation/Labels](/docs/documentation-labels--docs), and the
+component documentation under [components](/docs/components-labelprovider--docs).
 
-The <code>'en'</code> locale has a modified rule that sets weekStart to Monday. Currently, overriding this rule is not supported.
-If you need to override it, please reach out on Slack.
+#### StyleProvider
 
-### Server-side-rendering
+Provides the global styles the library depends on.
 
-When using SSR, you have option to pass defaultServerBreakpoint prop to every component that uses [BreakpointProps](/docs/helpers-usebreakpointprops--usebreakpointprops).
-This creates a possibility to tell in which breakpoint the component should be rendered on the server to avoid layout shifts.
+When the application renders inside a Shadow DOM, pass the element inside the shadow root as
+`containerElement`. Components that render in a portal (overlays, dropdowns, tooltips, modals, select
+menus) render into it instead of `document.body`, and the Emotion styles of `Select` are added to it
+instead of `document.head`.
+
+```tsx
+<StyleProvider containerElement={shadowRootElement} cacheKey="my-app">
+  {children}
+</StyleProvider>
+```
+
+- `containerElement` can be `null` while the element is still mounting, for example state set by a
+  callback ref. Portals wait for it instead of rendering into `document.body`.
+- `Select` menus are positioned with `position: fixed` inside the container, so the container and its
+  ancestors must not have a CSS `transform`.
+- `cacheKey` is the prefix of the Emotion class names (default `tedi`). Use a different key for each
+  application that is on the same page.
+- The library's stylesheet still has to be added to the shadow root yourself, because it is loaded
+  into the document by default.
+
+By default, locking the page scroll while an overlay (Overlay, Modal, Sheet) is open, and `useScroll`,
+use the host document. If the application scrolls inside its own element instead of the page, pass
+that element as `scrollContainer`. It is separate from `containerElement`, even when both are the same
+element:
+
+```tsx
+<StyleProvider containerElement={shadowRootElement} scrollContainer={scrollElement}>
+  {children}
+</StyleProvider>
+```
+
+The overlays then lock `scrollContainer` and restore its previous `overflow` when they close, and leave the host
+page scrollable. Like `containerElement`, it can be `null` while the element is still mounting: nothing is locked until
+it is set.
+
+#### AccessibilityProvider
+
+Provides global accessibility functionality — Skeleton accessibility texts, and initialising the
+`what-input` library.
+
+The community `Layout` component renders `AccessibilityProvider` internally, so applications built
+on `Layout` do not need to add it. `Layout` is a **community** component and is not required for
+consuming TEDI, so an application built on TEDI-Ready components alone must include
+`AccessibilityProvider` in its own provider chain, as shown above.
+
+### Day.js
+
+Some components depend on Day.js and MUI X. Day.js must be an application dependency, so it is
+recommended to use it for handling dates.
+
+The `'en'` locale has a modified rule that sets `weekStart` to Monday. Overriding this rule is
+currently not supported — if you need to, please reach out on Slack.
+
+### Server-side rendering
+
+When using SSR you can pass the `defaultServerBreakpoint` prop to every component that uses
+[BreakpointProps](/docs/helpers-usebreakpointprops--usebreakpointprops). This lets you declare which
+breakpoint the component should render at on the server, avoiding layout shifts.
+
+### Icon fonts
+
+`Icon` renders [Material Symbols](https://fonts.google.com/icons) in three styles (`outlined`,
+`rounded`, `sharp`), each a separate font file of roughly 350–430 KB. `index.css` declares all three,
+so every style stays available. Use **one icon style** throughout your application and load only that
+font:
+
+```tsx
+// Everything except the icon fonts…
+import '@tedi-design-system/react/index-without-icons.css';
+// …plus the one style you use (outlined is the Icon default).
+import '@tedi-design-system/react/icons/outlined.css';
+```
+
+Each import loads one font file:
+
+- `@tedi-design-system/react/icons/outlined.css`: `material-symbols-outlined.woff2`
+- `@tedi-design-system/react/icons/rounded.css`: `material-symbols-rounded.woff2`
+- `@tedi-design-system/react/icons/sharp.css`: `material-symbols-sharp.woff2`
+- `@tedi-design-system/react/icons/all.css`: all three
+
+An `Icon` whose `type` has no imported style renders its ligature text instead of the glyph.
+
+Browsers only download an icon font once a glyph uses it, so in a regular web app the unused styles
+cost nothing at runtime. In a **PWA**, the service worker precaches every matching build asset,
+including fonts your CSS never references. Exclude the unused styles from the precache, for example
+with `vite-plugin-pwa`:
+
+```ts
+VitePWA({
+  workbox: {
+    globPatterns: ['**/*.{js,css,html,woff2}'],
+    globIgnores: ['**/material-symbols-{rounded,sharp}.woff2'],
+  },
+});
+```
+
+See the [core icons guide](https://github.com/TEDI-Design-System/core/blob/rc/docs/icons.md) for
+SCSS usage and custom font paths.

@@ -1,7 +1,8 @@
 @use '@tedi-design-system/core/mixins';
 @use '@tedi-design-system/core/bootstrap-utility/breakpoints';
 
-:root {
+:root,
+:host {
   --medium-sidenav-item-height: 2.75rem;
   --small-sidenav-item-height: 2.25rem;
   --tree-trunk-width: 2px;
@@ -155,6 +156,12 @@
   position: absolute;
   top: var(--collapsed-menu-toggle-arrow-top);
   right: var(--collapsed-menu-toggle-arrow-right);
+}
+
+.tedi-sidenav__overlay .tedi-sidenav--mobile {
+  max-width: 100%;
+  height: auto;
+  min-height: 100%;
 }
 
 .tedi-sidenav__overlay {

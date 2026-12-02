@@ -1,7 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ComponentProps, createRef } from 'react';
 
+import * as helpers from '../../../helpers';
 import Tooltip, { TooltipProps } from './tooltip';
+
+jest.mock('../../../helpers', () => ({
+  ...jest.requireActual('../../../helpers'),
+  useIsTouchDevice: jest.fn(),
+}));
 
 describe('Tooltip component', () => {
   const renderTooltip = (
@@ -19,6 +25,7 @@ describe('Tooltip component', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (helpers.useIsTouchDevice as jest.Mock).mockReturnValue(false);
   });
 
   it('renders correct Trigger children', async () => {
@@ -78,6 +85,27 @@ describe('Tooltip component', () => {
     expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
   });
 
+  it('defers to the touch-aware default on touch devices: opens via tap, not stuck via focus (mobile regression)', () => {
+    (helpers.useIsTouchDevice as jest.Mock).mockReturnValue(true);
+
+    renderTooltip({ children: 'Trigger content' }, { children: 'Tooltip content' });
+
+    const trigger = screen.getByText('Trigger content');
+    expect(trigger).toHaveClass('tedi-overlay__trigger--click');
+
+    // A tap focuses the trigger natively; in click mode this must not open the tooltip on its own,
+    // otherwise there is no reliable way to close it again on a touch device (no real blur/hover-out).
+    fireEvent.focus(trigger);
+    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+
+    // Click mode dismisses on 'mousedown' (see overlay.tsx's outsidePressEvent).
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+  });
+
   it('clones element children with correct props', () => {
     renderTooltip({ children: <button className="custom-class">Click me</button> }, { children: 'Tooltip content' });
 
@@ -123,5 +151,21 @@ describe('Tooltip component', () => {
     expect(content).toBeInTheDocument();
     expect(trigger).not.toHaveAttribute('aria-describedby');
     expect(content.closest('[data-testid="overlay-content"]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  describe('delay prop', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('shows the tooltip on hover only after the delay has passed', () => {
+      renderTooltip({ children: 'Trigger content' }, { children: 'Tooltip content' }, { delay: 200 });
+
+      fireEvent.mouseEnter(screen.getByText('Trigger content'));
+      act(() => jest.advanceTimersByTime(199));
+      expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+
+      act(() => jest.advanceTimersByTime(1));
+      expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+    });
   });
 });

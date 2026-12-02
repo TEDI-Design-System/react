@@ -1,6 +1,8 @@
 import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { Icon } from '../../base/icon/icon';
+import { Text } from '../../base/typography/text/text';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
 import { Link } from '../link/link';
 import Breadcrumbs, { BreadcrumbsProps } from './breadcrumbs';
@@ -47,6 +49,7 @@ export default {
       type: 'figma',
       url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.45.70?node-id=2409-21799&m=dev',
     },
+    chromatic: { disableSnapshot: true },
   },
 } as Meta;
 
@@ -70,19 +73,19 @@ export const Default: Story = {
 export const Long: Story = {
   render: () => (
     <VerticalSpacing size={1}>
-      <Breadcrumbs>
+      <Breadcrumbs ariaLabel="Applications trail">
         <Link href="#">Dashboard</Link>
         <Link href="#">Applications</Link>
         <span aria-current="page">Application nr 506</span>
       </Breadcrumbs>
-      <Breadcrumbs>
+      <Breadcrumbs ariaLabel="Documents trail">
         <Link href="#">Dashboard</Link>
         <Link href="#">Documents</Link>
         <Link href="#">My documents</Link>
         <Link href="#">Application nr 506</Link>
         <span aria-current="page">Restrictions</span>
       </Breadcrumbs>
-      <Breadcrumbs>
+      <Breadcrumbs ariaLabel="Medications trail">
         <Link href="#">Medications</Link>
         <span aria-current="page">Ibuprofen</span>
       </Breadcrumbs>
@@ -104,6 +107,7 @@ export const Short: Story = {
 };
 
 export const CustomAriaLabel: Story = {
+  parameters: { visualTest: false },
   render: Template,
   args: {
     ariaLabel: 'Site path',
@@ -168,23 +172,61 @@ export const ResponsiveVariant: Story = {
  * icon, or arbitrary markup. The separator is hidden from assistive technology.
  */
 export const CustomSeparator: Story = {
+  // Distinct `ariaLabel`s keep the three `<nav>` landmarks unique (axe `landmark-unique`).
   render: () => (
     <VerticalSpacing size={1}>
-      <Breadcrumbs separator="/">
+      <Breadcrumbs separator="/" ariaLabel="Slash separator">
         <Link href="#">Dashboard</Link>
         <Link href="#">Documents</Link>
         <span aria-current="page">Restrictions</span>
       </Breadcrumbs>
-      <Breadcrumbs separator={<Icon name="arrow_forward" color="inherit" size={16} aria-hidden />}>
+      <Breadcrumbs
+        separator={<Icon name="arrow_forward" color="inherit" size={16} aria-hidden />}
+        ariaLabel="Arrow separator"
+      >
         <Link href="#">Dashboard</Link>
         <Link href="#">Documents</Link>
         <span aria-current="page">Restrictions</span>
       </Breadcrumbs>
-      <Breadcrumbs separator="—">
+      <Breadcrumbs separator="—" ariaLabel="Dash separator">
         <Link href="#">Dashboard</Link>
         <Link href="#">Documents</Link>
         <span aria-current="page">Restrictions</span>
       </Breadcrumbs>
+    </VerticalSpacing>
+  ),
+};
+
+/** Chromatic snapshot for Breadcrumbs: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={2}>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Default</Text>
+        <VisualTestStory story={Default} props={{ ariaLabel: 'Default trail' }} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Long</Text>
+        <VisualTestStory story={Long} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Short</Text>
+        <VisualTestStory story={Short} props={{ ariaLabel: 'Short trail' }} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Condensed</Text>
+        <VisualTestStory story={Condensed} props={{ ariaLabel: 'Condensed trail' }} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Custom separator</Text>
+        <VisualTestStory story={CustomSeparator} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Responsive variant</Text>
+        <VisualTestStory story={ResponsiveVariant} props={{ ariaLabel: 'Responsive trail' }} />
+      </VerticalSpacing>
     </VerticalSpacing>
   ),
 };

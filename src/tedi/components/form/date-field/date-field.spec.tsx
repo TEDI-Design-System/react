@@ -69,6 +69,36 @@ describe('DateField component', () => {
     expect(input).toHaveValue('10.01.2025 – 25.01.2025');
   });
 
+  it('does not flag a valid range selection as invalid on blur', async () => {
+    const user = userEvent.setup();
+    const range = { from: new Date(2025, 0, 10), to: new Date(2025, 0, 25) };
+    render(<DateField {...defaultProps} mode="range" selected={range} />);
+
+    const input = screen.getByLabelText('Birth date');
+    expect(input).toHaveValue('10.01.2025 – 25.01.2025');
+
+    await user.click(input);
+    await user.tab();
+
+    expect(screen.queryByText('dateField.invalidDateError')).not.toBeInTheDocument();
+  });
+
+  it('makes the range input read-only when no parseDate is supplied (calendar-only)', () => {
+    render(<DateField {...defaultProps} mode="range" />);
+    expect(screen.getByLabelText('Birth date')).toHaveAttribute('readonly');
+  });
+
+  it('allows typing in a range field when a parseDate is supplied', () => {
+    render(
+      <DateField
+        {...defaultProps}
+        mode="range"
+        parseDate={() => ({ from: new Date(2025, 0, 1), to: new Date(2025, 0, 5) })}
+      />
+    );
+    expect(screen.getByLabelText('Birth date')).not.toHaveAttribute('readonly');
+  });
+
   it('is read-only when readOnly=true', () => {
     render(<DateField {...defaultProps} readOnly />);
     const input = screen.getByLabelText('Birth date');
@@ -407,6 +437,18 @@ describe('DateField component', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
+  it('hides the weekday header row and names days without the year', async () => {
+    const user = userEvent.setup();
+    render(<DateField {...defaultProps} initialMonth={new Date(2025, 5, 1)} />);
+
+    await user.click(screen.getByRole('button'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('grid', { name: 'juuni 2025' })).toBeInTheDocument();
+    expect(dialog.querySelector('thead')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(dialog).queryAllByRole('columnheader')).toHaveLength(0);
+    expect(within(dialog).getByRole('gridcell', { name: 'esmaspäev, 16. juuni' })).toBeInTheDocument();
+  });
+
   describe('dayStatus (popover path)', () => {
     const markDay15 = (date: Date) =>
       date.getDate() === 15 ? ({ type: 'success', label: 'Kinnitatud vastuvõtt' } as const) : null;
@@ -427,7 +469,7 @@ describe('DateField component', () => {
       await user.click(screen.getByRole('button'));
       await screen.findByRole('dialog');
       expect(document.querySelector('.tedi-calendar__day-status')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Kinnitatud vastuvõtt/ })).toBeInTheDocument();
+      expect(screen.getByRole('gridcell', { name: /Kinnitatud vastuvõtt/ })).toBeInTheDocument();
     });
   });
 
@@ -800,6 +842,30 @@ describe('DateField component', () => {
 
       expect(onSelect).not.toHaveBeenCalled();
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+  });
+
+  describe('clearable', () => {
+    it('shows the clear button by default when the field has a value', () => {
+      render(<DateField {...defaultProps} defaultValue={new Date(2025, 0, 15)} />);
+      expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
+    });
+
+    it('shows the clear button on a calendar-only range', () => {
+      render(
+        <DateField
+          {...defaultProps}
+          mode="range"
+          defaultValue={{ from: new Date(2025, 0, 15), to: new Date(2025, 0, 20) }}
+        />
+      );
+      expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
+      expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
+    });
+
+    it('hides the clear button when clearable is false', () => {
+      render(<DateField {...defaultProps} defaultValue={new Date(2025, 0, 15)} clearable={false} />);
+      expect(screen.queryByRole('button', { name: /clear/i })).not.toBeInTheDocument();
     });
   });
 });

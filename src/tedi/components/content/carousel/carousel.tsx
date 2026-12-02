@@ -20,19 +20,29 @@ export interface CarouselProps {
    * Additional class name applied to the carousel root.
    */
   className?: string;
+  /**
+   * Accessible name for the carousel. Without it or `ariaLabelledBy`, the name defaults to the `carousel.label` label.
+   */
+  ariaLabel?: string;
+  /**
+   * Id of the element that names the carousel, typically its heading.
+   */
+  ariaLabelledBy?: string;
 }
 
-const CarouselInner = forwardRef<HTMLDivElement, CarouselProps>(({ children, className }, ref) => {
-  const carousel = useCarousel();
+const CarouselInner = forwardRef<HTMLDivElement, CarouselProps>(
+  ({ children, className, ariaLabel, ariaLabelledBy }, ref) => {
+    const carousel = useCarousel(ariaLabel, ariaLabelledBy);
 
-  return (
-    <CarouselContext.Provider value={carousel}>
-      <div ref={ref} className={cn(styles['tedi-carousel'], className)}>
-        {children}
-      </div>
-    </CarouselContext.Provider>
-  );
-});
+    return (
+      <CarouselContext.Provider value={carousel}>
+        <div ref={ref} className={cn(styles['tedi-carousel'], className)}>
+          {children}
+        </div>
+      </CarouselContext.Provider>
+    );
+  }
+);
 
 CarouselInner.displayName = 'Carousel';
 

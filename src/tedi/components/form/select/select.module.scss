@@ -113,6 +113,18 @@ div.tedi-select__control {
   }
 }
 
+.tedi-select--clear-on-interaction .tedi-select__clear-indicator,
+.tedi-select--clear-on-interaction .tedi-select__separator {
+  visibility: hidden;
+}
+
+.tedi-select--clear-on-interaction .tedi-select__control:hover .tedi-select__clear-indicator,
+.tedi-select--clear-on-interaction .tedi-select__control:hover .tedi-select__separator,
+.tedi-select--clear-on-interaction .tedi-select__control:focus-within .tedi-select__clear-indicator,
+.tedi-select--clear-on-interaction .tedi-select__control:focus-within .tedi-select__separator {
+  visibility: visible;
+}
+
 div.tedi-select__menu-portal {
   z-index: var(--z-index-dropdown);
 }
@@ -145,7 +157,7 @@ div .tedi-select__menu {
   cursor: pointer;
   background-color: var(--form-input-background-default);
 
-  &:hover:not(.tedi-select__option--disabled) {
+  &:hover:not(.tedi-select__option--disabled, .tedi-select__option--selected) {
     background-color: var(--dropdown-item-hover-background);
   }
 
@@ -153,31 +165,21 @@ div .tedi-select__menu {
     background-color: var(--form-input-background-default);
   }
 
-  &:active:not(.tedi-select__option--disabled),
+  &:active:not(.tedi-select__option--disabled, .tedi-select__option--control),
   &--selected {
     color: var(--dropdown-item-active-text);
     background-color: var(--dropdown-item-active-background);
 
-    &:hover:not(:disabled) {
-      color: var(--dropdown-item-hover-text);
-      background-color: var(--dropdown-item-hover-background);
-    }
-  }
-
-  &--selected {
     p,
     span,
     label {
       color: var(--dropdown-item-active-text);
     }
+  }
 
-    &:hover:not(:disabled) {
-      p,
-      span,
-      label {
-        color: var(--dropdown-item-hover-text);
-      }
-    }
+  &--control:active:not(.tedi-select__option--disabled) {
+    color: var(--form-input-text-filled);
+    background-color: var(--dropdown-item-hover-background);
   }
 
   &--disabled {

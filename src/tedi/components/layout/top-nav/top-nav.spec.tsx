@@ -23,11 +23,11 @@ describe('TopNav', () => {
 
   it('renders a nav landmark with the supplied aria-label', () => {
     render(
-      <TopNav ariaLabel="Primary navigation">
+      <TopNav ariaLabel="Primary">
         <TopNav.Item href="/">Dashboard</TopNav.Item>
       </TopNav>
     );
-    expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
   });
 
   it('renders an <li> per TopNav.Item and ignores non-item children', () => {
@@ -179,8 +179,8 @@ describe('TopNav', () => {
       </TopNav>
     );
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
   });
 
   it('passes submenu groups and sub-items into the mobile drawer', () => {
@@ -208,22 +208,22 @@ describe('TopNav', () => {
 
     const familyButton = screen.getByRole('button', { name: /Family/ });
     fireEvent.click(familyButton);
-    expect(screen.getByRole('menuitem', { name: 'Get married' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Divorce' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Adoption' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Get married' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Divorce' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Adoption' })).toBeInTheDocument();
   });
 
   it('falls through to the shared Sidenav mobile drawer below the breakpoint', () => {
     setBreakpoint('sm');
     render(
-      <TopNav ariaLabel="Primary navigation" isMobileOpen>
+      <TopNav ariaLabel="Primary" isMobileOpen>
         <TopNav.Item href="/">Home</TopNav.Item>
         <TopNav.Item href="/docs">Docs</TopNav.Item>
       </TopNav>
     );
-    expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Home' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Docs' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Docs' })).toBeInTheDocument();
   });
 
   it('applies maxWidth as inline style on the inner list and submenu inner', () => {
@@ -361,6 +361,36 @@ describe('TopNav', () => {
     expect(screen.queryByRole('link', { name: 'Item' })).not.toBeInTheDocument();
   });
 
+  it.each(['open', 'closed'] as const)('keeps the submenu open on a click inside a %s shadow root', (mode) => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadowContainer = document.createElement('div');
+    host.attachShadow({ mode }).appendChild(shadowContainer);
+
+    const { getByRole } = render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item
+          isActive
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/m">Item</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>,
+      { container: shadowContainer }
+    );
+
+    fireEvent.mouseDown(getByRole('link', { name: 'Item' }));
+    expect(getByRole('link', { name: 'Item' })).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+    expect(shadowContainer.querySelector('a[href="/m"]')).not.toBeInTheDocument();
+    host.remove();
+  });
+
   it('links the toggle button to its submenu via matching id / aria-controls', () => {
     const { container } = render(
       <TopNav ariaLabel="Primary">
@@ -474,7 +504,7 @@ describe('TopNav', () => {
     expect(screen.getByRole('link', { name: 'B-item' })).toBeInTheDocument();
   });
 
-  it('renders the parent as <button> with aria-haspopup/aria-expanded when it has a submenu but no href', () => {
+  it('renders the parent as <button> with aria-expanded/aria-controls (disclosure) when it has a submenu but no href', () => {
     render(
       <TopNav ariaLabel="Primary">
         <TopNav.Item
@@ -491,8 +521,9 @@ describe('TopNav', () => {
     );
     const trigger = screen.getByRole('button', { name: /Family/ });
     expect(trigger).toHaveAttribute('type', 'button');
-    expect(trigger).toHaveAttribute('aria-haspopup', 'true');
+    expect(trigger).not.toHaveAttribute('aria-haspopup');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAttribute('aria-controls');
     expect(trigger).not.toHaveAttribute('href');
   });
 
@@ -510,7 +541,7 @@ describe('TopNav', () => {
         </TopNav.Item>
       </TopNav>
     );
-    expect(screen.getByRole('button', { name: /Family/ })).toHaveAttribute('aria-haspopup', 'true');
+    expect(screen.getByRole('button', { name: /Family/ })).toHaveAttribute('aria-controls');
     expect(screen.queryByRole('link', { name: /Family/ })).not.toBeInTheDocument();
   });
 
@@ -609,7 +640,7 @@ describe('TopNav', () => {
       );
       const trigger = screen.getByRole('button', { name: /Family/ });
       expect(trigger).toHaveAttribute('type', 'button');
-      expect(trigger).toHaveAttribute('aria-haspopup', 'true');
+      expect(trigger).not.toHaveAttribute('aria-haspopup');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 

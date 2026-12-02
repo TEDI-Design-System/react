@@ -1,6 +1,7 @@
 import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
 import { Col, Row } from '../../layout/grid';
@@ -26,6 +27,7 @@ const meta: Meta<typeof NumberField> = {
       type: 'figma',
       url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-(work-in-progress)?node-id=4536-78765&m=dev',
     },
+    chromatic: { disableSnapshot: true },
   },
 };
 export default meta;
@@ -40,7 +42,7 @@ const TemplateSizes: StoryFn<NumberFieldProps> = (args) => {
       <Col lg={6} md={12} className="example-list">
         {sizesArray.map((size, key) => (
           <Row className={`${key === sizesArray.length - 1 ? '' : 'border-bottom'} padding-14-16`} key={key}>
-            <Col lg={2} md={12} className="display-flex align-items-center">
+            <Col lg={2} md={12} className="flex align-items-center">
               <Text modifiers="bold">{size.charAt(0).toUpperCase() + size.slice(1)}</Text>
             </Col>
             <Col lg="auto" md={12}>
@@ -93,7 +95,7 @@ export const States: Story = {
     return (
       <VerticalSpacing>
         <Row>
-          <Col lg={2} md={12} className="display-flex align-items-center gap-3">
+          <Col lg={2} md={12} className="flex align-items-center gap-3">
             <Text modifiers="bold">Default</Text>
           </Col>
           <Col>
@@ -101,7 +103,7 @@ export const States: Story = {
           </Col>
         </Row>
         <Row>
-          <Col lg={2} md={12} className="display-flex align-items-center gap-3">
+          <Col lg={2} md={12} className="flex align-items-center gap-3">
             <Text modifiers="bold">Min value</Text>
           </Col>
           <Col>
@@ -109,7 +111,7 @@ export const States: Story = {
           </Col>
         </Row>
         <Row>
-          <Col lg={2} md={12} className="display-flex align-items-center gap-3">
+          <Col lg={2} md={12} className="flex align-items-center gap-3">
             <Text modifiers="bold">Max value</Text>
           </Col>
           <Col>
@@ -117,7 +119,7 @@ export const States: Story = {
           </Col>
         </Row>
         <Row>
-          <Col lg={2} md={12} className="display-flex align-items-center gap-3">
+          <Col lg={2} md={12} className="flex align-items-center gap-3">
             <Text modifiers="bold">Disabled</Text>
           </Col>
           <Col>
@@ -125,7 +127,7 @@ export const States: Story = {
           </Col>
         </Row>
         <Row>
-          <Col lg={2} md={12} className="display-flex align-items-center gap-3">
+          <Col lg={2} md={12} className="flex align-items-center gap-3">
             <Text modifiers="bold">Error</Text>
           </Col>
           <Col>
@@ -178,6 +180,7 @@ export const FullWidth: Story = {
 };
 
 export const Controlled: Story = {
+  parameters: { visualTest: false },
   args: {
     step: 1,
     max: 10,
@@ -219,4 +222,42 @@ export const Controlled: Story = {
       </VerticalSpacing>
     );
   },
+};
+
+/** Chromatic snapshot for NumberField: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={2}>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Default</Text>
+        <VisualTestStory story={Default} component={NumberField} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Sizes</Text>
+        <VisualTestStory story={Sizes} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">States</Text>
+        <VisualTestStory story={States} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">With hint</Text>
+        <VisualTestStory story={WithHint} component={NumberField} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Decimal</Text>
+        <VisualTestStory story={Decimal} component={NumberField} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">With unit</Text>
+        <VisualTestStory story={WithUnit} component={NumberField} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Full width</Text>
+        <VisualTestStory story={FullWidth} component={NumberField} />
+      </VerticalSpacing>
+    </VerticalSpacing>
+  ),
 };

@@ -2,7 +2,16 @@
 
 TEDI form controls support both **controlled** and **uncontrolled** modes, following standard React patterns.
 
+> The prop names, defaults, value shapes, and enum members in this file are **illustrative**: they
+> teach the integration idiom, not the exact current API. Before relying on a specific prop, verify
+> it against the control's shipped types in
+> `node_modules/@tedi-design-system/react/src/tedi/components/form/`
+> (see SKILL.md → Authoritative Sources).
+
 ## Available Form Controls
+
+Orientation only. Verify the current roster against the installed package's barrel export
+(`node_modules/@tedi-design-system/react/src/tedi/index.d.ts`):
 
 | Component | Value Type | Key Features |
 |-----------|-----------|--------------|
@@ -10,15 +19,17 @@ TEDI form controls support both **controlled** and **uncontrolled** modes, follo
 | Textarea | `string` | Character limit counter |
 | NumberField | `number` | Min/max, step, suffix, increment buttons |
 | Select | `ISelectOption \| ISelectOption[] \| null` | Async, multi-select, searchable |
-| Checkbox | `boolean` (via onChange) | Indeterminate state |
-| Radio | `boolean` (via onChange) | Used in ChoiceGroup |
-| ChoiceGroup | `ChoiceGroupValue` | Radio/checkbox groups, segmented variant |
+| Checkbox | `boolean` (via onChange) | Indeterminate, `Checkbox.Group` (multi-select, select-all), card variant |
+| Radio | `boolean` (via onChange) | `Radio.Group`, card variant, segmented layout |
+| ChoiceGroup | `ChoiceGroupValue` | **Deprecated** — use `Radio.Group` / `Checkbox.Group` |
 | Search | `string` | Search button, onSearch callback |
-| DateField | `Date \| Date[] \| DateRange` | Single/multiple/range, manual input, min/max, native picker, breakpoint-aware |
-| TimeField | `string` (`"HH:mm"`) | Wheel / grid picker, native fallback, stepMinutes, availableTimes |
+| Rating | `number` (1-based; `0` = none) | Star / number / icon scale, native `radiogroup`, `readOnly` summary/scale, breakpoint-aware `orientation`, `itemLabels` |
+| DateField | `Date \| Date[] \| DateRange` | Single/multiple/range, manual input, min/max, native picker, clearable, breakpoint-aware |
+| TimeField | `string` (`"HH:mm"`) | Wheel / grid picker, native fallback, stepMinutes, availableTimes, clearable |
 | Filter | `boolean \| string \| string[]` | Pill-shaped toggle / dropdown filter — single, multi-select, custom panel; pairs with `FilterGroup` |
 | FileUpload | `FileUploadFile[]` | Multi-file, validation, loading states, `showRestrictions` hint toggle |
 | FileDropzone | `FileUploadFile[]` | Drag-and-drop, per-file validation, `showRestrictions` hint toggle |
+| InlineEdit | wraps any control (generic `T`) | Edit-in-place wrapper: read view → control on click; commit on blur, cancel on `Escape`; optional edit icon |
 
 ## Controlled vs Uncontrolled
 
@@ -41,7 +52,7 @@ import { TextField } from '@tedi-design-system/react/tedi';
 <TextField
   id="email"
   label="Email"
-  type="email"
+  input={{ type: 'email' }}
   icon="mail"
   isClearable
   value={email}
@@ -52,6 +63,8 @@ import { TextField } from '@tedi-design-system/react/tedi';
 ```
 
 Key props: `icon`, `isClearable`, `onClear`, `size` ('default' | 'small' | 'large'), `helper` (FeedbackTextProps), `hideLabel`, `readOnly`.
+
+Native input attributes (`type`, `autoComplete`, `min`, `maxLength`, …) are **not** top-level props — pass them through the `input` prop: `input={{ type: 'password', autoComplete: 'current-password' }}`. There is no separate `PasswordField`; a password input is a `TextField` with `input={{ type: 'password' }}`.
 
 ## Select
 
@@ -148,6 +161,11 @@ const [date, setDate] = useState<Date>();
 />
 ```
 
+**Year dropdown range** — the header's year dropdown spans **100 years back and 20 forward** by default. Override with `minYear` / `maxYear` (e.g. a date-of-birth field):
+```tsx
+<DateField id="dob" label="Date of birth" minYear={1900} maxYear={2010} />
+```
+
 **Native picker on small screens** — uses `<input type="date">` below `md`, custom calendar from `md` up. Only valid with `mode="single"`:
 ```tsx
 <DateField id="dob" label="Date of birth" useNativePicker md={{ useNativePicker: false }} />
@@ -178,14 +196,18 @@ const [date, setDate] = useState<Date>();
 />
 ```
 
-**Forwarding to the inner input** — pass-through props (e.g. `helper`, `icon`, `isClearable`):
+**Clear button** — shown by default when the field has a value; set `clearable={false}` to hide it (e.g. required fields that must not be emptied). The same `clearable?: boolean` prop (default `true`, breakpoint-aware) exists on `DateField`, `TimeField`, and `DateTimeField`.
+```tsx
+<DateField id="dob" label="Date of birth" required clearable={false} />
+```
+
+**Forwarding to the inner input** — pass-through props (e.g. `helper`, `icon`):
 ```tsx
 <DateField
   id="end"
   label="End date"
   inputProps={{
     helper: { type: 'hint', text: 'Leave empty for "ongoing"' },
-    isClearable: true,
   }}
 />
 ```
@@ -273,8 +295,11 @@ import { Filter, FilterGroup } from '@tedi-design-system/react/tedi';
 
 // Custom dropdown content
 <Filter text={periodLabel} selected={!!period} showClear onClear={() => setPeriod('')}>
-  <ChoiceGroup id="period" label="Period" inputType="radio" items={periodItems}
-    value={period} onChange={setPeriod} />
+  <Radio.Group label="Period" value={period} onChange={setPeriod}>
+    {periodItems.map((item) => (
+      <Radio key={item.value} value={item.value} label={item.label} />
+    ))}
+  </Radio.Group>
 </Filter>
 ```
 
@@ -298,18 +323,13 @@ A `FilterGroup` without any of `value` / `defaultValue` / `values` / `defaultVal
 `onValueChange` / `onValuesChange` / `label` / `multiselect` is **unmanaged** — children
 behave as standalone toggles and the wrapper exists only for visual grouping.
 
-Variants and customisation:
-- `variant?: 'primary' | 'secondary'`, `size?: 'default' | 'large'`
-- `prepend` / `append` for icons or badges. `hidePrependWhenSelected` (default `true`) swaps
-  the prepend slot for the check icon when the filter becomes selected.
-- `appendTo: 'body' | HTMLElement` portals the dropdown out of the trigger's stacking context.
-- Estonian copy by default: `selectAllLabel='Vali kõik'`, `clearLabel='Tühjenda valik'`.
+Variants and customisation (concepts — check the Filter source/story for exact prop names, enum members, and defaults): primary/secondary visual variants and size options; `prepend` / `append` slots for icons or badges; the dropdown can be portalled out of the trigger's stacking context; and select-all / clear labels default to Estonian copy and are overridable.
 
 
 ## Checkbox & Radio
 
 ```tsx
-import { Checkbox, Radio, ChoiceGroup } from '@tedi-design-system/react/tedi';
+import { Checkbox, Radio } from '@tedi-design-system/react/tedi';
 
 // Single checkbox
 <Checkbox
@@ -322,34 +342,49 @@ import { Checkbox, Radio, ChoiceGroup } from '@tedi-design-system/react/tedi';
 
 // Checkbox with indeterminate
 <Checkbox id="all" label="Select all" value="all" indeterminate={someSelected} />
-
-// Choice group (radio)
-<ChoiceGroup
-  id="size"
-  name="size"
-  label="Size"
-  inputType="radio"
-  items={[
-    { id: 'sm', label: 'Small', value: 'sm' },
-    { id: 'md', label: 'Medium', value: 'md' },
-    { id: 'lg', label: 'Large', value: 'lg' },
-  ]}
-  value={size}
-  onChange={setSize}
-/>
-
-// Segmented choice group
-<ChoiceGroup
-  id="view"
-  name="view"
-  label="View"
-  variant="segmented"
-  layout="segmented"
-  items={viewOptions}
-  value={view}
-  onChange={setView}
-/>
 ```
+
+### Groups — `Radio.Group` / `Checkbox.Group`
+
+Use the compound `Radio.Group` / `Checkbox.Group` for grouped inputs. The group owns
+selection and shared props (`disabled`, `invalid`, `required`, `size`, `variant`, …);
+children are composable `<Radio>` / `<Checkbox>` elements.
+
+```tsx
+// Radio group
+<Radio.Group label="Size" value={size} onChange={setSize} helper={{ text: 'Choose one.' }}>
+  <Radio value="sm" label="Small" />
+  <Radio value="md" label="Medium" />
+  <Radio value="lg" label="Large" />
+</Radio.Group>
+
+// Checkbox group (multi-select) with select-all
+<Checkbox.Group label="Toppings" value={values} onChange={setValues} indeterminateCheck>
+  <Checkbox value="cheese" label="Cheese" />
+  <Checkbox value="ham" label="Ham" />
+</Checkbox.Group>
+
+// Card variant (primary/secondary) with icon + description
+<Radio.Group label="Plan" variant="card" cardVariant="secondary" defaultValue="a">
+  <Radio value="a" label="Basic" description="For individuals" icon="person" />
+  <Radio value="b" label="Team" description="For teams" icon="group" />
+</Radio.Group>
+
+// Segmented cards (side-by-side, joined surface)
+<Radio.Group label="View" variant="card" cardVariant="primary" layout="segmented" defaultValue="grid">
+  <Radio value="grid" label="Grid" />
+  <Radio value="list" label="List" />
+</Radio.Group>
+
+// Breakpoint-aware: cards on mobile, regular radios from md up
+<Radio.Group label="Plan" variant="card" md={{ variant: 'default' }} defaultValue="a">
+  <Radio value="a" label="Basic" />
+  <Radio value="b" label="Pro" />
+</Radio.Group>
+```
+
+> **Deprecated:** `ChoiceGroup` (item-array API) is deprecated in favour of `Radio.Group` /
+> `Checkbox.Group`. Prefer the compound API for new code.
 
 ## Validation & Helper Text
 
@@ -383,14 +418,14 @@ Multiple helpers:
 ```tsx
 import { FileUpload, FileDropzone } from '@tedi-design-system/react/tedi';
 
-// Button-based upload (`maxSize` is in MB)
+// Button-based upload (`maxSize` is in bytes — e.g. `5 * 1024 ** 2` for 5 MB)
 <FileUpload
   id="docs"
   name="documents"
   label="Upload documents"
   accept=".pdf,.doc"
   multiple
-  maxSize={5}
+  maxSize={5 * 1024 ** 2}
   files={files}
   onChange={setFiles}
   onDelete={handleDelete}
@@ -401,25 +436,29 @@ import { FileUpload, FileDropzone } from '@tedi-design-system/react/tedi';
   label="Drop files here"
   accept=".pdf,.doc"
   multiple
-  maxSize={10}
+  maxSize={10 * 1024 ** 2}
 />
 ```
 
 **Restrictions hint** — both components auto-render an "allowed types / max size" hint below the field. Hide it with `showRestrictions={false}` when the same info lives elsewhere (e.g. a `tooltip`); rejection error messages still render either way:
 ```tsx
-<FileDropzone label="Drop files" accept=".pdf,.txt" maxSize={5} tooltip="PDF/TXT, max 5 MB" showRestrictions={false} />
+<FileDropzone label="Drop files" accept=".pdf,.txt" maxSize={5 * 1024 ** 2} tooltip="PDF/TXT, max 5 MB" showRestrictions={false} />
 ```
 
 **Rejections are reported and observable** — a file failing `accept`/`maxSize` (dragged *or* picked) surfaces a localised message, and `onChange` fires even when the drop is fully rejected (with the unchanged list), so single-file rejections aren't silent.
 
 ## Event Handler Conventions
 
-- **Text inputs:** `onChange?: (value: string) => void` + `onChangeEvent?: React.ChangeEventHandler`
-- **Choice inputs:** `onChange?: (value: string, checked: boolean) => void`
-- **Select:** `onChange?: (value: ISelectOption | ISelectOption[] | null) => void`
-- **NumberField:** `onChange?: (value: number) => void`
-- **DateField:** `onSelect?: OnSelectHandler<Date | Date[] | DateRange | undefined>` — value shape depends on `mode` (`'single'` → `Date`, `'multiple'` → `Date[]`, `'range'` → `DateRange`)
-- **TimeField / TimePicker:** `onChange?: (time: string) => void` — value is always `"HH:mm"` 24-hour format (empty string when cleared)
+TEDI form controls hand you the **parsed value**, not the raw DOM event. The convention across controls (confirm the exact signature for any control against its `.tsx` / Storybook):
+
+- **Text-like inputs** (TextField, Textarea, Search) call `onChange` with the string value; a raw-event variant (`onChangeEvent`) is also available.
+- **NumberField** calls `onChange` with a number.
+- **Checkbox / Radio** call `onChange` with the value and its checked state.
+- **ChoiceGroup** calls `onChange` with the whole group's parsed value (`string | string[] | null`) — not the `(value, checked)` pair.
+- **Select** calls `onChange` with the selected option object(s), or `null` when cleared.
+- **DateField** uses `onSelect`; the value shape follows the active `mode` (single `Date`, `Date[]`, or a range).
+- **TimeField / TimePicker** call `onChange` with a `"HH:mm"` 24-hour string (empty when cleared).
+- **Rating** calls `onChange` with the selected 1-based number (`0` means no rating).
 
 ## Disabled State
 
@@ -427,4 +466,52 @@ import { FileUpload, FileDropzone } from '@tedi-design-system/react/tedi';
 <TextField id="name" label="Name" disabled />
 <Select id="country" label="Country" disabled />
 <Checkbox id="agree" label="Agree" value="agree" disabled />
+```
+
+## InlineEdit (edit-in-place)
+
+`InlineEdit` wraps any TEDI form control so a value is shown read-only until clicked, then edited in place. It is control-agnostic — supply the control through a render function and wire it to the render props (`value`, `onChange`, `commit`, `cancel`).
+
+```tsx
+import { InlineEdit } from '@tedi-design-system/react/tedi';
+
+const [name, setName] = useState('Mari Maasikas');
+
+<InlineEdit<string> label="Name" value={name} onChange={setName} renderValue={(v) => v || '—'}>
+  {({ value, onChange }) => <TextField id="name" label="Name" hideLabel value={value} onChange={onChange} />}
+</InlineEdit>;
+```
+
+- **Commit / cancel:** commits when focus leaves the editor (click away / Tab out); `Escape` cancels. Focus moving into a floating popover the control opened (Select menu, DateField calendar) does **not** commit.
+- **Single-action vs multi-step controls (important):** only call `commit()` from a control's change handler when a single interaction completes the edit — e.g. picking a day in a single `DateField`, choosing one `Select` option, or flipping a `Toggle`. For **multi-step pickers** (`TimeField` hour+minute, `DateTimeField` date+time, multi-select `Select`, range `DateField`) do **not** call `commit()` on change — just update the draft and let the blur-commit fire when the picker closes. Committing on the first change closes the field mid-edit (e.g. after the hour, before the minute).
+- **Controlled or uncontrolled:** pass `value` + `onChange`, or `defaultValue`.
+- **Edit mode:** uncontrolled by default. Pass `editing` to control it and update it from `onEditStart`, `onChange` (commit) and `onEditCancel`; `defaultEditing` starts it open. `closeOnEnter`, `closeOnEscape` and `closeOnBlur` (default `true`) turn off committing on Enter, cancelling on Escape and committing on blur.
+- **`renderValue`:** formats the read view (e.g. format a `Date`, map an option to its label).
+- **Width:** the row fills its container by default, so it keeps its width when the editor opens. `fitContent` sizes it to the value instead, which changes the width on open; use it only for a value inside running text.
+- **Edit icon:** always shown, at the trailing edge by default (`editIconPosition="inline"` puts it after the value), and hidden while the row is `invalid`.
+- **`helper`:** shown below the row and linked to the trigger and to the editor control through `aria-describedby`; an `error` helper or `invalid` also sets `aria-invalid` on the control.
+- **`readOnly` vs `disabled`:** `readOnly` renders plain text with no edit affordance, lined up with editable rows; for a block that is entirely read-only use `TextGroup`. `disabled` keeps the greyed trigger and icon, for transient states such as saving.
+- **Headless:** use the `useInlineEdit` hook for the state machine (`isEditing`, `edit`, `commit`, `cancel`, `value`) without the built-in markup.
+
+Controls whose value API differs need a one-line adapter. Single-action pickers call `commit()` on select; multi-step pickers (e.g. `TimeField`) omit it and let blur commit:
+
+```tsx
+// Single DateField — one click completes the edit, so commit on select
+<InlineEdit<Date | undefined> label="Date" value={date} onChange={setDate} renderValue={formatDate}>
+  {({ value, onChange, commit }) => (
+    <DateField id="date" label="Date" mode="single" selected={value} onSelect={(d) => { onChange(d as Date); commit(); }} />
+  )}
+</InlineEdit>
+
+// TimeField (hour + minute) — no commit() on change; blur commits when the picker closes
+<InlineEdit<string> label="Time" value={time} onChange={setTime} renderValue={(v) => v || '—'}>
+  {({ value, onChange }) => <TimeField id="time" label="Time" value={value} onChange={onChange} />}
+</InlineEdit>
+
+// Toggle uses checked
+<InlineEdit<boolean> label="Notify" value={on} onChange={setOn} renderValue={(v) => (v ? 'On' : 'Off')}>
+  {({ value, onChange, commit }) => (
+    <Toggle id="notify" label="Notify" hideLabel checked={value} onChange={(c) => { onChange(c); commit(); }} />
+  )}
+</InlineEdit>
 ```

@@ -5,6 +5,7 @@ import { DropdownItem } from './dropdown-item';
 
 const mockSetOpen = jest.fn();
 const mockOnClick = jest.fn();
+let mockContextOverrides: Record<string, UnknownType> = {};
 
 jest.mock('../dropdown-context', () => ({
   useDropdownContext: () => ({
@@ -14,6 +15,7 @@ jest.mock('../dropdown-context', () => ({
     activeIndex: 0,
     divided: false,
     variant: 'default',
+    ...mockContextOverrides,
   }),
 }));
 
@@ -21,6 +23,7 @@ describe('DropdownItem', () => {
   beforeEach(() => {
     mockSetOpen.mockClear();
     mockOnClick.mockClear();
+    mockContextOverrides = {};
   });
 
   it('calls onClick and closes dropdown on click', () => {
@@ -99,6 +102,30 @@ describe('DropdownItem', () => {
     fireEvent.click(wrapper);
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(mockSetOpen).not.toHaveBeenCalled();
+  });
+
+  it('toggles an inner checkbox once when the checkbox itself is clicked', () => {
+    render(
+      <DropdownItem asChild index={0} closeOnSelect={false}>
+        <input type="checkbox" id="chk-input" aria-label="Checkbox" />
+      </DropdownItem>
+    );
+    const input = screen.getByRole('checkbox', { name: 'Checkbox' });
+    fireEvent.click(input);
+    expect(input).toBeChecked();
+  });
+
+  it('toggles an inner checkbox once when its label is clicked', () => {
+    render(
+      <DropdownItem asChild index={0} closeOnSelect={false}>
+        <div>
+          <input type="checkbox" id="chk-label" />
+          <label htmlFor="chk-label">Checkbox label</label>
+        </div>
+      </DropdownItem>
+    );
+    fireEvent.click(screen.getByText('Checkbox label'));
+    expect(screen.getByLabelText('Checkbox label')).toBeChecked();
   });
 
   it('applies indentation styles when indent is provided', () => {
@@ -239,5 +266,142 @@ describe('DropdownItem', () => {
     );
     const item = screen.getByRole('menuitemcheckbox', { name: 'Item' });
     expect(item).toHaveAttribute('aria-checked', 'true');
+  });
+
+  describe('asChild slot (navigable child, default closeOnSelect)', () => {
+    it('merges the item props onto the child so the link itself is the single menuitem', () => {
+      render(
+        <DropdownItem asChild index={0}>
+          <a href="/x">Go</a>
+        </DropdownItem>
+      );
+      const item = screen.getByRole('menuitem', { name: 'Go' });
+      expect(item.tagName).toBe('A');
+      expect(item).toHaveAttribute('href', '/x');
+      expect(item).toHaveAttribute('tabindex', '0');
+      expect(item.querySelector('a, button, [tabindex]')).toBeNull();
+    });
+
+    it('runs both the item and child onClick and closes on click', () => {
+      const childClick = jest.fn();
+      render(
+        <DropdownItem asChild index={0} onClick={mockOnClick}>
+          <a href="/x" onClick={childClick}>
+            Go
+          </a>
+        </DropdownItem>
+      );
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Go' }));
+      expect(mockOnClick).toHaveBeenCalledTimes(1);
+      expect(childClick).toHaveBeenCalledTimes(1);
+      expect(mockSetOpen).toHaveBeenCalledWith(false);
+    });
+
+    it.each(['Enter', ' '])('activates exactly once via a single synthetic click on %s', (key) => {
+      const childClick = jest.fn();
+      render(
+        <DropdownItem asChild index={0} onClick={mockOnClick}>
+          <a href="/x" onClick={childClick}>
+            Go
+          </a>
+        </DropdownItem>
+      );
+      fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Go' }), { key });
+      // No double activation: the item callback, the child handler, and the close each run once.
+      expect(mockOnClick).toHaveBeenCalledTimes(1);
+      expect(childClick).toHaveBeenCalledTimes(1);
+      expect(mockSetOpen).toHaveBeenCalledTimes(1);
+      expect(mockSetOpen).toHaveBeenCalledWith(false);
+    });
+
+    it('preserves the child className alongside the dropdown item styling', () => {
+      render(
+        <DropdownItem asChild index={0}>
+          <a href="/x" className="my-link">
+            Go
+          </a>
+        </DropdownItem>
+      );
+      expect(screen.getByRole('menuitem', { name: 'Go' })).toHaveClass('my-link');
+    });
+
+    it('marks a disabled slotted anchor with aria-disabled and removes it from the tab order', () => {
+      render(
+        <DropdownItem asChild index={0} disabled>
+          <a href="/x">Go</a>
+        </DropdownItem>
+      );
+      const item = screen.getByRole('menuitem', { name: 'Go' });
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      expect(item).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('does not activate a disabled slotted anchor on click', () => {
+      const childClick = jest.fn();
+      render(
+        <DropdownItem asChild index={0} disabled onClick={mockOnClick}>
+          <a href="/x" onClick={childClick}>
+            Go
+          </a>
+        </DropdownItem>
+      );
+      const clickEvent = fireEvent.click(screen.getByRole('menuitem', { name: 'Go' }));
+      expect(mockOnClick).not.toHaveBeenCalled();
+      expect(childClick).not.toHaveBeenCalled();
+      expect(mockSetOpen).not.toHaveBeenCalled();
+      expect(clickEvent).toBe(false);
+    });
+
+    it('does not activate a disabled slotted anchor on Enter', () => {
+      const childClick = jest.fn();
+      render(
+        <DropdownItem asChild index={0} disabled onClick={mockOnClick}>
+          <a href="/x" onClick={childClick}>
+            Go
+          </a>
+        </DropdownItem>
+      );
+      fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Go' }), { key: 'Enter' });
+      expect(mockOnClick).not.toHaveBeenCalled();
+      expect(childClick).not.toHaveBeenCalled();
+      expect(mockSetOpen).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('navigation mode', () => {
+    it('does not intercept Space on a navigation link, leaving native link behavior', () => {
+      mockContextOverrides = { navigation: true };
+      const childClick = jest.fn();
+      render(
+        <DropdownItem asChild index={0} onClick={mockOnClick}>
+          <a href="/x" onClick={childClick}>
+            Go
+          </a>
+        </DropdownItem>
+      );
+
+      const link = screen.getByRole('link', { name: 'Go' });
+      const notPrevented = fireEvent.keyDown(link, { key: ' ' });
+
+      expect(childClick).not.toHaveBeenCalled();
+      expect(mockOnClick).not.toHaveBeenCalled();
+      expect(mockSetOpen).not.toHaveBeenCalled();
+      expect(notPrevented).toBe(true);
+    });
+
+    it('still lets the navigation link handle its own click', () => {
+      mockContextOverrides = { navigation: true };
+      const childClick = jest.fn();
+      render(
+        <DropdownItem asChild index={0}>
+          <a href="/x" onClick={childClick}>
+            Go
+          </a>
+        </DropdownItem>
+      );
+
+      fireEvent.click(screen.getByRole('link', { name: 'Go' }));
+      expect(childClick).toHaveBeenCalledTimes(1);
+    });
   });
 });

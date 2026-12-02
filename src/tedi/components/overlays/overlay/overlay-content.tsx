@@ -1,6 +1,8 @@
-import { FloatingArrow, FloatingFocusManager, FloatingPortal } from '@floating-ui/react';
-import { ReactNode, useContext, useEffect } from 'react';
+import { FloatingArrow, FloatingFocusManager } from '@floating-ui/react';
+import { CSSProperties, ReactNode, useContext, useEffect } from 'react';
 
+import { lockElementScroll, useScrollContainerLock } from '../../../helpers/hooks/use-scroll-container-lock';
+import { StylePortal } from '../../../providers/style-provider/style-portal';
 import { OverlayContext } from './overlay';
 
 export interface OverlayContentProps {
@@ -36,6 +38,12 @@ export interface OverlayContentProps {
   labelledBy?: string;
 
   /**
+   * Accessible name for the overlay container, for overlays without a visible heading to point
+   * `labelledBy` at.
+   */
+  ariaLabel?: string;
+
+  /**
    * ID of the element that describes the overlay content.
    *
    * This is used to set the `aria-describedby` attribute on the overlay container,
@@ -44,10 +52,16 @@ export interface OverlayContentProps {
    * Useful for longer explanations or supporting content that complements the title.
    */
   describedBy?: string;
+
+  /**
+   * Extra inline styles merged onto the floating content container (after the positioning styles).
+   * Used to pass through consumer-controlled values such as padding CSS variables.
+   */
+  contentStyle?: CSSProperties;
 }
 
 export const OverlayContent = (props: OverlayContentProps) => {
-  const { children, classNames, labelledBy, describedBy } = props;
+  const { children, classNames, labelledBy, ariaLabel, describedBy, contentStyle } = props;
   const {
     open,
     x,
@@ -66,21 +80,21 @@ export const OverlayContent = (props: OverlayContentProps) => {
     ariaHidden,
   } = useContext(OverlayContext);
 
-  useEffect(() => {
-    if (scrollLock) {
-      if (open) {
-        document.documentElement.style.overflow = 'hidden';
-        const hasScrollbar = document.documentElement.scrollHeight > window.innerHeight;
+  const isScrollContainerLocked = useScrollContainerLock(!!scrollLock && open);
 
-        if (hasScrollbar) {
-          document.body.style.overflow = 'scroll';
-        }
-      } else {
-        document.documentElement.style.overflow = '';
-        document.body.style.overflow = '';
-      }
-    }
-  }, [open, scrollLock]);
+  useEffect(() => {
+    if (!scrollLock || !open || isScrollContainerLocked) return undefined;
+
+    const { documentElement, body } = document;
+    const unlockDocument = lockElementScroll(documentElement);
+    const hasScrollbar = documentElement.scrollHeight > window.innerHeight;
+    const unlockBody = hasScrollbar ? lockElementScroll(body, 'scroll') : undefined;
+
+    return () => {
+      unlockDocument();
+      unlockBody?.();
+    };
+  }, [open, scrollLock, isScrollContainerLocked]);
 
   if (!open) return null;
 
@@ -92,31 +106,36 @@ export const OverlayContent = (props: OverlayContentProps) => {
         id: contentId,
         'aria-hidden': ariaHidden || undefined,
         'aria-labelledby': labelledBy,
+        'aria-label': labelledBy ? undefined : ariaLabel,
         'aria-describedby': describedBy,
         style: {
           position: strategy,
           left: x,
           top: y,
+          ...contentStyle,
         },
         className: classNames?.content,
       })}
       data-placement={placement}
       data-testid="overlay-content"
     >
-      <FloatingArrow
-        ref={(el) => (arrowRef.current = el)}
-        context={context}
-        className={classNames?.arrow}
-        height={arrow?.height}
-        width={arrow?.width}
-        data-testid="overlay-arrow"
-      />
+      {/* No arrow when the overlay has no `arrowDimensions`, e.g. a Popover with `withArrow={false}`. */}
+      {arrow?.width !== undefined && (
+        <FloatingArrow
+          ref={(el) => (arrowRef.current = el)}
+          context={context}
+          className={classNames?.arrow}
+          height={arrow?.height}
+          width={arrow?.width}
+          data-testid="overlay-arrow"
+        />
+      )}
       {children}
     </div>
   );
 
   return (
-    <FloatingPortal>
+    <StylePortal>
       {role === 'tooltip' ? (
         floatingNode
       ) : (
@@ -124,6 +143,6 @@ export const OverlayContent = (props: OverlayContentProps) => {
           {floatingNode}
         </FloatingFocusManager>
       )}
-    </FloatingPortal>
+    </StylePortal>
   );
 };

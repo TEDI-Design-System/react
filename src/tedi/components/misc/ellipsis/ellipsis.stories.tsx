@@ -1,6 +1,9 @@
 import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 
-import Popover from '../../overlays/popover/popover';
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
+import { Text } from '../../base/typography/text/text';
+import { VerticalSpacing } from '../../layout/vertical-spacing';
+import Tooltip from '../../overlays/tooltip/tooltip';
 import Ellipsis, { EllipsisProps } from './ellipsis';
 
 /**
@@ -14,6 +17,7 @@ const meta: Meta<typeof Ellipsis> = {
     status: {
       type: ['devComponent'],
     },
+    chromatic: { disableSnapshot: true },
   },
 };
 
@@ -40,7 +44,7 @@ export const Default: Story = {
 };
 
 /**
- * Resize the window to see that the ellipsis and popover appear only when content doesn't fit
+ * Resize the window to see that the ellipsis and tooltip appear only when content doesn't fit
  */
 export const ResponsiveExample: Story = {
   args: {
@@ -68,23 +72,49 @@ export const LeadingStart: Story = {
 };
 
 /**
- * Example when popover is shown even when text doesn't ellipse.
- * Use this when you want to show popover always or with custom content
+ * Example when tooltip is shown even when text doesn't ellipse.
+ * Use this when you want to show tooltip always or with custom content
  */
 export const ResponsiveWithCustomPopover: Story = {
   args: {
     lineClamp: 1,
     popover: false,
     children: (
-      <Popover openWith="hover" focusManager={{ modal: false }}>
-        <Popover.Trigger>
+      <Tooltip>
+        <Tooltip.Trigger>
           <span>
             Any inline <b>content (even bold)</b>, that is too long for the wrapper
             <span className="text-small"> and dont fit in x number of rows</span>
           </span>
-        </Popover.Trigger>
-        <Popover.Content>Custom popover content, shown also when text doesn&apos;t Ellipse</Popover.Content>
-      </Popover>
+        </Tooltip.Trigger>
+        <Tooltip.Content>Custom tooltip content, shown also when text doesn&apos;t Ellipse</Tooltip.Content>
+      </Tooltip>
     ),
   },
+};
+
+/** Chromatic snapshot for Ellipsis: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={2}>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Default</Text>
+        <VisualTestStory story={Default} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Leading start</Text>
+        <VisualTestStory story={LeadingStart} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Responsive</Text>
+        <VisualTestStory story={ResponsiveExample} component={Ellipsis} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Responsive with custom tooltip</Text>
+        <VisualTestStory story={ResponsiveWithCustomPopover} component={Ellipsis} />
+      </VerticalSpacing>
+    </VerticalSpacing>
+  ),
 };

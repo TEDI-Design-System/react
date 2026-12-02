@@ -2,6 +2,7 @@ import cn from 'classnames';
 import React from 'react';
 
 import { useLabels } from '../../../../../../tedi/providers/label-provider';
+import { warnDeprecated } from '../../../../../helpers/warn-deprecated/warn-deprecated';
 import { UnknownType } from '../../../../../types/commonTypes';
 import { Icon } from '../../../../base/icon/icon';
 import Button from '../../../../buttons/button/button';
@@ -93,6 +94,7 @@ export const MobileNavToggle = ({
         {...getReferenceProps()}
         ref={referenceRef as React.Ref<HTMLButtonElement>}
         type="button"
+        data-name="mobile-nav-toggle"
         aria-expanded={menuOpen}
         className={BEM}
         onClick={() => toggleMenu(!menuOpen)}
@@ -116,6 +118,8 @@ export const MobileNavToggle = ({
         size: variant === 'collapse' ? 18 : 24,
       }}
       visualType={variant === 'collapse' ? 'secondary' : 'primary'}
+      data-name="mobile-nav-toggle"
+      aria-expanded={variant === 'mobile' ? menuOpen : undefined}
       className={BEM}
       onClick={() => toggleMenu(!menuOpen)}
       onKeyDown={handleKeyDown}
@@ -128,7 +132,10 @@ export const MobileNavToggle = ({
 };
 
 /** @deprecated Use `MobileNavToggle` — same component, vendor-neutral name. */
-export const SidenavToggle = MobileNavToggle;
+export const SidenavToggle = (props: MobileNavToggleProps) => {
+  warnDeprecated('SidenavToggle', 'Use `MobileNavToggle` (same component, vendor-neutral name).');
+  return <MobileNavToggle {...props} />;
+};
 /** @deprecated Use `MobileNavToggleProps`. */
 export type SidenavToggleProps = MobileNavToggleProps;
 /** @deprecated Use `MobileNavToggleVariant`. */

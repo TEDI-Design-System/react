@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { LabelProvider } from '../../../../../providers/label-provider';
 import { PrintingProvider, usePrint } from '../../../../../providers/printing-provider/printing-provider';
 import { SideNavItem } from './sidenav-item';
 
@@ -28,7 +29,7 @@ describe('SideNavItem', () => {
 
   describe('basic item (no children)', () => {
     test('renders correctly', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="#" />);
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" />);
       expect(screen.getByText('Test Item')).toBeInTheDocument();
       expect(screen.getByRole('link')).toBeInTheDocument();
     });
@@ -53,30 +54,30 @@ describe('SideNavItem', () => {
     });
 
     test('applies active styles when isActive=true', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="#" isActive />);
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isActive />);
       expect(screen.getByRole('link').parentElement).toHaveClass('tedi-sidenav__item--current');
     });
   });
 
   describe('collapsed mode (isCollapsed = true)', () => {
     test('uses aria-label when collapsed', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="#" isCollapsed />);
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed />);
       expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Test Item');
     });
 
     test('shows collapsedText as the visible label but keeps full text in the accessible name', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="#" isCollapsed collapsedText="Lühem" />);
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed collapsedText="Lühem" />);
       expect(screen.getByText('Lühem')).toBeInTheDocument();
       expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Test Item');
     });
 
     test('falls back to full text when collapsedText is omitted', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="#" isCollapsed />);
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed />);
       expect(screen.getByText('Test Item')).toBeInTheDocument();
     });
 
     test('ignores collapsedText when the item is expanded', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="#" collapsedText="Lühem" />);
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" collapsedText="Lühem" />);
       expect(screen.getByText('Test Item')).toBeInTheDocument();
       expect(screen.queryByText('Lühem')).not.toBeInTheDocument();
     });
@@ -123,6 +124,25 @@ describe('SideNavItem', () => {
       expect(screen.getByText('Dash')).toBeInTheDocument();
     });
 
+    test('submenu toggle keeps a stable name; state comes from aria-expanded', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <LabelProvider locale="et">
+          <PrintingProvider>
+            <SideNavItem {...defaultProps} href="/test" subItems={[{ children: 'Child' }]} />
+          </PrintingProvider>
+        </LabelProvider>
+      );
+
+      const toggle = screen.getByRole('button', { name: 'Test Item alammenüü' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(toggle).toHaveAccessibleName('Test Item alammenüü');
+    });
+
     test('keyboard toggle works on Collapse button (Enter/Space)', async () => {
       const user = userEvent.setup();
 
@@ -165,7 +185,7 @@ describe('SideNavItem', () => {
 
   test('handles accessibility attributes', () => {
     renderWithProviders(
-      <SideNavItem {...defaultProps} href="#" isActive={true} isCollapsed={true}>
+      <SideNavItem {...defaultProps} href="/test" isActive={true} isCollapsed={true}>
         Active Item
       </SideNavItem>
     );
@@ -177,7 +197,7 @@ describe('SideNavItem', () => {
 
   test('handles accessibility attributes', () => {
     renderWithProviders(
-      <SideNavItem {...defaultProps} href="#" isActive={true} isCollapsed={true}>
+      <SideNavItem {...defaultProps} href="/test" isActive={true} isCollapsed={true}>
         Active Item
       </SideNavItem>
     );

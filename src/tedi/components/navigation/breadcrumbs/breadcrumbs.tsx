@@ -154,7 +154,7 @@ export const Breadcrumbs = (props: BreadcrumbsProps): JSX.Element | null => {
               </li>
             ) : (
               <li className={styles['tedi-breadcrumbs__item']}>
-                <Dropdown>
+                <Dropdown navigation>
                   <Dropdown.Trigger>
                     <Button noStyle className={styles['tedi-breadcrumbs__ellipsis']}>
                       <span aria-hidden="true">…</span>
@@ -162,11 +162,22 @@ export const Breadcrumbs = (props: BreadcrumbsProps): JSX.Element | null => {
                     </Button>
                   </Dropdown.Trigger>
                   <Dropdown.Content>
-                    {token.hidden.map((hiddenCrumb, hiddenIndex) => (
-                      <Dropdown.Item key={hiddenCrumb.key ?? hiddenIndex} index={hiddenIndex} asChild>
-                        {hiddenCrumb}
-                      </Dropdown.Item>
-                    ))}
+                    {token.hidden.map((hiddenCrumb, hiddenIndex) => {
+                      const menuCrumb =
+                        typeof hiddenCrumb.type !== 'string'
+                          ? cloneElement(hiddenCrumb, { noStyle: true })
+                          : hiddenCrumb;
+                      return (
+                        <Dropdown.Item
+                          key={hiddenCrumb.key ?? hiddenIndex}
+                          index={hiddenIndex}
+                          asChild
+                          className={styles['tedi-breadcrumbs__dropdown-link']}
+                        >
+                          {menuCrumb}
+                        </Dropdown.Item>
+                      );
+                    })}
                   </Dropdown.Content>
                 </Dropdown>
               </li>

@@ -1,9 +1,11 @@
 import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import classNames from 'classnames';
 
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
 import { Heading } from '../typography/heading/heading';
+import { Text } from '../typography/text/text';
 import { Icon, IconProps } from './icon';
 
 /**
@@ -11,12 +13,17 @@ import { Icon, IconProps } from './icon';
  * <a href="https://www.tedi.ee/1ee8444b7/p/28835d-icon" target="_blank">Zeroheight ↗</a><hr/>
  * <a href="https://fonts.google.com/icons?icon.set=Material+Icons" target="_blank">Official Google Material Icons homepage icons ↗</a><br/>
  * <a href="https://www.figma.com/community/file/1014241558898418245/material-design-icons?searchSessionId=lvxhc4l5-a6" target="_blank">Material Icons Figma ↗</a><br/>
- * <a href="https://www.figma.com/community/plugin/740272380439725040/material-design-icons" target="_blank">Figma Material Symbols plugin ↗</a>
+ * <a href="https://www.figma.com/community/plugin/740272380439725040/material-design-icons" target="_blank">Figma Material Symbols plugin ↗</a><hr/>
+ *
+ * Use a single icon `type` throughout your application. Each type is a separate font file, so import
+ * `index-without-icons.css` together with only the style you use (e.g. `icons/outlined.css`) instead of
+ * `index.css`. See [Get started](/docs/documentation-get-started--get-started) for details and the PWA precache note.
  */
 const meta: Meta<typeof Icon> = {
   title: 'Tedi-Ready/Base/Icon',
   component: Icon,
   parameters: {
+    chromatic: { disableSnapshot: true },
     design: {
       type: 'figma',
       url: 'https://www.figma.com/file/jWiRIXhHRxwVdMSimKX2FF/TEDI-Design-System-(draft)?type=design&node-id=45-30752&mode=dev',
@@ -97,10 +104,10 @@ const TemplateColumn: StoryFn<TemplateMultipleProps> = (args) => {
     <div className="example-list w-50">
       {array.map((value, key) => (
         <Row className={`${key === array.length - 1 ? '' : 'border-bottom'} padding-14-16`} key={key}>
-          <Col className="w-50 display-flex">
+          <Col className="w-50 flex">
             {value?.toString()}&nbsp;{value === 24 && <small className="example-text--secondary">default</small>}
           </Col>
-          <Col className="display-flex">
+          <Col className="flex">
             <Icon {...iconProps} {...{ [property]: value }} />
             &nbsp;
             <Icon {...iconProps} {...{ [property]: value }} filled={true} />
@@ -122,11 +129,11 @@ const TemplateColumnWithMultipleVariants: StoryFn<TemplateMultipleProps> = (args
           className={`${key === items.length - 1 ? '' : 'border-bottom'} padding-14-16`}
           key={key}
         >
-          <Col className="w-50 display-flex">
+          <Col className="w-50 flex">
             {item.size?.toString()}&nbsp;
             {item.size === 24 && <small className="example-text--secondary">default</small>}
           </Col>
-          <Col className="display-flex">
+          <Col className="flex">
             <Icon {...{ size: item.size, background: item.background, name: item.name, color: item.color }} />
             &nbsp;
             <Icon
@@ -241,46 +248,82 @@ export const Backgrounds: Story = {
   name: 'Icon background colors',
 };
 
+const UsedInsideTextTemplate = (args: { name: IconProps['name'] }) => {
+  return (
+    <VerticalSpacing size={0.25}>
+      <Heading element="h1">
+        <Icon name={args.name} display="inline" />
+        This is level 1 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </Heading>
+      <Heading element="h2">
+        <Icon name={args.name} display="inline" />
+        This is level 2 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </Heading>
+      <Heading element="h3">
+        <Icon name={args.name} display="inline" />
+        This is level 3 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </Heading>
+      <Heading element="h4">
+        <Icon name={args.name} display="inline" />
+        This is level 4 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </Heading>
+      <Heading element="h5">
+        <Icon name={args.name} display="inline" />
+        This is level 5 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </Heading>
+      <Heading element="h6">
+        <Icon name={args.name} display="inline" />
+        This is level 6 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </Heading>
+      <p>
+        <Icon name={args.name} display="inline" />
+        This is paragraph text with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </p>
+      <small>
+        <Icon name={args.name} display="inline" />
+        This is small text with inline <Icon color="brand" name={args.name} display="inline" /> icon
+      </small>
+    </VerticalSpacing>
+  );
+};
+
 export const UsedInsideText: Story = {
-  render: (args: { name: IconProps['name'] }) => {
-    return (
-      <VerticalSpacing size={0.25}>
-        <Heading element="h1">
-          <Icon name={args.name} display="inline" />
-          This is level 1 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </Heading>
-        <Heading element="h2">
-          <Icon name={args.name} display="inline" />
-          This is level 2 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </Heading>
-        <Heading element="h3">
-          <Icon name={args.name} display="inline" />
-          This is level 3 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </Heading>
-        <Heading element="h4">
-          <Icon name={args.name} display="inline" />
-          This is level 4 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </Heading>
-        <Heading element="h5">
-          <Icon name={args.name} display="inline" />
-          This is level 5 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </Heading>
-        <Heading element="h6">
-          <Icon name={args.name} display="inline" />
-          This is level 6 heading with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </Heading>
-        <p>
-          <Icon name={args.name} display="inline" />
-          This is paragraph text with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </p>
-        <small>
-          <Icon name={args.name} display="inline" />
-          This is small text with inline <Icon color="brand" name={args.name} display="inline" /> icon
-        </small>
-      </VerticalSpacing>
-    );
-  },
+  render: UsedInsideTextTemplate,
   args: {
     name: 'account_circle',
   },
+};
+
+/** Chromatic snapshot for Icon: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={2}>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Default</Text>
+        <VisualTestStory story={Default} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Icon size</Text>
+        <VisualTestStory story={Sizes} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Icon size inside background</Text>
+        <VisualTestStory story={SizesWithBackground} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Icon colors</Text>
+        <VisualTestStory story={Colors} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Icon background colors</Text>
+        <VisualTestStory story={Backgrounds} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">Used inside text</Text>
+        <VisualTestStory story={UsedInsideText} />
+      </VerticalSpacing>
+    </VerticalSpacing>
+  ),
 };

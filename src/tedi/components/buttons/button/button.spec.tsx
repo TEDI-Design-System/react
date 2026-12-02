@@ -73,4 +73,19 @@ describe('Button component', () => {
     fireEvent.click(button);
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
+
+  it('renders an extra small icon-only button', () => {
+    render(
+      <Button size="extra-small" icon="close">
+        Close
+      </Button>
+    );
+    const button = screen.getByRole('button', { name: 'Close' });
+    expect(button).toHaveClass('tedi-btn--extra-small', 'tedi-btn--icon-only');
+  });
+
+  it('is hidden when printing', () => {
+    render(<Button>Save</Button>);
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('no-print');
+  });
 });
