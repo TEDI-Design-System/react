@@ -145,6 +145,7 @@ const InternalButtonContent = forwardRef(
               ...defaultIconProps,
               ...icon,
               color: 'inherit',
+              backgroundColor: undefined,
               background: undefined,
               className: cn(defaultIconProps.className, icon?.className),
             };

@@ -21,6 +21,11 @@ export interface HorizontalStepperProps {
    * Background style of the stepper track.
    * @default default
    */
+  backgroundColor?: HorizontalStepperBackground;
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
   background?: HorizontalStepperBackground;
   /**
    * Collapse labels so only the indicators plus the selected step's label are
@@ -36,7 +41,11 @@ export interface HorizontalStepperProps {
 }
 
 const HorizontalStepperComponent = forwardRef<HTMLElement, HorizontalStepperProps>(
-  ({ children, 'aria-label': ariaLabel, background = 'default', compact = 'sm', className }, ref) => {
+  (
+    { children, 'aria-label': ariaLabel, backgroundColor: backgroundColorProp, background, compact = 'sm', className },
+    ref
+  ) => {
+    const backgroundColor = backgroundColorProp ?? background ?? 'default';
     let stepNumber = 0;
     const items = Children.map(children, (child) => {
       if (isValidElement(child) && child.type === HorizontalStepperItem) {
@@ -58,7 +67,7 @@ const HorizontalStepperComponent = forwardRef<HTMLElement, HorizontalStepperProp
         className={cn(
           styles['tedi-horizontal-stepper'],
           {
-            [styles['tedi-horizontal-stepper--transparent']]: background === 'transparent',
+            [styles['tedi-horizontal-stepper--transparent']]: backgroundColor === 'transparent',
             [styles['tedi-horizontal-stepper--compact']]: compact === true,
           },
           typeof compact === 'string' && styles[`tedi-horizontal-stepper--compact-${compact}`],
