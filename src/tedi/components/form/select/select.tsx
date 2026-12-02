@@ -517,6 +517,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       [...new Set([...(ariaDescribedBy?.split(/\s+/) ?? []), helperId].filter(Boolean))].join(' ') || undefined;
     const element = React.useRef<SelectInstance<ISelectOption, boolean, IGroupedOptions<ISelectOption>> | null>(null);
     const portalRoot = usePortalRoot();
+    const defaultPortalTarget = typeof document === 'undefined' ? undefined : document.body;
     const { getLabel } = useLabels();
 
     React.useImperativeHandle(
@@ -828,7 +829,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           menuPlacement="auto"
           inputIsHidden={inputIsHidden}
           required={required}
-          menuPortalTarget={portalRoot === undefined ? document.body : portalRoot}
+          menuPortalTarget={portalRoot === undefined ? defaultPortalTarget : portalRoot}
           menuPosition={portalRoot ? 'fixed' : 'absolute'}
           classNames={(() => {
             const merged: Record<string, (state: UnknownType) => string> = {};
