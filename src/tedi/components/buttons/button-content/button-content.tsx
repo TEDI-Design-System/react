@@ -6,16 +6,32 @@ import { UnknownType } from '../../../types/commonTypes';
 import { Icon, IconWithoutBackgroundProps } from '../../base/icon/icon';
 import { Spinner } from '../../loaders/spinner/spinner';
 import { Tooltip } from '../../overlays/tooltip/tooltip';
-import { ButtonColor, ButtonType } from '../button/button';
+import { ButtonColor, ButtonColorByType, ButtonType, ButtonVisualProps } from '../button/button';
 import styles from './button-content.module.scss';
+
+/**
+ * Runtime copy of `ButtonColorByType`; the Record type makes it fail to compile if the two drift apart.
+ * Types can't stop every invalid pair (Storybook controls, breakpoint props, plain JS),
+ * so ButtonContent falls back to `default` for colors not listed here.
+ */
+const BUTTON_COLORS_BY_TYPE: { [T in ButtonType]: Record<ButtonColorByType[T], true> } = {
+  primary: { default: true, success: true, danger: true, inverted: true },
+  secondary: { default: true, inverted: true },
+  neutral: { default: true, danger: true, inverted: true },
+  link: { default: true, inverted: true, text: true },
+};
+
+const isSupportedColor = (visualType: ButtonType, color: ButtonColor): boolean =>
+  Object.prototype.hasOwnProperty.call(BUTTON_COLORS_BY_TYPE[visualType] ?? {}, color);
 
 export type ButtonContentProps<
   C extends React.ElementType,
   P extends Record<string, UnknownType>,
-  A
+  A,
+  D extends ButtonType = 'primary'
 > = PolymorphicComponentPropWithRef<
   AllowedHTMLTags<C, A>,
-  {
+  ButtonVisualProps<D> & {
     /**
      * Button children
      */
@@ -25,19 +41,9 @@ export type ButtonContentProps<
      */
     className?: string;
     /**
-     * Button visual type
-     * @default primary
-     */
-    visualType?: ButtonType;
-    /**
      * If button should take all the space it has
      */
     fullWidth?: boolean;
-    /**
-     * Color scheme of the button. The 'text' value is only supported when visualType is 'link'.
-     * @default default
-     */
-    color?: ButtonColor;
     /**
      * Button size. The 'extra-small' size is only intended for icon-only buttons (use with the `icon` prop).
      */
@@ -102,7 +108,7 @@ const InternalButtonContent = forwardRef(
       _text,
       className,
       visualType = 'primary',
-      color = 'default',
+      color: colorProp = 'default',
       size,
       icon,
       iconLeft,
@@ -122,6 +128,14 @@ const InternalButtonContent = forwardRef(
   ) => {
     const Component = as || 'button';
     const hasIcon = icon || iconLeft || iconRight;
+
+    const colorSupported = isSupportedColor(visualType, colorProp);
+    const color = colorSupported ? colorProp : 'default';
+    if (!noStyle && !colorSupported) {
+      console.warn(
+        `Button: \`color="${colorProp}"\` is not supported with \`visualType="${visualType}"\` and falls back to \`color="default"\`.`
+      );
+    }
 
     const BEM = !noStyle
       ? cn(

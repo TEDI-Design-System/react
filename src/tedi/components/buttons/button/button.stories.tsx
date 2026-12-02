@@ -2,6 +2,7 @@ import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import { ElementType } from 'react';
 
 import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
+import { DistributiveOmit } from '../../../types/commonTypes';
 import { Text, TextProps } from '../../base/typography/text/text';
 import { Card } from '../../content/card';
 import { Col, Row } from '../../layout/grid';
@@ -59,7 +60,7 @@ export const Default: Story = {
   },
 };
 
-type TemplateMultipleProps<Type = typeof buttonStateArray> = Omit<ButtonProps<'button'>, 'children'> & {
+type TemplateMultipleProps<Type = typeof buttonStateArray> = DistributiveOmit<ButtonProps<'button'>, 'children'> & {
   array: Type;
   titleColor?: TextProps['color'];
   idPrefix?: string;

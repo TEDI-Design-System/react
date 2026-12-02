@@ -3,6 +3,7 @@ import NextLink from 'next/link';
 import { ElementType, forwardRef } from 'react';
 
 import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
+import { DistributiveOmit } from '../../../types/commonTypes';
 import { Text, TextProps } from '../../base/typography/text/text';
 import { Card } from '../../content/card';
 import { Col, Row } from '../../layout/grid';
@@ -115,7 +116,7 @@ export const Colors = {
   render: ColorTemplate,
 };
 
-type TemplateMultipleProps<Type = typeof linkStateArray> = Omit<LinkProps<'a'>, 'children'> & {
+type TemplateMultipleProps<Type = typeof linkStateArray> = DistributiveOmit<LinkProps<'a'>, 'children'> & {
   array: Type;
   titleColor?: TextProps['color'];
   idPrefix?: string;
@@ -357,10 +358,8 @@ export const LinkIconFlexed: Story = {
   ),
 };
 
-const withIdPrefix = (story: StoryObj<TemplateMultipleProps>, idPrefix: string) => ({
-  ...story,
-  args: { ...story.args, idPrefix },
-});
+const withIdPrefix = (story: StoryObj<TemplateMultipleProps>, idPrefix: string) =>
+  ({ ...story, args: { ...story.args, idPrefix } } as StoryObj<TemplateMultipleProps>);
 
 const visualTestVariants: { label: string; inverted?: boolean; story: StoryObj<TemplateMultipleProps> }[] = [
   { label: 'Default underlined', story: withIdPrefix(DefaultUnderlined, 'vt-underlined') },
