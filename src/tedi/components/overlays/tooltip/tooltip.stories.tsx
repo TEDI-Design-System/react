@@ -377,3 +377,24 @@ export const OpenWidthsForVisualTest: Story = {
     </Row>
   ),
 };
+
+/**
+ * Visual-regression only. The trigger sits at the right edge of a scroll container that is narrower
+ * than the page. The bubble must stay inside that container instead of covering the panel next to it.
+ */
+export const OpenInsideScrollContainerForVisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <div style={{ display: 'flex', gap: 16, paddingTop: 80 }}>
+      <div style={{ flex: 3, overflowX: 'auto', border: '1px dashed' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+          <Tooltip defaultOpen placement="top">
+            <Tooltip.Trigger>Help</Tooltip.Trigger>
+            <Tooltip.Content>Tooltip content that is wider than the space to the right of its trigger</Tooltip.Content>
+          </Tooltip>
+        </div>
+      </div>
+      <div style={{ flex: 2, border: '1px dashed', padding: 8 }}>Adjacent panel</div>
+    </div>
+  ),
+};

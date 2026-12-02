@@ -244,6 +244,9 @@ export const Overlay = (props: OverlayProps) => {
     middleware: [
       offset(offsetOptions, offsetDeps),
       flip(),
+      // Keep the overlay inside the trigger's scroll container first, then inside the viewport
+      // for overlays wider than a narrow container.
+      shift({ altBoundary: true, padding: 8 }),
       shift({ padding: 8 }),
       arrow({
         element: arrowRef,
