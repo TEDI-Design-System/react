@@ -8,14 +8,15 @@
     border-end-end-radius: 0;
   }
 
-  [class*='tedi-text-group--list'][class*='tedi-text-group--horizontal'] > [class*='tedi-text-group__row'] {
-    gap: var(--layout-grid-gutters-08);
-  }
-
   &__header {
     display: flex;
-    gap: var(--layout-grid-gutters-16);
+    gap: var(--layout-grid-gutters-12);
     align-items: center;
+  }
+
+  // The title is the checkbox's own label, so the checkbox's spacing sets the gap.
+  &__header--select-title {
+    --form-checkbox-radio-inner-spacing: var(--layout-grid-gutters-12);
   }
 
   &__header--select-title [data-name='check'] {
@@ -66,5 +67,29 @@
     gap: var(--layout-grid-gutters-08);
     align-items: center;
     justify-content: space-between;
+  }
+}
+
+.tedi-table-card-stack {
+  display: flex;
+  flex-direction: column;
+
+  // The card above draws the shared border.
+  > .tedi-table-card:not(:nth-child(1 of .tedi-table-card)) {
+    border-block-start: 0;
+
+    &,
+    > * {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+  }
+
+  > .tedi-table-card:not(:nth-last-child(1 of .tedi-table-card)) {
+    &,
+    > * {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
   }
 }
