@@ -38,11 +38,15 @@ export function defineCategorySearchCategory<Filters, Result>(
     };
   }
 
+  const { validateFilters } = definition;
+
   return {
     ...common,
     mode: 'category',
     initialValue: definition.initialFilters,
     validationMessage: definition.validationMessage,
+    validateFilters: validateFilters ? (value, context) => validateFilters(value as Filters, context) : undefined,
+    searchOnOpen: definition.searchOnOpen,
     renderFilters: ({ values, onChange, disabled, size }) =>
       definition.renderFilters({ values: values as Filters, onChange, disabled, size }),
     onSearch: (value, context) => definition.onSearch(value as Filters, context),

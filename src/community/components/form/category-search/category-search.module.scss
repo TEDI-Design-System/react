@@ -144,8 +144,12 @@
     position: absolute;
     z-index: var(--z-index-dropdown);
     box-sizing: border-box;
+
+    // Replaced inline once the panel is positioned.
+    --category-search-panel-available-height: 100dvh;
+
     width: var(--category-search-text-results-panel-width);
-    max-height: var(--category-search-panel-max-height);
+    max-height: min(var(--category-search-panel-max-height), max(var(--category-search-panel-available-height), 12rem));
     padding: var(--layout-grid-gutters-08);
     margin-block-start: var(--tedi-dimensions-01);
     overflow: auto;
