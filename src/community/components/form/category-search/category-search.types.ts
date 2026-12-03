@@ -41,7 +41,21 @@ export interface CategorySearchFilterDefinition<Filters, Result> {
    * Search remains available. Clear the previous message in onSearch before validating again.
    */
   validationMessage?: ReactNode;
-  /** Search a submitted draft. Do not mutate filters; honor signal when supported. */
+  /**
+   * Check a submitted draft before onSearch; returned content, usually a TEDI Alert, is shown instead of searching
+   * until the filters change. The filter form stays mounted, with Search loading, while a returned promise is pending.
+   */
+  validateFilters?: (
+    filters: Filters,
+    context: CategorySearchRequestContext
+  ) => ReactNode | undefined | Promise<ReactNode | undefined>;
+  /**
+   * Submit the current draft once per opening while this category is selected, unless it already has results,
+   * a pending search, an error or a validation message.
+   * @default false
+   */
+  searchOnOpen?: boolean;
+  /** Search a submitted draft without mutating it; a synchronous result skips the loading state. */
   onSearch: (filters: Filters, context: CategorySearchRequestContext) => Result | Promise<Result>;
   /** Render the last successful result alongside the filters that produced it. */
   renderResults: (context: { result: Result; filters: Filters }) => ReactNode;
@@ -64,7 +78,10 @@ export interface CategorySearchTextDefinition<Result> {
   showSearchButton?: boolean;
   /** Minimum query length for typing and explicit submission. Defaults to 1; empty queries never search. */
   minQueryLength?: number;
-  /** Search non-empty queries meeting minQueryLength on text changes or submission; honor signal when supported. */
+  /**
+   * Search non-empty queries meeting minQueryLength on text changes or submission; a synchronous result skips
+   * the loading state.
+   */
   onSearch: (query: string, context: CategorySearchRequestContext) => Result | Promise<Result>;
   /** Render the last successful result alongside the query that produced it. */
   renderResults: (context: {
@@ -100,6 +117,10 @@ export interface CategorySearchCategory {
   renderFilters?: (context: CategorySearchFilterContext<unknown>) => ReactNode;
   /** @internal Current application-provided validation content for a filter category. */
   validationMessage?: ReactNode;
+  /** @internal Validate a submitted draft before searching. */
+  validateFilters?: (value: unknown, context: CategorySearchRequestContext) => unknown;
+  /** @internal Submit the draft when opened or selected while open. */
+  searchOnOpen?: boolean;
   /** @internal Execute a search with the normalized submitted draft. */
   onSearch: (value: unknown, context: CategorySearchRequestContext) => unknown;
   /** @internal Render completed results and their normalized submitted draft. */
@@ -148,8 +169,8 @@ export interface CategorySearchProps {
   /** Optional stable DOM ID prefix; an ID is generated when omitted. */
   id?: string;
   /**
-   * At least one predefined category with unique, stable IDs. Create these with defineCategorySearchCategory.
-   * Keep the same IDs while mounted; definitions and callbacks may be updated.
+   * At least one category with a unique ID, created with defineCategorySearchCategory; categories may be added or
+   * removed, and the others keep their drafts and results.
    */
   categories: readonly CategorySearchCategory[];
   /**
@@ -160,6 +181,11 @@ export interface CategorySearchProps {
   /** Hide the standalone bar/opener. Controls inside the mobile Modal remain visible. Defaults to false. */
   hideSearchBar?: boolean;
   /**
+   * Mobile opener: a read-only search field, or a Header mobile button for placing it in the Header.
+   * @default 'search'
+   */
+  mobileOpener?: 'search' | 'header-button';
+  /**
    * Controlled category ID. When omitted, selection is internal.
    * Changes wait until the selected category's pending search finishes or is cancelled.
    */
@@ -169,10 +195,15 @@ export interface CategorySearchProps {
   /** Called when a category is selected from the dropdown. In controlled use, update categoryId to apply it. */
   onCategoryChange?: (categoryId: string) => void;
   /**
-   * Controlled panel or modal visibility. Opening does not submit a search.
+   * Controlled panel or modal visibility. Opening submits a search only for a category with searchOnOpen.
    * Desktop text results also require a non-empty input and a pending search, completed search, or error.
    */
   open?: boolean;
+  /**
+   * Move desktop focus to the text input or panel when open becomes true from outside the component.
+   * @default true
+   */
+  focusOnOpen?: boolean;
   /** Initial panel or modal visibility for uncontrolled use, used only on mount. Defaults to false. */
   defaultOpen?: boolean;
   /** Reports visibility requests from interactions or minimizeCounter. In controlled use, update open to apply them. */
@@ -208,8 +239,14 @@ export interface CategorySearchProps {
    * Does not affect text-search results or the mobile modal.
    */
   fullWidthFilterPanel?: boolean;
-  /** Maximum desktop panel height. Defaults to 'min(32rem, 70dvh)'. The mobile modal fills the viewport height. */
-  maxPanelHeight?: CSSProperties['maxHeight'];
+  /**
+   * Maximum desktop panel height, further limited to the visible space below the bar but not below 12rem.
+   * Accepts pixel numbers, CSS lengths, percentages and math functions; keywords such as `none` cannot be combined with that limit.
+   * @default 'min(32rem, 70dvh)'
+   */
+  maxPanelHeight?: number | `${number}${string}` | `${'calc' | 'min' | 'max' | 'clamp' | 'var'}(${string})`;
+  /** Element whose visible area limits the desktop panel height. Defaults to the clipping ancestors. */
+  panelBoundary?: Element | null;
   /** Additional CSS class applied to the outer component element. */
   className?: string;
 }

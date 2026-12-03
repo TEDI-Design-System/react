@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, type ReactNode, useState } from 'react';
+import { createRef, type ReactNode, StrictMode, useState } from 'react';
 
 import { Button } from '../../../../tedi/components/buttons/button/button';
 import { TextField } from '../../../../tedi/components/form/textfield/textfield';
@@ -27,13 +27,15 @@ const createCategory = (
   id = 'parcels',
   label = 'Parcels',
   onSearch: CategorySearchFilterDefinition<Filters, string[]>['onSearch'] = ({ owner }) => [`${label}: ${owner}`],
-  validationMessage?: ReactNode
+  validationMessage?: ReactNode,
+  searchOnOpen?: boolean
 ) =>
   defineCategorySearchCategory<Filters, string[]>({
     id,
     label,
     mode: 'category',
     validationMessage,
+    searchOnOpen,
     initialFilters: () => ({ owner: '' }),
     renderFilters: ({ values, onChange, disabled }) => (
       <input
@@ -2346,5 +2348,640 @@ describe('CategorySearch', () => {
     expect(ref.current).toContainElement(await screen.findByRole('region', { name: 'Parcels: Filter' }));
     expect(ref.current?.style.getPropertyValue('--category-search-text-results-panel-width')).toBe('420px');
     expect(ref.current?.style.getPropertyValue('--category-search-panel-max-height')).toBe('60vh');
+  });
+  describe('searchOnOpen', () => {
+    const createStands = (
+      onSearch: CategorySearchFilterDefinition<Filters, string[]>['onSearch'],
+      message?: ReactNode
+    ) => createCategory('stands', 'My stands', onSearch, message, true);
+
+    it.each([false, true])('searches once per opening without moving focus when mobile is %s', async (mobile) => {
+      const user = userEvent.setup();
+      const pending = deferred<string[]>();
+      const onSearch = jest.fn().mockReturnValueOnce(pending.promise).mockReturnValue(['Stand 2']);
+      render(<CategorySearch categories={[createStands(onSearch)]} mobile={mobile} />);
+      expect(onSearch).not.toHaveBeenCalled();
+
+      const opener = mobile
+        ? screen.getByRole('searchbox', { name: 'Search' })
+        : screen.getByRole('button', { name: 'Filter' });
+      await user.click(opener);
+
+      expect(onSearch).toHaveBeenCalledTimes(1);
+      expect(onSearch).toHaveBeenCalledWith({ owner: '' }, { signal: expect.any(AbortSignal) });
+      const results = screen.getByRole('region', { name: 'My stands: Results' });
+      expect(within(results).getByRole('status')).toHaveTextContent('Searching…');
+      expect(screen.queryByRole('textbox', { name: 'My stands owner' })).not.toBeInTheDocument();
+      if (mobile) await waitFor(() => expect(screen.getAllByRole('button', { name: 'Close' })[0]).toHaveFocus());
+      else expect(opener).toHaveFocus();
+
+      await act(async () => pending.resolve(['Stand 1']));
+      expect(screen.getByText('Stand 1')).toBeVisible();
+      expect(screen.getByRole('status')).toHaveTextContent('My stands: 1 results');
+
+      await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+      await user.click(mobile ? opener : screen.getByRole('button', { name: 'Show results (1)' }));
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+      expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+      await user.click(mobile ? opener : screen.getByRole('button', { name: 'Filter' }));
+      expect(await screen.findByText('Stand 2')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the reset form without searching when Clear filter opens a closed panel', async () => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn().mockReturnValueOnce(['Stand 1']).mockReturnValue(['Stand 2']);
+      render(<CategorySearch categories={[createStands(onSearch)]} />);
+
+      await user.click(screen.getByRole('button', { name: 'Filter' }));
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+
+      await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+      expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.click(screen.getByRole('button', { name: 'Filter' }));
+      expect(await screen.findByText('Stand 2')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(2);
+    });
+
+    it('searches a category once when it is selected while open', async () => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn(() => ['Stand 1']);
+      render(<CategorySearch categories={[createCategory(), createStands(onSearch)]} defaultOpen />);
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+
+      await selectCategory(user, 'My stands');
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+      await selectCategory(user, 'Parcels');
+      await selectCategory(user, 'My stands');
+      expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([false, true])('searches on controlled opening when mobile is %s', async (mobile) => {
+      const onSearch = jest.fn(() => ['Stand 1']);
+      const categories = [createCategory(), createStands(onSearch)];
+      const { rerender } = render(
+        <CategorySearch categories={categories} mobile={mobile} open={false} categoryId="parcels" />
+      );
+      rerender(<CategorySearch categories={categories} mobile={mobile} open={false} categoryId="stands" />);
+      expect(onSearch).not.toHaveBeenCalled();
+
+      rerender(<CategorySearch categories={categories} mobile={mobile} open categoryId="stands" />);
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not search while a validation message is shown', () => {
+      const onSearch = jest.fn(() => ['Stand 1']);
+      render(
+        <CategorySearch categories={[createStands(onSearch, <Alert type="danger">Invalid</Alert>)]} defaultOpen />
+      );
+      expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
+      expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('waits until enabled', async () => {
+      const onSearch = jest.fn(() => ['Stand 1']);
+      const categories = [createStands(onSearch)];
+      const { rerender } = render(<CategorySearch categories={categories} defaultOpen disabled />);
+      expect(onSearch).not.toHaveBeenCalled();
+
+      rerender(<CategorySearch categories={categories} defaultOpen />);
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry a failed search when reopened', async () => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn(() => Promise.reject(new Error('Failed')));
+      render(<CategorySearch categories={[createStands(onSearch)]} defaultOpen />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('The search failed. Please try again.');
+
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.click(screen.getByRole('button', { name: 'Show results' }));
+      expect(screen.getByRole('alert')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it('completes the search under StrictMode', async () => {
+      const onSearch = jest.fn(() => Promise.resolve(['Stand 1']));
+      render(
+        <StrictMode>
+          <CategorySearch categories={[createStands(onSearch)]} defaultOpen />
+        </StrictMode>
+      );
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(screen.queryByText('Searching…')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('controlled opening', () => {
+    it('does not search the previous category when open and categoryId change together', async () => {
+      const parcelsSearch = jest.fn(() => ['Parcel 1']);
+      const standsSearch = jest.fn(() => ['Stand 1']);
+      const categories = [
+        createCategory('parcels', 'Parcels', parcelsSearch, undefined, true),
+        createCategory('stands', 'My stands', standsSearch, undefined, true),
+      ];
+      const { rerender } = render(<CategorySearch categories={categories} open={false} categoryId="parcels" />);
+
+      rerender(<CategorySearch categories={categories} open categoryId="stands" />);
+
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(standsSearch).toHaveBeenCalledTimes(1);
+      expect(parcelsSearch).not.toHaveBeenCalled();
+    });
+
+    it('shows remembered results instead of filters when reopened after showing filters', async () => {
+      const user = userEvent.setup();
+      const categories = [createCategory()];
+      const { rerender } = render(<CategorySearch categories={categories} open />);
+      await user.type(screen.getByRole('textbox', { name: 'Parcels owner' }), 'Mari');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(await screen.findByText('Parcels: Mari')).toBeVisible();
+
+      await user.click(screen.getByRole('button', { name: 'Show filters' }));
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+      rerender(<CategorySearch categories={categories} open={false} />);
+      rerender(<CategorySearch categories={categories} open />);
+
+      expect(screen.getByRole('region', { name: 'Parcels: Results' })).toBeVisible();
+      expect(screen.getByText('Parcels: Mari')).toBeVisible();
+    });
+  });
+
+  describe('synchronous results', () => {
+    it('shows a synchronous result without rendering the loading state', async () => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn(() => ['Stand 1']);
+      render(<CategorySearch categories={[createCategory('stands', 'My stands', onSearch)]} defaultOpen />);
+      let loadingShown = false;
+      const observer = new MutationObserver(() => {
+        if (screen.queryByText('Searching…')) loadingShown = true;
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      await act(async () => undefined);
+      observer.disconnect();
+
+      expect(screen.getByText('Stand 1')).toBeVisible();
+      expect(loadingShown).toBe(false);
+    });
+
+    it('shows the search error when onSearch throws synchronously', async () => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn(() => {
+        throw new Error('Failed');
+      });
+      render(<CategorySearch categories={[createCategory('stands', 'My stands', onSearch)]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The search failed. Please try again.');
+    });
+  });
+
+  describe('validateFilters', () => {
+    const createValidated = (
+      validateFilters: CategorySearchFilterDefinition<Filters, string[]>['validateFilters'],
+      onSearch: CategorySearchFilterDefinition<Filters, string[]>['onSearch'] = ({ owner }) => [`Stand: ${owner}`],
+      searchOnOpen?: boolean
+    ) =>
+      defineCategorySearchCategory<Filters, string[]>({
+        id: 'stands',
+        label: 'My stands',
+        mode: 'category',
+        searchOnOpen,
+        validateFilters,
+        initialFilters: () => ({ owner: '' }),
+        renderFilters: ({ values, onChange }) => (
+          <input
+            aria-label="My stands owner"
+            value={values.owner}
+            onChange={(event) => onChange({ owner: event.target.value })}
+          />
+        ),
+        onSearch,
+        renderResults: ({ result }) => (
+          <ul aria-label="My stands matches">
+            {result.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ),
+      });
+    const requireOwner = ({ owner }: Filters) => (owner ? undefined : <Alert type="danger">Owner required</Alert>);
+
+    it('shows the message in the form and skips onSearch until the filters are valid', async () => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn(({ owner }: Filters) => [`Stand: ${owner}`]);
+      render(<CategorySearch categories={[createValidated(requireOwner, onSearch)]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      const form = screen.getByRole('region', { name: 'My stands: Filter' });
+      expect(within(form).getByText('Owner required')).toBeVisible();
+      expect(onSearch).not.toHaveBeenCalled();
+
+      await user.type(screen.getByRole('textbox', { name: 'My stands owner' }), 'Mari');
+      expect(screen.queryByText('Owner required')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(await screen.findByText('Stand: Mari')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledWith({ owner: 'Mari' }, { signal: expect.any(AbortSignal) });
+    });
+
+    it('clears the message when the category is cleared', async () => {
+      const user = userEvent.setup();
+      render(<CategorySearch categories={[createValidated(requireOwner)]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(screen.getByText('Owner required')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+      expect(screen.queryByText('Owner required')).not.toBeInTheDocument();
+    });
+
+    it('waits for asynchronous validation and ignores submits meanwhile', async () => {
+      const user = userEvent.setup();
+      const pending = deferred<ReactNode>();
+      const validate = jest.fn(() => pending.promise);
+      const onSearch = jest.fn(({ owner }: Filters) => [`Stand: ${owner}`]);
+      render(<CategorySearch categories={[createValidated(validate, onSearch)]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(screen.getByRole('status')).toHaveTextContent('Searching…');
+      const signal = validate.mock.calls[0][1].signal as AbortSignal;
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      await user.type(screen.getByRole('textbox', { name: 'My stands owner' }), '{Enter}');
+      expect(validate).toHaveBeenCalledTimes(1);
+      expect(signal.aborted).toBe(false);
+
+      await act(async () => pending.resolve(undefined));
+      expect(screen.getByText('Stand:')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the message when validationMessage renders nothing', async () => {
+      const user = userEvent.setup();
+      const category = { ...createValidated(requireOwner), validationMessage: false };
+      render(<CategorySearch categories={[category]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(screen.getByText('Owner required')).toBeVisible();
+    });
+
+    it.each([true, false, ''])('searches when validateFilters returns %p', async (value) => {
+      const user = userEvent.setup();
+      const onSearch = jest.fn(() => ['Stand 1']);
+      render(<CategorySearch categories={[createValidated(() => value as ReactNode, onSearch)]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(screen.getByText('Stand 1')).toBeVisible();
+      expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a pending validation when the filters change', async () => {
+      const user = userEvent.setup();
+      const pending = deferred<ReactNode>();
+      const validate = jest.fn(() => pending.promise);
+      const onSearch = jest.fn(() => ['Stand 1']);
+      render(<CategorySearch categories={[createValidated(validate, onSearch)]} defaultOpen />);
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      const signal = (validate.mock.calls[0] as unknown[])[1] as { signal: AbortSignal };
+
+      await user.type(screen.getByRole('textbox', { name: 'My stands owner' }), 'Anna');
+      expect(signal.signal.aborted).toBe(true);
+      await act(async () => pending.resolve(<Alert type="danger">Owner required</Alert>));
+
+      expect(screen.queryByText('Owner required')).not.toBeInTheDocument();
+      expect(screen.queryByText('Searching…')).not.toBeInTheDocument();
+      expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['synchronous', () => undefined],
+      ['asynchronous', () => Promise.resolve(undefined)],
+    ])('runs onSearch after %s validation while the application shows a message', async (_, validate) => {
+      const user = userEvent.setup();
+      function Example() {
+        const [message, setMessage] = useState<ReactNode>(<Alert type="danger">Too many results</Alert>);
+        const category = {
+          ...createValidated(validate, ({ owner }) => {
+            setMessage(undefined);
+            return [`Stand: ${owner}`];
+          }),
+          validationMessage: message,
+        };
+        return <CategorySearch categories={[category]} defaultOpen />;
+      }
+      render(<Example />);
+      await user.type(screen.getByRole('textbox', { name: 'My stands owner' }), 'Mari');
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(await screen.findByText('Stand: Mari')).toBeVisible();
+      expect(screen.queryByText('Too many results')).not.toBeInTheDocument();
+    });
+
+    it('keeps focus on Search when synchronous validation keeps the form', async () => {
+      const user = userEvent.setup();
+      render(<CategorySearch categories={[createValidated(requireOwner)]} defaultOpen />);
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(screen.getByText('Owner required')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Search' })).toHaveFocus();
+    });
+
+    it('moves focus to the panel when a search replaces a form that showed a message', async () => {
+      const user = userEvent.setup();
+      render(
+        <CategorySearch categories={[createValidated(requireOwner, () => Promise.resolve(['Stand 1']))]} defaultOpen />
+      );
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      await user.type(screen.getByRole('textbox', { name: 'My stands owner' }), 'Anna');
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(screen.getByRole('region', { name: 'My stands: Results' })).toHaveFocus();
+    });
+
+    it('keeps the same filter form, busy, while asynchronous validation runs', async () => {
+      const user = userEvent.setup();
+      const pending = deferred<ReactNode>();
+      render(<CategorySearch categories={[createValidated(() => pending.promise)]} defaultOpen />);
+      const input = screen.getByRole('textbox', { name: 'My stands owner' });
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('status')).toHaveTextContent('Searching…');
+      expect(screen.getByRole('button', { name: 'Filter' })).toBeVisible();
+
+      await act(async () => pending.resolve(<Alert type="danger">Owner required</Alert>));
+
+      expect(screen.getByText('Owner required')).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'My stands owner' })).toBe(input);
+      expect(screen.getByRole('button', { name: 'Search' })).not.toHaveAttribute('aria-busy');
+      expect(screen.getByRole('button', { name: 'Search' })).toHaveFocus();
+    });
+
+    it('moves focus to the panel when a search replaces the form after asynchronous validation', async () => {
+      const user = userEvent.setup();
+      const pending = deferred<ReactNode>();
+      const result = deferred<string[]>();
+      const category = createValidated(
+        () => pending.promise,
+        () => result.promise
+      );
+      render(<CategorySearch categories={[category]} defaultOpen />);
+
+      await user.type(screen.getByRole('textbox', { name: 'My stands owner' }), 'Mari{Enter}');
+      await act(async () => pending.resolve(undefined));
+
+      expect(screen.getByRole('region', { name: 'My stands: Results' })).toHaveFocus();
+      await act(async () => result.resolve(['Stand 1']));
+      expect(screen.getByText('Stand 1')).toBeVisible();
+    });
+
+    it('validates the search on opening', () => {
+      const onSearch = jest.fn(() => ['Stand 1']);
+      render(<CategorySearch categories={[createValidated(requireOwner, onSearch, true)]} defaultOpen />);
+
+      expect(screen.getByText('Owner required')).toBeVisible();
+      expect(onSearch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changing categories', () => {
+    it('keeps the results of remaining categories when categories are added or removed', async () => {
+      const user = userEvent.setup();
+      const parcels = createCategory();
+      const stands = createCategory('stands', 'My stands');
+      const { rerender } = render(<CategorySearch categories={[parcels]} defaultOpen />);
+      await user.type(screen.getByRole('textbox', { name: 'Parcels owner' }), 'Mari');
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      expect(await screen.findByText('Parcels: Mari')).toBeVisible();
+
+      rerender(<CategorySearch categories={[stands, parcels]} defaultOpen />);
+      expect(screen.getByText('Parcels: Mari')).toBeVisible();
+
+      await selectCategory(user, 'My stands');
+      expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
+      await selectCategory(user, 'Parcels');
+      expect(screen.getByText('Parcels: Mari')).toBeVisible();
+
+      rerender(<CategorySearch categories={[parcels]} defaultOpen />);
+      expect(screen.getByText('Parcels: Mari')).toBeVisible();
+    });
+
+    it('falls back to the first category and aborts the request of a removed one', async () => {
+      const user = userEvent.setup();
+      const pending = deferred<string[]>();
+      const onSearch = jest.fn(() => pending.promise);
+      const parcels = createCategory();
+      const stands = createCategory('stands', 'My stands', onSearch);
+      const { rerender } = render(
+        <CategorySearch categories={[parcels, stands]} defaultCategoryId="stands" defaultOpen />
+      );
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+      const signal = onSearch.mock.calls[0][1].signal as AbortSignal;
+
+      rerender(<CategorySearch categories={[parcels]} defaultCategoryId="stands" defaultOpen />);
+
+      expect(signal.aborted).toBe(true);
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+    });
+
+    it('selects a valid category when the selected one is removed, and stays there when it returns', async () => {
+      const user = userEvent.setup();
+      const parcels = createCategory();
+      const stands = createCategory('stands', 'My stands');
+      const { rerender } = render(<CategorySearch categories={[parcels, stands]} defaultOpen />);
+      await selectCategory(user, 'My stands');
+
+      rerender(<CategorySearch categories={[parcels]} defaultOpen />);
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+      rerender(<CategorySearch categories={[parcels, stands]} defaultOpen />);
+
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+    });
+
+    it('rejects duplicate IDs added later', () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { rerender } = render(<CategorySearch categories={[createCategory()]} />);
+
+      expect(() => rerender(<CategorySearch categories={[createCategory(), createCategory()]} />)).toThrow(
+        'CategorySearch category IDs must be unique.'
+      );
+      jest.mocked(console.error).mockRestore();
+    });
+  });
+
+  it('limits the desktop panel to the space left in panelBoundary', async () => {
+    const boundary = document.createElement('div');
+    document.body.appendChild(boundary);
+    jest
+      .spyOn(boundary, 'getBoundingClientRect')
+      .mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 800, height: 300 }));
+    Object.defineProperty(boundary, 'clientWidth', { value: 800 });
+    Object.defineProperty(boundary, 'clientHeight', { value: 300 });
+    const html = document.documentElement;
+    Object.defineProperty(html, 'clientWidth', { value: 1024, configurable: true });
+    Object.defineProperty(html, 'clientHeight', { value: 768, configurable: true });
+    render(<CategorySearch categories={[createCategory()]} defaultOpen panelBoundary={boundary} />);
+
+    const panel = screen.getByRole('region', { name: 'Parcels: Filter' });
+    await waitFor(() => expect(panel.style.getPropertyValue('--category-search-panel-available-height')).not.toBe(''));
+    const available = parseFloat(panel.style.getPropertyValue('--category-search-panel-available-height'));
+    expect(available).toBeGreaterThan(0);
+    expect(available).toBeLessThanOrEqual(300);
+    boundary.remove();
+    delete (html as { clientWidth?: number }).clientWidth;
+    delete (html as { clientHeight?: number }).clientHeight;
+  });
+
+  describe('mobileOpener', () => {
+    it('opens the modal from a header mobile button', async () => {
+      const user = userEvent.setup();
+      render(
+        <CategorySearch
+          categories={[createCategory()]}
+          mobile
+          mobileOpener="header-button"
+          labels={{ searchInput: 'Map search' }}
+        />
+      );
+      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+      const opener = screen.getByRole('button', { name: 'Map search' });
+      expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(opener).toHaveAttribute('aria-expanded', 'false');
+      await user.click(opener);
+
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+      expect(opener).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('is hidden with hideSearchBar and disabled with disabled', () => {
+      const { rerender } = render(
+        <CategorySearch categories={[createCategory()]} mobile mobileOpener="header-button" disabled />
+      );
+      expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled();
+
+      rerender(<CategorySearch categories={[createCategory()]} mobile mobileOpener="header-button" hideSearchBar />);
+      expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('focusOnOpen', () => {
+    it('moves focus to the panel when opened from outside', () => {
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      outside.focus();
+      const categories = [createCategory()];
+      const { rerender } = render(<CategorySearch categories={categories} open={false} />);
+
+      rerender(<CategorySearch categories={categories} open />);
+
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toHaveFocus();
+      outside.remove();
+    });
+
+    it('keeps the panel focused while a search on opening replaces the form with results', async () => {
+      const categories = [createCategory('stands', 'My stands', () => Promise.resolve(['Stand 1']), undefined, true)];
+      const { rerender } = render(<CategorySearch categories={categories} open={false} />);
+
+      rerender(<CategorySearch categories={categories} open />);
+
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(screen.getByRole('region', { name: 'My stands: Results' })).toHaveFocus();
+    });
+
+    it('leaves focus alone when a search on opening replaces the form and focusOnOpen is off', async () => {
+      const categories = [createCategory('stands', 'My stands', () => Promise.resolve(['Stand 1']), undefined, true)];
+      const { rerender } = render(<CategorySearch categories={categories} open={false} focusOnOpen={false} />);
+
+      rerender(<CategorySearch categories={categories} open focusOnOpen={false} />);
+
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(document.body).toHaveFocus();
+    });
+
+    it('leaves focus alone when mounted open with a search on opening', async () => {
+      const categories = [createCategory('stands', 'My stands', () => Promise.resolve(['Stand 1']), undefined, true)];
+      render(<CategorySearch categories={categories} defaultOpen />);
+
+      expect(await screen.findByText('Stand 1')).toBeVisible();
+      expect(document.body).toHaveFocus();
+    });
+
+    it('moves focus to the text input of a text category', () => {
+      const categories = [createTextCategory()];
+      const { rerender } = render(<CategorySearch categories={categories} open={false} />);
+
+      rerender(<CategorySearch categories={categories} open />);
+
+      expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveFocus();
+    });
+
+    it('keeps focus on the component control that opened it', async () => {
+      const user = userEvent.setup();
+      function Controlled() {
+        const [open, setOpen] = useState(false);
+        return <CategorySearch categories={[createCategory()]} open={open} onOpenChange={setOpen} />;
+      }
+      render(<Controlled />);
+
+      const trigger = screen.getByRole('button', { name: 'Filter' });
+      await user.click(trigger);
+
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toBeVisible();
+      expect(trigger).toHaveFocus();
+    });
+
+    it('moves focus when opened from outside after the parent declined an inside request', async () => {
+      const user = userEvent.setup();
+      const categories = [createCategory()];
+      const onOpenChange = jest.fn();
+      const { rerender } = render(<CategorySearch categories={categories} open={false} onOpenChange={onOpenChange} />);
+      await user.click(screen.getByRole('button', { name: 'Filter' }));
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      expect(screen.queryByRole('region', { name: 'Parcels: Filter' })).not.toBeInTheDocument();
+
+      rerender(<CategorySearch categories={categories} open onOpenChange={onOpenChange} />);
+
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).toHaveFocus();
+    });
+
+    it('does not move focus when disabled with focusOnOpen, on mount or on mobile', () => {
+      const categories = [createCategory()];
+      const { rerender } = render(<CategorySearch categories={categories} open={false} focusOnOpen={false} />);
+      rerender(<CategorySearch categories={categories} open focusOnOpen={false} />);
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).not.toHaveFocus();
+
+      rerender(<CategorySearch key="mounted-open" categories={categories} open />);
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).not.toHaveFocus();
+
+      rerender(<CategorySearch key="mobile" categories={categories} mobile open={false} />);
+      rerender(<CategorySearch key="mobile" categories={categories} mobile open />);
+      expect(screen.getByRole('region', { name: 'Parcels: Filter' })).not.toHaveFocus();
+    });
   });
 });
