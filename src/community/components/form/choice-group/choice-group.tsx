@@ -1,8 +1,9 @@
 import cn from 'classnames';
 import React from 'react';
 
+import { Label } from '../../../../tedi/components/content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import FormLabel, { FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../../../../tedi/components/form/form-field-label';
 import { Direction, Gutter, Row, RowProps } from '../../../../tedi/components/layout/grid';
 import { useLabels } from '../../../../tedi/providers/label-provider';
 import Check, { CheckProps } from '../check/check';
@@ -19,7 +20,7 @@ export type TChoiceGroupValue = string | string[] | null;
 export type TChoiceGroupType = 'radio' | 'checkbox';
 export type TChoiceGroupIndeterminateState = 'none' | 'some' | 'all';
 
-export interface ChoiceGroupProps extends FormLabelProps {
+export interface ChoiceGroupProps extends FormFieldLabelProps {
   /**
    * ID of choice-group.
    */
@@ -246,7 +247,9 @@ export const ChoiceGroup = (props: ChoiceGroupProps): React.ReactElement => {
         aria-describedby={helperId}
       >
         <legend>
-          <FormLabel id={id} label={label} required={required} hideLabel={hideLabel} renderWithoutLabel={true} />
+          <Label as="span" required={required} visuallyHidden={toVisuallyHidden(hideLabel)}>
+            {label}
+          </Label>
         </legend>
         {items?.length ? (
           <>
