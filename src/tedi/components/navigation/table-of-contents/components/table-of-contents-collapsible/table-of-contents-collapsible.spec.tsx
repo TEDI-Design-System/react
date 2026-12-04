@@ -57,6 +57,18 @@ describe('TableOfContents.Collapsible', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('hides the bar while the sheet is open', async () => {
+    const { container } = render(<Tree />);
+    const bar = container.querySelector('.tedi-table-of-contents__bar') as HTMLElement;
+    expect(bar).not.toHaveClass('tedi-table-of-contents__bar--covered');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(bar).toHaveClass('tedi-table-of-contents__bar--covered');
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(bar).not.toHaveClass('tedi-table-of-contents__bar--covered'));
+  });
+
   it('opens the sheet, listing the items and auto-expanding the active branch', () => {
     render(<Tree />);
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));

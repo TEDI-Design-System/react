@@ -115,6 +115,7 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
           {
             [styles['tedi-table-of-contents__bar--static']]: !sticky,
             [styles['tedi-table-of-contents__bar--hidden']]: hidden && !open,
+            [styles['tedi-table-of-contents__bar--covered']]: open,
           },
           className
         )}
