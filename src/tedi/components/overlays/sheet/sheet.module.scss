@@ -116,6 +116,7 @@ $sheet-fade-duration: 200ms;
 }
 
 .tedi-sheet__header {
+  flex-shrink: 0;
   min-height: var(--tedi-sheet-header-min-height);
   padding: var(--tedi-sheet-padding-y) var(--tedi-sheet-padding-x);
   border-top-left-radius: var(--tedi-sheet-radius);
@@ -150,6 +151,12 @@ $sheet-fade-duration: 200ms;
 
 .tedi-sheet__header--docked {
   padding-block: 0;
+}
+
+// Equal side columns keep the title centred.
+.tedi-sheet__header--docked-center {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
 
   .tedi-sheet__header-row {
     justify-content: center;
@@ -157,7 +164,24 @@ $sheet-fade-duration: 200ms;
 
   .tedi-sheet__title {
     flex: 0 1 auto;
+    text-align: center;
   }
+
+  .tedi-sheet__header-edge:last-child {
+    justify-self: end;
+  }
+}
+
+.tedi-sheet__header-edge {
+  display: flex;
+  align-items: center;
+}
+
+.tedi-sheet__navigation-group {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--layout-grid-gutters-08);
+  align-items: center;
 }
 
 .tedi-sheet__header-center {

@@ -1,4 +1,4 @@
-import { useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
+import { ElementProps, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { ReactNode, useCallback, useContext, useId, useMemo, useState } from 'react';
 
 import { useIsomorphicLayoutEffect } from '../../../helpers/hooks/use-isomorphic-layout-effect';
@@ -39,7 +39,7 @@ export interface SheetProps {
    */
   closeOnBackdropClick?: boolean;
   /**
-   * Close the sheet when Escape is pressed.
+   * Close the sheet when Escape is pressed. While collapsed, only when focus is inside the sheet.
    * @default true
    */
   closeOnEscape?: boolean;
@@ -151,14 +151,36 @@ export const Sheet = (props: SheetProps): JSX.Element => {
   const roleInteraction = useRole(context, { role });
   const dismiss = useDismiss(context, {
     enabled: Boolean(outsidePress) || closeOnEscape,
-    escapeKey: closeOnEscape,
+    // While collapsed, Escape closes the sheet only from inside it (handled below), so Escape on the page leaves it open.
+    escapeKey: closeOnEscape && !collapsed,
     outsidePress,
   });
-  const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), roleInteraction, dismiss]);
+  const dockedEscape = useMemo<ElementProps>(
+    () =>
+      closeOnEscape && collapsed && isPresented
+        ? {
+            floating: {
+              onKeyDown: (event) => {
+                if (event.key !== 'Escape' || event.defaultPrevented) return;
+                event.preventDefault();
+                context.onOpenChange(false, event.nativeEvent, 'escape-key');
+              },
+            },
+          }
+        : {},
+    [closeOnEscape, collapsed, isPresented, context]
+  );
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useClick(context),
+    roleInteraction,
+    dismiss,
+    dockedEscape,
+  ]);
   const { getReferenceProps: getOpenOnlyReferenceProps } = useInteractions([
     useClick(context, { toggle: false }),
     roleInteraction,
     dismiss,
+    dockedEscape,
   ]);
 
   const labelId = `${baseId}-label`;

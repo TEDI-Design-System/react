@@ -100,7 +100,7 @@ describe('Sheet', () => {
               <button type="button">Open {title}</button>
             </Sheet.Trigger>
             <Sheet.Content>
-              <Sheet.Header title={title} closeButton />
+              <Sheet.Header title={title} closeButton dockedCloseButton />
             </Sheet.Content>
           </Sheet>
         ))}
@@ -122,8 +122,12 @@ describe('Sheet', () => {
     await user.click(firstTrigger);
     expect(screen.getByRole('dialog', { name: 'First' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Mocked label: sheet.next' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mocked label: sheet.next' })).toHaveFocus());
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('dialog', { name: 'First' })).toBeVisible();
+    const first = screen.getByRole('dialog', { name: 'First' });
+    expect(first).toBeVisible();
+    // A docked sheet closes on Escape only once focus is inside it.
+    await waitFor(() => expect(first).toContainElement(document.activeElement as HTMLElement));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(firstTrigger).toHaveFocus());
@@ -222,7 +226,7 @@ describe('Sheet', () => {
     expect(dialog).toHaveFocus();
   });
 
-  it('shows docked group sheets as one row that keeps the header buttons', async () => {
+  it('docks a group sheet as one row with the title first and the arrows at the end', async () => {
     const user = userEvent.setup();
 
     render(
@@ -243,13 +247,17 @@ describe('Sheet', () => {
       .getByRole('heading', { name: 'Drawing' })
       .closest('[class*="tedi-sheet__header--docked"]');
     expect(header).not.toBeNull();
-    // Previous arrow, the title (with the end slot next to it) above the position, next arrow, then the buttons.
-    const [previous, center, next, buttons] = Array.from(header?.children ?? []);
-    expect(previous).toBe(within(dialog).getByRole('button', { name: 'Mocked label: sheet.previous' }));
-    expect(center).toHaveTextContent('DrawingCount2 / 2');
-    expect(next).toBe(within(dialog).getByRole('button', { name: 'Mocked label: sheet.next' }));
+    const [title, endSlot, buttons, navigation] = Array.from(header?.children ?? []);
+    expect(title).toBe(within(dialog).getByRole('heading', { name: 'Drawing' }));
+    expect(endSlot).toHaveTextContent('Count');
     expect(buttons).toContainElement(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
-    expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(navigation.firstElementChild).toBe(
+      within(dialog).getByRole('button', { name: 'Mocked label: sheet.previous' })
+    );
+    expect(navigation).toHaveTextContent('2 / 2');
+    expect(navigation.lastElementChild).toBe(within(dialog).getByRole('button', { name: 'Mocked label: sheet.next' }));
+    // The close button waits until the sheet is expanded.
+    expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
 
@@ -261,6 +269,52 @@ describe('Sheet', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'Drawing' })).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Measurement' })).toBeInTheDocument();
+  });
+
+  it('docks a centred group sheet with the arrows at the edges and the buttons before the next arrow', () => {
+    render(
+      <Sheet.Group>
+        {['Measurement', 'Drawing'].map((title) => (
+          <Sheet key={title} defaultOpen defaultCollapsed>
+            <Sheet.Content>
+              <Sheet.Header title={title} titlePosition="center" collapsible closeButton dockedCloseButton />
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Drawing' });
+    const header = dialog.querySelector('[class*="tedi-sheet__header--docked-center"]');
+    expect(header).not.toBeNull();
+    const [start, center, end] = Array.from(header?.children ?? []);
+    expect(start).toContainElement(within(dialog).getByRole('button', { name: 'Mocked label: sheet.previous' }));
+    expect(center).toHaveTextContent('Drawing2 / 2');
+    expect(end.lastElementChild).toBe(within(dialog).getByRole('button', { name: 'Mocked label: sheet.next' }));
+    expect(end).toContainElement(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
+    expect(end).toContainElement(within(dialog).getByRole('button', { name: 'Close' }));
+  });
+
+  it('closes a docked sheet on Escape only while focus is inside it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Page button</button>
+        <Sheet defaultOpen defaultCollapsed>
+          <Sheet.Content trapFocus={false}>
+            <Sheet.Header title="Layers" collapsible />
+          </Sheet.Content>
+        </Sheet>
+      </>
+    );
+
+    screen.getByRole('button', { name: 'Page button' }).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Layers' })).toBeInTheDocument();
+
+    screen.getByRole('button', { name: 'Mocked label: sheet.expand' }).focus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('keeps focus on the collapse button when it docks or expands a grouped sheet', async () => {

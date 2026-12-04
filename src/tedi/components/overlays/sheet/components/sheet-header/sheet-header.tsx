@@ -61,10 +61,16 @@ export interface SheetHeaderProps {
    */
   actions?: ReactNode;
   /**
-   * Show the close button.
+   * Show the close button. While the sheet is docked in a group it is hidden unless `dockedCloseButton` is set.
    * @default false
    */
   closeButton?: boolean;
+  /**
+   * Keep the close button while the sheet is docked in a group. Hidden by default, so the user expands the
+   * sheet and sees its content before closing it. Only applies with `closeButton`.
+   * @default false
+   */
+  dockedCloseButton?: boolean;
   /**
    * Props forwarded to the close button (except `onClick`, which is managed).
    */
@@ -90,6 +96,7 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
     endSlot,
     actions,
     closeButton = false,
+    dockedCloseButton = false,
     closeButtonProps,
     children,
     className,
@@ -125,8 +132,7 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
   }, [hasTitle, children, setHasTitle]);
 
   const isCustom = children !== undefined && children !== null;
-  // Docked in a group, the header is a single row: the arrows sit on either side of the centred title and
-  // position, and the header's own buttons stay at the end edge.
+  // Docked in a group, the header is a single row laid out by `titlePosition`, with the arrows on the outside.
   const docked = showNavigation && collapsed && !isCustom;
   const headerRef = useRef<HTMLDivElement>(null);
   const refocusCollapseToggle = useRef(false);
@@ -171,7 +177,23 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
     </span>
   );
 
-  const hasActions = collapsible || Boolean(actions) || closeButton;
+  const navigation = (
+    <>
+      {navigationButton('previous')}
+      {positionIndicator}
+      {navigationButton('next')}
+    </>
+  );
+
+  const startContent = startSlot && <div className={styles['tedi-sheet__header-start']}>{startSlot}</div>;
+  const heading = hasTitle && (
+    <Heading element={headingLevel} modifiers="h6" id={titleId} className={styles['tedi-sheet__title']}>
+      {title}
+    </Heading>
+  );
+
+  const showCloseButton = closeButton && (!docked || dockedCloseButton);
+  const hasActions = collapsible || Boolean(actions) || showCloseButton;
   const actionButtons = (
     <>
       {collapsible && (
@@ -189,7 +211,7 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
         />
       )}
       {actions}
-      {closeButton && (
+      {showCloseButton && (
         <ClosingButton
           {...closeButtonProps}
           color={variant === 'brand' ? 'white' : 'primary'}
@@ -199,26 +221,10 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
     </>
   );
 
-  const content = children ?? (
-    <>
-      {startSlot && <div className={styles['tedi-sheet__header-start']}>{startSlot}</div>}
-      {hasTitle && (
-        <Heading element={headingLevel} modifiers="h6" id={titleId} className={styles['tedi-sheet__title']}>
-          {title}
-        </Heading>
-      )}
-      {docked ? (
-        endSlot && <div className={styles['tedi-sheet__header-end']}>{endSlot}</div>
-      ) : (
-        <div className={styles['tedi-sheet__header-actions']}>
-          {endSlot}
-          {actionButtons}
-        </div>
-      )}
-    </>
-  );
-
   if (docked) {
+    const endContent = endSlot && <div className={styles['tedi-sheet__header-end']}>{endSlot}</div>;
+    const actionGroup = hasActions && <div className={styles['tedi-sheet__header-actions']}>{actionButtons}</div>;
+
     return (
       <div
         ref={headerRef}
@@ -226,19 +232,49 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
           styles['tedi-sheet__header'],
           styles[`tedi-sheet__header--${variant}`],
           styles['tedi-sheet__header--docked'],
+          styles[`tedi-sheet__header--docked-${titlePosition}`],
           className
         )}
       >
-        {navigationButton('previous')}
-        <div className={styles['tedi-sheet__header-center']}>
-          <div className={styles['tedi-sheet__header-row']}>{content}</div>
-          {positionIndicator}
-        </div>
-        {navigationButton('next')}
-        {hasActions && <div className={styles['tedi-sheet__header-actions']}>{actionButtons}</div>}
+        {titlePosition === 'center' ? (
+          <>
+            <div className={styles['tedi-sheet__header-edge']}>{navigationButton('previous')}</div>
+            <div className={styles['tedi-sheet__header-center']}>
+              <div className={styles['tedi-sheet__header-row']}>
+                {startContent}
+                {heading}
+                {endContent}
+              </div>
+              {positionIndicator}
+            </div>
+            <div className={styles['tedi-sheet__header-edge']}>
+              {actionGroup}
+              {navigationButton('next')}
+            </div>
+          </>
+        ) : (
+          <>
+            {startContent}
+            {heading}
+            {endContent}
+            {actionGroup}
+            <div className={styles['tedi-sheet__navigation-group']}>{navigation}</div>
+          </>
+        )}
       </div>
     );
   }
+
+  const content = children ?? (
+    <>
+      {startContent}
+      {heading}
+      <div className={styles['tedi-sheet__header-actions']}>
+        {endSlot}
+        {actionButtons}
+      </div>
+    </>
+  );
 
   return (
     <div
@@ -253,13 +289,7 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
         className
       )}
     >
-      {showNavigation && (
-        <div className={styles['tedi-sheet__navigation']}>
-          {navigationButton('previous')}
-          {positionIndicator}
-          {navigationButton('next')}
-        </div>
-      )}
+      {showNavigation && <div className={styles['tedi-sheet__navigation']}>{navigation}</div>}
       {group ? (
         <div
           className={cn(styles['tedi-sheet__header-row'], {
