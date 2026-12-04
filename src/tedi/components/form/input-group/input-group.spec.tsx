@@ -77,7 +77,7 @@ describe('InputGroup component', () => {
     expect(root).toHaveClass('tedi-input-group--has-suffix');
   });
 
-  it('renders a FormLabel that references the provided id when label is set', () => {
+  it('renders a label that references the provided id when label is set', () => {
     const { container } = render(
       <InputGroup label="Address" id="address-input">
         <InputGroup.Input>

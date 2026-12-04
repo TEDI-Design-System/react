@@ -3,10 +3,10 @@ import React from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
 import { Icon } from '../../base/icon/icon';
+import { Label } from '../../content/label/label';
 import { Col, Row } from '../../layout/grid';
 import { ChoiceInputProps } from '../choice-input.types';
 import FeedbackText from '../feedback-text/feedback-text';
-import FormLabel from '../form-label/form-label';
 import styles from './radio.module.scss';
 import { RadioGroupContext } from './radio-group/radio-group-context';
 
@@ -185,16 +185,17 @@ export const Radio = ((props: RadioProps): JSX.Element => {
         </Col>
         {label && (
           <Col>
-            <FormLabel
+            <Label
+              {...labelProps}
               className={LabelBEM}
-              id={resolvedId}
+              htmlFor={resolvedId}
               data-testid="radio-label"
-              hideLabel={hideLabel}
-              label={label}
+              visuallyHidden={hideLabel}
               tooltip={tooltip}
               required={requiredProp}
-              labelProps={labelProps}
-            />
+            >
+              {label}
+            </Label>
           </Col>
         )}
       </Row>
