@@ -2,6 +2,8 @@ import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 
 import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { Text } from '../../base/typography/text/text';
+import { Field } from '../../form/field/field';
+import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
 import { Label, LabelProps } from './label';
 
@@ -26,7 +28,7 @@ const meta: Meta<typeof Label> = {
     },
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-(work-in-progress)?node-id=2137-19322&m=dev',
+      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-(work-in-progress)?node-id=5797-117046&m=dev',
     },
   },
 };
@@ -104,6 +106,31 @@ export const DefaultSmallBold: Story = {
   },
 };
 
+/**
+ * The hidden labels still name their fields for screen readers. `'reserve-space'` keeps the label's line.
+ */
+export const VisuallyHidden: StoryFn = () => (
+  <Row cols={3}>
+    {[
+      { caption: 'Visible', visuallyHidden: false },
+      { caption: 'visuallyHidden: "reserve-space"', visuallyHidden: 'reserve-space' as const },
+      { caption: 'visuallyHidden: true', visuallyHidden: true },
+    ].map(({ caption, visuallyHidden }, index) => (
+      <Col key={caption}>
+        <Text element="p" modifiers="bold">
+          {caption}
+        </Text>
+        <div>
+          <Label htmlFor={`visually-hidden-${index}`} visuallyHidden={visuallyHidden}>
+            Toimeaine
+          </Label>
+        </div>
+        <Field id={`visually-hidden-${index}`} />
+      </Col>
+    ))}
+  </Row>
+);
+
 const visualTestVariants: { label: string; story: Story }[] = [
   { label: 'Default', story: Default },
   { label: 'Required field', story: Required },
@@ -112,6 +139,7 @@ const visualTestVariants: { label: string; story: Story }[] = [
   { label: 'Info button', story: InfoButtonStory },
   { label: 'Small', story: DefaultSmall },
   { label: 'Small bold', story: DefaultSmallBold },
+  { label: 'Visually hidden', story: { render: VisuallyHidden } },
 ];
 
 /** Chromatic snapshot for Label: add every new visual variant here too. */

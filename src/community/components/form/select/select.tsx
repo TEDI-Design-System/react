@@ -26,8 +26,9 @@ import { MenuPortalProps } from 'react-select/dist/declarations/src/components/M
 import { Icon } from '../../../../tedi/components/base/icon/icon';
 import { Text, TextProps } from '../../../../tedi/components/base/typography/text/text';
 import { Button } from '../../../../tedi/components/buttons/button/button';
+import { Label } from '../../../../tedi/components/content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../../../../tedi/components/form/form-field-label';
 import { useLabels } from '../../../../tedi/providers/label-provider';
 import { getBackgroundColorClass } from '../../../helpers';
 import { IntentionalAny } from '../../../types';
@@ -75,7 +76,7 @@ const MenuPortal = (props: MenuPortalProps<ISelectOption, boolean, IGroupedOptio
   <ReactSelectComponents.MenuPortal {...props} className={cn(props.className, styles['select__menu-portal'])} />
 );
 
-export interface SelectProps extends FormLabelProps {
+export interface SelectProps extends FormFieldLabelProps {
   /**
    * ID attribute.
    */
@@ -637,7 +638,14 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     return (
       <div data-name="select" {...rest} className={SelectBEM}>
         <div className={styles['select__inner']}>
-          <FormLabel id={`${id}-input`} label={label} required={required} hideLabel={hideLabel} size={size} />
+          <Label
+            htmlFor={`${id}-input`}
+            required={required}
+            visuallyHidden={toVisuallyHidden(hideLabel)}
+            isSmall={size === 'small'}
+          >
+            {label}
+          </Label>
           {renderReactSelect()}
         </div>
         {helper && <FeedbackText {...helper} id={helperId} />}
