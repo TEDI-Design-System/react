@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { useBreakpointProps } from '../../../helpers';
 import { StyleProvider } from '../../../providers/style-provider/style-provider';
 import { Sheet } from './sheet';
-import { useSheet } from './sheet-context';
+import { useSheet, useSheetContext } from './sheet-context';
 
 jest.mock('../../../providers/label-provider', () => ({
   useLabels: jest.fn(() => ({
@@ -41,6 +41,98 @@ describe('Sheet', () => {
     HTMLElement.prototype.releasePointerCapture = jest.fn();
   });
 
+  it('switches between open sheets without remounting their content or firing open callbacks', async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <Sheet.Group>
+        <Sheet defaultOpen onToggle={onToggle}>
+          <Sheet.Content>
+            <Sheet.Header title="Details" closeButton />
+            <Sheet.Body>
+              <input aria-label="Notes" />
+            </Sheet.Body>
+          </Sheet.Content>
+        </Sheet>
+        <Sheet defaultOpen defaultCollapsed onToggle={onToggle}>
+          <Sheet.Content aria-label="Search">
+            <Sheet.Header>Custom search header</Sheet.Header>
+            <Sheet.Body>Search content</Sheet.Body>
+          </Sheet.Content>
+        </Sheet>
+      </Sheet.Group>
+    );
+
+    const next = { name: 'Mocked label: sheet.next' };
+    const previous = { name: 'Mocked label: sheet.previous' };
+    expect(screen.getByRole('dialog', { name: 'Search' })).toHaveAttribute('aria-modal', 'false');
+    expect(screen.getByText('Search content')).not.toBeVisible();
+    expect(screen.getByText('2 / 2')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', previous)).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole('button', next)).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: 'Details' })).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByText('1 / 2')).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', next)).toHaveFocus());
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    await user.type(notes, 'Remember this');
+    await user.click(screen.getByRole('button', previous));
+    expect(screen.getByRole('dialog', { name: 'Search' })).toBeVisible();
+    expect(notes).not.toBeVisible();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', next));
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toBe(notes);
+    expect(notes).toHaveValue('Remember this');
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('activates new sheets, selects a neighbour on close, and returns focus after the last close', async () => {
+    const user = userEvent.setup();
+    render(
+      <Sheet.Group>
+        {['First', 'Second', 'Third'].map((title) => (
+          <Sheet key={title} defaultCollapsed>
+            <Sheet.Trigger>
+              <button type="button">Open {title}</button>
+            </Sheet.Trigger>
+            <Sheet.Content>
+              <Sheet.Header title={title} closeButton dockedCloseButton />
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    const firstTrigger = screen.getByRole('button', { name: 'Open First' });
+    await user.click(firstTrigger);
+    expect(screen.getByRole('dialog', { name: 'First' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Mocked label: sheet.next' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open Second' }));
+    await user.click(screen.getByRole('button', { name: 'Open Third' }));
+    await user.click(screen.getByRole('button', { name: 'Mocked label: sheet.previous' }));
+    expect(screen.getByRole('dialog', { name: 'Second' })).toBeVisible();
+
+    await user.click(within(screen.getByRole('dialog', { name: 'Second' })).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: 'Third' })).toBeVisible();
+    expect(screen.getByText('2 / 2')).toBeVisible();
+    await user.click(firstTrigger);
+    expect(screen.getByRole('dialog', { name: 'First' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Mocked label: sheet.next' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mocked label: sheet.next' })).toHaveFocus());
+    await user.keyboard('{Escape}');
+    const first = screen.getByRole('dialog', { name: 'First' });
+    expect(first).toBeVisible();
+    // A docked sheet closes on Escape only once focus is inside it.
+    await waitFor(() => expect(first).toContainElement(document.activeElement as HTMLElement));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(firstTrigger).toHaveFocus());
+  });
+
   it('opens on trigger click and renders body content', () => {
     render(
       <Sheet>
@@ -58,6 +150,256 @@ describe('Sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Body content')).toBeInTheDocument();
+  });
+
+  it('lets an open-only trigger select an inactive sheet and keep the active sheet open', async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <Sheet.Group>
+        <Sheet onToggle={onToggle} defaultCollapsed>
+          <Sheet.Trigger toggle={false}>
+            <button type="button">Measure</button>
+          </Sheet.Trigger>
+          <Sheet.Content>
+            <Sheet.Header title="Measurement" />
+          </Sheet.Content>
+        </Sheet>
+        <Sheet defaultOpen defaultCollapsed>
+          <Sheet.Trigger toggle={false}>
+            <button type="button">Draw</button>
+          </Sheet.Trigger>
+          <Sheet.Content>
+            <Sheet.Header title="Drawing" />
+          </Sheet.Content>
+        </Sheet>
+      </Sheet.Group>
+    );
+
+    const measure = screen.getByRole('button', { name: 'Measure' });
+    await user.click(measure);
+    expect(screen.getByRole('dialog', { name: 'Measurement' })).toBeVisible();
+    await user.click(measure);
+    expect(screen.getByRole('dialog', { name: 'Measurement' })).toBeVisible();
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith(true);
+
+    await user.click(screen.getByRole('button', { name: 'Draw' }));
+    expect(screen.getByRole('dialog', { name: 'Drawing' })).toBeVisible();
+    expect(screen.getByText('2 / 2')).not.toBeVisible();
+    expect(screen.getByText('1 / 2')).toBeVisible();
+  });
+
+  it('moves focus into the dialog when a page button expands the active docked sheet', async () => {
+    const user = userEvent.setup();
+    const DockedSheet = () => {
+      const [collapsed, setCollapsed] = useState(true);
+
+      return (
+        <Sheet.Group>
+          <Sheet defaultOpen collapsed={collapsed} onCollapsedChange={setCollapsed}>
+            <Sheet.Trigger toggle={false}>
+              <button type="button" onClick={() => setCollapsed(false)}>
+                Measure
+              </button>
+            </Sheet.Trigger>
+            <Sheet.Content>
+              <Sheet.Header title="Measurement" closeButton />
+              <Sheet.Body>Measurement options</Sheet.Body>
+            </Sheet.Content>
+          </Sheet>
+        </Sheet.Group>
+      );
+    };
+
+    render(<DockedSheet />);
+    const dialog = screen.getByRole('dialog', { name: 'Measurement' });
+    expect(dialog).toHaveAttribute('aria-modal', 'false');
+    expect(screen.getByText('Measurement options')).not.toBeVisible();
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus());
+
+    screen.getByRole('button', { name: 'Measure' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByText('Measurement options')).toBeVisible();
+    expect(dialog).toHaveFocus();
+  });
+
+  it('docks a group sheet as one row with the title first and the arrows at the end', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Sheet.Group>
+        {['Measurement', 'Drawing'].map((title) => (
+          <Sheet key={title} defaultOpen defaultCollapsed>
+            <Sheet.Content>
+              <Sheet.Header title={title} collapsible closeButton endSlot={<span>Count</span>} />
+              <Sheet.Body>{title} options</Sheet.Body>
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Drawing' });
+    const header = within(dialog)
+      .getByRole('heading', { name: 'Drawing' })
+      .closest('[class*="tedi-sheet__header--docked"]');
+    expect(header).not.toBeNull();
+    const [title, endSlot, buttons, navigation] = Array.from(header?.children ?? []);
+    expect(title).toBe(within(dialog).getByRole('heading', { name: 'Drawing' }));
+    expect(endSlot).toHaveTextContent('Count');
+    expect(buttons).toContainElement(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
+    expect(navigation.firstElementChild).toBe(
+      within(dialog).getByRole('button', { name: 'Mocked label: sheet.previous' })
+    );
+    expect(navigation).toHaveTextContent('2 / 2');
+    expect(navigation.lastElementChild).toBe(within(dialog).getByRole('button', { name: 'Mocked label: sheet.next' }));
+    // The close button waits until the sheet is expanded.
+    expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
+
+    expect(screen.getByText('Drawing options')).toBeVisible();
+    expect(dialog.querySelector('[class*="tedi-sheet__header--docked"]')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Mocked label: sheet.collapse' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Mocked label: sheet.previous' })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Drawing' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Measurement' })).toBeInTheDocument();
+  });
+
+  it('docks a centred group sheet with the arrows at the edges and the buttons before the next arrow', () => {
+    render(
+      <Sheet.Group>
+        {['Measurement', 'Drawing'].map((title) => (
+          <Sheet key={title} defaultOpen defaultCollapsed>
+            <Sheet.Content>
+              <Sheet.Header title={title} titlePosition="center" collapsible closeButton dockedCloseButton />
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Drawing' });
+    const header = dialog.querySelector('[class*="tedi-sheet__header--docked-center"]');
+    expect(header).not.toBeNull();
+    const [start, center, end] = Array.from(header?.children ?? []);
+    expect(start).toContainElement(within(dialog).getByRole('button', { name: 'Mocked label: sheet.previous' }));
+    expect(center).toHaveTextContent('Drawing2 / 2');
+    expect(end.lastElementChild).toBe(within(dialog).getByRole('button', { name: 'Mocked label: sheet.next' }));
+    expect(end).toContainElement(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
+    expect(end).toContainElement(within(dialog).getByRole('button', { name: 'Close' }));
+  });
+
+  it('closes a docked sheet on Escape only while focus is inside it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Page button</button>
+        <Sheet defaultOpen defaultCollapsed>
+          <Sheet.Content trapFocus={false}>
+            <Sheet.Header title="Layers" collapsible />
+          </Sheet.Content>
+        </Sheet>
+      </>
+    );
+
+    screen.getByRole('button', { name: 'Page button' }).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Layers' })).toBeInTheDocument();
+
+    screen.getByRole('button', { name: 'Mocked label: sheet.expand' }).focus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps focus on the collapse button when it docks or expands a grouped sheet', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Sheet.Group>
+        {['Measurement', 'Drawing'].map((title) => (
+          <Sheet key={title} defaultOpen>
+            <Sheet.Content>
+              <Sheet.Header title={title} collapsible />
+              <Sheet.Body>{title} options</Sheet.Body>
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Drawing' });
+    await user.click(within(dialog).getByRole('button', { name: 'Mocked label: sheet.collapse' }));
+    expect(dialog.querySelector('[class*="tedi-sheet__header--docked"]')).not.toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' })).toHaveFocus();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Mocked label: sheet.expand' }));
+    expect(dialog.querySelector('[class*="tedi-sheet__header--docked"]')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Mocked label: sheet.collapse' })).toHaveFocus();
+  });
+
+  it('switches sheets instead of closing when another trigger is clicked without a backdrop', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Sheet.Group>
+        {['Measurement', 'Drawing'].map((title) => (
+          <Sheet key={title}>
+            <Sheet.Trigger>
+              <button type="button">Open {title}</button>
+            </Sheet.Trigger>
+            <Sheet.Content showOverlay={false} trapFocus={false}>
+              <Sheet.Header title={title} />
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open Measurement' }));
+    await user.click(screen.getByRole('button', { name: 'Open Drawing' }));
+    expect(screen.getByRole('dialog', { name: 'Drawing' })).toBeVisible();
+    expect(screen.getByText('2 / 2')).toBeVisible();
+
+    await user.click(document.body);
+    expect(screen.queryByRole('dialog', { name: 'Drawing' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Measurement' })).toBeVisible();
+  });
+
+  it('toggles a sheet from a custom trigger that omits the toggle option', async () => {
+    const user = userEvent.setup();
+    const CustomTrigger = () => {
+      const { getReferenceProps, reference } = useSheetContext();
+
+      return (
+        <button {...getReferenceProps({ ref: reference })} type="button">
+          Toggle measurement
+        </button>
+      );
+    };
+
+    render(
+      <Sheet closeOnBackdropClick={false}>
+        <CustomTrigger />
+        <Sheet.Content showOverlay={false} trapFocus={false} lockScroll={false}>
+          <Sheet.Header title="Measurement" />
+        </Sheet.Content>
+      </Sheet>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Toggle measurement' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Measurement' })).toBeVisible();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Measurement' })).not.toBeInTheDocument());
   });
 
   it('wires the header title to the dialog via aria-labelledby', () => {

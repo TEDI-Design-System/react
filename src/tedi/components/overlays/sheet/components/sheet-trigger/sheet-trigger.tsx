@@ -10,15 +10,20 @@ export interface SheetTriggerProps {
    * the `onClick` / `aria-*` props produced by floating-ui.
    */
   children: JSX.Element;
+  /**
+   * Let the trigger close the active sheet on a second click.
+   * @default true
+   */
+  toggle?: boolean;
 }
 
-export const SheetTrigger = ({ children }: SheetTriggerProps): JSX.Element => {
+export const SheetTrigger = ({ children, toggle = true }: SheetTriggerProps): JSX.Element => {
   const { getReferenceProps, reference } = useSheetContext();
 
   const existingRef = getElementRef(children);
   const mergedRef = useMergeRefs([reference, existingRef]);
 
-  return cloneElement(children, getReferenceProps({ ...children.props, ref: mergedRef }));
+  return cloneElement(children, getReferenceProps({ ...children.props, ref: mergedRef }, toggle));
 };
 
 SheetTrigger.displayName = 'Sheet.Trigger';

@@ -158,6 +158,10 @@ files. This is the part of this document worth maintaining by hand.
 - **`Sheet` is a compound with an auto-wired title.** Compose `Sheet.Trigger` / `.Content` /
   `.Header` / `.Body` / `.Footer` / `.Closer`. `Sheet.Header`'s `title` is wired to the dialog's
   `aria-labelledby` for you; set `Sheet.Content`'s `aria-label` only when there is no visible title.
+- **`Sheet.Group` lets open sheets share navigation.** Headers gain arrows and a position indicator
+  when at least two sheets are open. Arrows wrap in opening order. Closing the active sheet selects
+  the next sheet, or the previous one if it was last. Switching preserves each open sheet's body
+  and collapsed state. A docked sheet in a group leaves the page interactive so another can open.
 - **`Sheet`'s `keepMounted` preserves state, invisibly.** By default the panel is removed from the
   DOM when closed; `keepMounted` keeps it mounted-but-`hidden`, so form values and scroll position
   survive a close→reopen. Nothing in the type signals that state-preservation difference — and the
