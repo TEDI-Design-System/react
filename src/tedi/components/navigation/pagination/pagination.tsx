@@ -40,22 +40,22 @@ export interface PaginationPageSizeOption {
 export interface PaginationLabels {
   /**
    * Accessible label for the nav wrapper.
-   * @default 'Pages'
+   * @default getLabel('pagination.title')
    */
   ariaLabel: string;
   /**
    * Previous button label (icon-only, used as aria-label).
-   * @default 'Previous page'
+   * @default getLabel('pagination.prev-page')
    */
   previous: string;
   /**
    * Next button label (icon-only, used as aria-label).
-   * @default 'Next page'
+   * @default getLabel('pagination.next-page')
    */
   next: string;
   /**
    * Function that builds the aria-label for a numeric page button. The current page also gets `aria-current="page"`.
-   * @default (page) => `Page ${page}`
+   * @default (page) => getLabel('pagination.page', page)
    */
   pageAriaLabel: (page: number) => string;
   /**
@@ -68,18 +68,23 @@ export interface PaginationLabels {
    * Rendered to the left of the pagination nav when `totalItems` is set.
    * Returns any React node, so consumers can mix copy with formatting markup
    * (e.g. a bold count or a status badge) — not just a plain string.
-   * @default (count) => `${count} results`
+   * @default (count) => getLabel('pagination.results', count)
    */
   results: (count: number) => ReactNode;
   /**
    * Prefix label for the page-size select.
-   * @default 'Show per page'
+   * @default getLabel('pagination.page-size')
    */
   pageSize: string;
   /**
+   * Heading of the mobile page picker.
+   * @default getLabel('pagination.select-page')
+   */
+  pagePickerTitle: string;
+  /**
    * Announcement for the polite aria-live region when the page changes.
    * Lets screen reader users know they moved without stealing focus.
-   * @default (page, total) => `Page ${page} of ${total}`
+   * @default (page, pageCount) => getLabel('pagination.page-status', page, pageCount)
    */
   pageStatus: (page: number, pageCount: number) => string;
 }
@@ -280,6 +285,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
       currentPageAriaLabel: pageAriaLabel,
       results: (count) => getLabel('pagination.results', count),
       pageSize: getLabel('pagination.page-size'),
+      pagePickerTitle: getLabel('pagination.select-page'),
       pageStatus: (current, total) => getLabel('pagination.page-status', current, total),
       ...labels,
     };
@@ -619,6 +625,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
           selectedValue={currentPage}
           onSelect={handlePageChange}
           ariaLabel={mergedLabels.ariaLabel}
+          title={mergedLabels.pagePickerTitle}
           ariaCurrent="page"
         />
       )}

@@ -125,8 +125,8 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
             {endSlot}
             {collapsible && (
               <CollapseButton
-                className={styles['tedi-sheet__collapse-toggle']}
                 hideText
+                expandDirection="up"
                 open={!collapsed}
                 onOpenChange={(next) => onCollapsedChange(!next)}
                 inverted={variant === 'brand'}
