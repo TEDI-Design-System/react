@@ -719,9 +719,13 @@ export const DockedPeek: Story = {
 const MultiSheetExample = ({
   docked = false,
   initiallyOpen = false,
+  variant = 'default',
+  titlePosition = 'start',
 }: {
   docked?: boolean;
   initiallyOpen?: boolean;
+  variant?: SheetHeaderProps['variant'];
+  titlePosition?: SheetHeaderProps['titlePosition'];
 }): JSX.Element => {
   const [measurementOpen, setMeasurementOpen] = useState(initiallyOpen);
   const [drawingOpen, setDrawingOpen] = useState(initiallyOpen);
@@ -753,7 +757,13 @@ const MultiSheetExample = ({
             </Button>
           </Sheet.Trigger>
           <Sheet.Content>
-            <Sheet.Header title="Mõõtmine" collapsible={docked} closeButton={docked} />
+            <Sheet.Header
+              title="Mõõtmine"
+              variant={variant}
+              titlePosition={titlePosition}
+              collapsible={docked}
+              closeButton={docked}
+            />
             <Sheet.Body>
               <Radio.Group label="Mõõtmise tüüp" defaultValue="length">
                 <Radio label="Mõõda joone pikkust" value="length" />
@@ -776,7 +786,13 @@ const MultiSheetExample = ({
             </Button>
           </Sheet.Trigger>
           <Sheet.Content>
-            <Sheet.Header title="Joonistamine" collapsible={docked} closeButton={docked} />
+            <Sheet.Header
+              title="Joonistamine"
+              variant={variant}
+              titlePosition={titlePosition}
+              collapsible={docked}
+              closeButton={docked}
+            />
             <Sheet.Body>
               <Radio.Group label="Joonise tüüp" defaultValue="line">
                 <Radio label="Joon" value="line" />
@@ -793,17 +809,44 @@ const MultiSheetExample = ({
   );
 };
 
+const multiSheetVariants: {
+  caption: string;
+  variant: SheetHeaderProps['variant'];
+  titlePosition: SheetHeaderProps['titlePosition'];
+}[] = [
+  { caption: 'Default, heading left', variant: 'default', titlePosition: 'start' },
+  { caption: 'Default, heading center', variant: 'default', titlePosition: 'center' },
+  { caption: 'Brand, heading left', variant: 'brand', titlePosition: 'start' },
+  { caption: 'Brand, heading center', variant: 'brand', titlePosition: 'center' },
+];
+
+const MultiSheetVariants = ({ docked = false }: { docked?: boolean }): JSX.Element => (
+  <VerticalSpacing size={1.5}>
+    {multiSheetVariants.map(({ caption, variant, titlePosition }) => (
+      <VerticalSpacing size={0.25} key={caption}>
+        <Text modifiers="small" color="secondary">
+          {caption}
+        </Text>
+        {/* Keep Floating UI's focus guards outside VerticalSpacing's child layout. */}
+        <div>
+          <MultiSheetExample docked={docked} variant={variant} titlePosition={titlePosition} />
+        </div>
+      </VerticalSpacing>
+    ))}
+  </VerticalSpacing>
+);
+
 /** Select an option, switch sheets using the arrows, and return to the same selection. */
 export const MultipleSheets: Story = {
-  render: () => <MultiSheetExample />,
+  render: () => <MultiSheetVariants />,
 };
 
 /**
- * While docked, grouped sheets leave the page interactive and share one compact header row: the arrows sit on either
- * side of the title, and the collapse and close buttons stay at the end. Mõõda and Joonista expand their sheet.
+ * Docked sheets leave the page usable. The close button appears once a sheet is expanded; set `dockedCloseButton` on
+ * `Sheet.Header` to keep it while docked. Mõõda and Joonista expand their sheet.
  */
 export const MultipleSheetsDocked: Story = {
-  render: () => <MultiSheetExample docked />,
+  render: () => <MultiSheetVariants docked />,
 };
 
 /**
@@ -1111,6 +1154,18 @@ export const MultipleSheetsDockedForVisualTest: Story = {
   ...visualTest,
   tags: ['!dev', '!autodocs'],
   render: () => <MultiSheetExample initiallyOpen docked />,
+};
+
+export const MultipleSheetsBrandCenterForVisualTest: Story = {
+  ...visualTest,
+  tags: ['!dev', '!autodocs'],
+  render: () => <MultiSheetExample initiallyOpen variant="brand" titlePosition="center" />,
+};
+
+export const MultipleSheetsDockedBrandCenterForVisualTest: Story = {
+  ...visualTest,
+  tags: ['!dev', '!autodocs'],
+  render: () => <MultiSheetExample initiallyOpen docked variant="brand" titlePosition="center" />,
 };
 
 export const OpenSnapPointForVisualTest: Story = {
