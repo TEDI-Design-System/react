@@ -53,10 +53,10 @@ Vite builds two entry points to ES + CJS formats. Types generated via `vite-plug
 ## Commit Convention
 
 Conventional commits enforced by commitlint (husky pre-commit hook). Rules:
-- Format: `type(scope): Subject text #issue-ref`
-- Subject must be Start Case, minimum 10 characters
+- Format: `type(scope): subject text #issue-ref`
+- Subject starts lowercase (sentence, start, pascal or upper case gives a warning), minimum 10 characters
 - **Issue reference is required** (`references-empty: never`)
-- Example: `feat(button): Add Loading State Support #123`
+- Example: `feat(button): add loading state support #123`
 
 ## Code Style
 
