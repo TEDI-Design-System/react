@@ -51,6 +51,78 @@ const renderNav = (props: Omit<SideNavProps, 'ariaLabel'>) =>
 const panel = () => document.querySelector<HTMLElement>('[data-name="sidenav-secondary"]');
 
 describe('SideNav secondary sidenav', () => {
+  it('closes from the trigger that opened it', () => {
+    renderNav({ navItems: groupTitleItems });
+    const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
+
+    fireEvent.click(trigger);
+    expect(panel()).not.toBeNull();
+
+    fireEvent.click(trigger);
+    expect(panel()).toBeNull();
+  });
+
+  it('is named by its title when the item\u2019s label is not plain text', () => {
+    renderNav({
+      navItems: [
+        {
+          children: <span>Ajalugu</span>,
+          icon: 'account_circle',
+          subItems: [{ href: '#a', children: 'Retseptid' }],
+        },
+      ],
+      isCollapsible: true,
+      defaultCollapsed: true,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Ajalugu/ }));
+
+    expect(panel()).not.toHaveAttribute('aria-label');
+    expect(screen.getByRole('group', { name: 'Ajalugu' })).toBe(panel());
+  });
+
+  it('re-measures once per frame while the page scrolls', () => {
+    const frames: FrameRequestCallback[] = [];
+    const raf = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    let navTop = 84;
+    jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(900);
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (
+        this.dataset.name === 'sidenav' ? { top: navTop, right: 240, left: 0, bottom: 800 } : { top: 0, left: 0 }
+      ) as DOMRect;
+    });
+    renderNav({ navItems: groupTitleItems });
+    fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+    expect(panel()).toHaveStyle({ top: '84px' });
+
+    navTop = 20;
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
+    expect(raf).toHaveBeenCalledTimes(1);
+    frames.splice(0).forEach((frame) => frame(0));
+
+    expect(panel()).toHaveStyle({ top: '20px' });
+    jest.restoreAllMocks();
+  });
+
+  it('leaves keys other than Tab alone', () => {
+    renderNav({ navItems: groupTitleItems });
+    fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+    const link = within(panel() as HTMLElement).getAllByRole('link')[0];
+
+    expect(fireEvent.keyDown(link, { key: 'ArrowDown' })).toBe(true);
+    expect(panel()).not.toBeNull();
+  });
+
+  it('does not report a menu toggle when a desktop link is clicked', () => {
+    const onMenuToggle = jest.fn();
+    renderNav({ navItems: groupTitleItems, onMenuToggle });
+
+    fireEvent.click(screen.getByRole('link', { name: 'Töölaud' }));
+
+    expect(onMenuToggle).not.toHaveBeenCalled();
+  });
+
   describe('expanded nav', () => {
     it('opens a group title parent’s 3rd level beside the nav from the whole row', () => {
       renderNav({ navItems: groupTitleItems });
@@ -193,6 +265,41 @@ describe('SideNav secondary sidenav', () => {
 
       expect(panel()).toBeNull();
       expect(screen.getByRole('button', { name: 'Minu seaded' })).toHaveFocus();
+    });
+
+    it('goes on to a form control after the nav’s items', () => {
+      renderNav({
+        navItems: groupTitleItems.slice(0, 2),
+        footer: <input aria-label="Dark mode" type="checkbox" />,
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+      const links = within(panel() as HTMLElement).getAllByRole('link');
+
+      fireEvent.keyDown(links[links.length - 1], { key: 'Tab' });
+
+      expect(screen.getByRole('checkbox', { name: 'Dark mode' })).toHaveFocus();
+    });
+
+    it('shows an item’s own group title above its row', () => {
+      renderNav({
+        navItems: [
+          {
+            children: 'Ajalugu',
+            icon: 'account_circle',
+            subItems: [
+              { href: '#a', children: 'Retseptid' },
+              { href: '#b', children: 'Arved', subHeading: 'Raha' },
+            ],
+          },
+        ],
+        isCollapsible: true,
+        defaultCollapsed: true,
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajalugu' }));
+
+      const rows = Array.from((panel() as HTMLElement).querySelectorAll('li')).map((row) => row.textContent);
+
+      expect(rows).toEqual(['Retseptid', 'Raha', 'Arved']);
     });
 
     it('leaves Tab to the browser when the trigger is the nav’s last control', () => {

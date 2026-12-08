@@ -48,7 +48,16 @@ export interface SideNavSecondaryProps {
   children: React.ReactNode;
 }
 
-const focusableSelector = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const focusableSelector = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]',
+]
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(', ');
 
 const fixedOrigin = (nav: HTMLElement) => {
   const probe = nav.ownerDocument.createElement('div');
@@ -306,7 +315,14 @@ export const renderSecondaryRows = <C extends React.ElementType>(
         </li>
       )}
       {group.subItems.map((item, index) => (
-        <SideNavSecondaryItem key={index} item={item} as={as} tree={tree} />
+        <React.Fragment key={index}>
+          {item.subHeading && (
+            <li className={styles['tedi-sidenav-secondary__group-title']} role="presentation">
+              {item.subHeading}
+            </li>
+          )}
+          <SideNavSecondaryItem item={item} as={as} tree={tree} />
+        </React.Fragment>
       ))}
     </React.Fragment>
   ));

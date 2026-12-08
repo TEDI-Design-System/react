@@ -87,8 +87,8 @@ export type MobileNavProps<C extends React.ElementType = 'a'> = {
    */
   backToMainMenuLabel?: string;
   /**
-   * Text added after the parent's name on the per-level back button, which shows the name alone
-   * by default.
+   * Text added after the parent's name on the per-level back button. Without it, a visually hidden
+   * `sidenav.back` label comes before the name.
    */
   backToParentMenuLabel?: string;
   /**

@@ -43,6 +43,26 @@ const nestedGroups = [
 ];
 
 describe('SideNavDropdown', () => {
+  it('titles the groups of a nested item', () => {
+    const groups = [
+      {
+        subItems: [
+          {
+            children: 'Parent Item',
+            href: '/parent',
+            subItemGroups: [{ subHeading: 'Nested group', subItems: [{ children: 'Child Item', href: '/child' }] }],
+          },
+        ],
+      },
+    ];
+    render(<SideNavDropdown trigger={<span>Open menu</span>} groups={groups} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+
+    expect(screen.getByText('Nested group')).toBeInTheDocument();
+    expect(screen.getByText('Child Item')).toBeInTheDocument();
+  });
+
   it('renders the trigger button', () => {
     render(<SideNavDropdown trigger={<span>Open menu</span>} groups={mockGroups} />);
     expect(screen.getByRole('button', { name: /open menu/i })).toBeInTheDocument();

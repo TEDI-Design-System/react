@@ -191,10 +191,10 @@ files. This is the part of this document worth maintaining by hand.
 - **`SideNav` takes its menu as data and its header and footer as slots.** Items go in `navItems`
   (up to three levels through `subItems` / `subItemGroups`); `header` and `footer` take a
   `SideNav.Header` and a `SideNav.Footer`.
-- **A controlled `SideNav` collapse needs three props.** `isCollapsed` only controls the nav
-  together with `isCollapsible` and `onCollapseToggle`; for an uncontrolled nav pass `isCollapsible`
-  with `defaultCollapsed`. `isCollapsed` alone is the deprecated form and only sets the starting
-  state.
+- **`isCollapsible` with `isCollapsed` makes the `SideNav` collapse controlled.** The toggle then
+  only calls `onCollapseToggle`; the nav changes when you pass the new `isCollapsed`, so without
+  that handler it never does. For an uncontrolled nav pass `isCollapsible` with `defaultCollapsed`.
+  `isCollapsed` alone is the deprecated form and only sets the starting state.
 
 ### Responsive behaviour that isn't a prop
 
@@ -259,7 +259,8 @@ files. This is the part of this document worth maintaining by hand.
   action buttons the same context, e.g. `Muuda<span className="sr-only"> {row.original.name}</span>`.
 - **Keep a `SideNav` item's `collapsedLabel` a recognisable part of its `children`.** On the
   collapsed rail the accessible name is the short label followed by the full text ("Ajalugu, Minu
-  tervise ajalugu"), so voice control matches what shows. Give `SideNav.FooterCollapsedItem` an
+  tervise ajalugu"), so voice control matches what shows. That holds for string `children` only:
+  with JSX `children` the name is whatever the rail shows. Give `SideNav.FooterCollapsedItem` an
   `aria-label` that starts with its visible text for the same reason.
 - **Give the page an element with `id="main-content"`** when using the default `SkipLinks` link.
 - **Give a stepper's `<nav>` an `aria-label`.** `VerticalStepper` and `CardStepper` both render a

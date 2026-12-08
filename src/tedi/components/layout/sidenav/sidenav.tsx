@@ -130,8 +130,8 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
    */
   backToMainMenuLabel?: string;
   /**
-   * Text added after the parent's name on the mobile per-level back button, which shows the name
-   * alone by default.
+   * Text added after the parent's name on the mobile per-level back button. Without it, a visually
+   * hidden `sidenav.back` label comes before the name.
    */
   backToParentMenuLabel?: string;
   /**
@@ -231,6 +231,20 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
     }
   }, [isMobileView, isControlled]);
 
+  // A request to follow the toggle holds until focus moves somewhere else, so a parent that
+  // applies the change later still gets it.
+  useEffect(() => {
+    const cancel = (event: FocusEvent) => {
+      if (!(event.target as Element | null)?.closest?.('[data-sidenav-collapse]')) {
+        focusCollapseToggle.current = false;
+      }
+    };
+
+    document.addEventListener('focusin', cancel);
+
+    return () => document.removeEventListener('focusin', cancel);
+  }, []);
+
   useEffect(() => {
     if (!focusCollapseToggle.current) {
       return;
@@ -243,11 +257,6 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
 
   const toggleCollapse = useCallback(() => {
     focusCollapseToggle.current = true;
-    // Only the render this click causes moves focus: a parent that keeps the state may ignore the
-    // click and change the state later.
-    setTimeout(() => {
-      focusCollapseToggle.current = false;
-    });
     if (!isCollapseControlled) {
       setInternalCollapsed(!isCollapsed);
     }
@@ -259,10 +268,6 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
       setInternalOpen(open);
     }
     onMenuToggle?.(open);
-  };
-
-  const toggleMenu = () => {
-    setMenuOpen(!isMenuOpen);
   };
 
   const BEM = cn(styles['tedi-sidenav'], className, {
@@ -336,7 +341,6 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
                 as={linkAs}
                 {...item}
                 key={key}
-                onItemClick={toggleMenu}
                 isCollapsed={isCollapsed}
                 sideNavItemSize={sideNavItemSize}
               />

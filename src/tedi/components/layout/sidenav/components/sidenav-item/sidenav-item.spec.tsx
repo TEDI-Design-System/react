@@ -41,6 +41,77 @@ describe('SideNavItem', () => {
     });
   });
 
+  describe('group title icon', () => {
+    test('takes Icon props as well as an icon name', () => {
+      render(<SideNavItem {...defaultProps} href="#" subHeading="Tervis" subHeadingIcon={{ name: 'dashboard' }} />);
+
+      expect(screen.getByText('Tervis').querySelector('[data-name="icon"]')).toHaveTextContent('dashboard');
+    });
+  });
+
+  describe('icon', () => {
+    test('takes Icon props, keeping the item\u2019s own icon class next to a custom one', () => {
+      renderWithProviders(
+        <SideNavItem {...defaultProps} href="/test" icon={{ name: 'dashboard', className: 'custom-icon' }} />
+      );
+      const icon = screen.getByRole('link').querySelector('[data-name="icon"]');
+
+      expect(icon).toHaveTextContent('dashboard');
+      expect(icon).toHaveClass('custom-icon', 'tedi-sidenav__icon');
+    });
+
+    test('shows on a nested parent only when showIcon asks for it', () => {
+      const props = { ...defaultProps, level: 2, href: '/parent', subItems: [{ children: 'Child', href: '/child' }] };
+      const parentIcon = () => screen.getByRole('link', { name: /Test Item/ }).querySelector('[data-name="icon"]');
+      const { rerender } = renderWithProviders(<SideNavItem {...props} />);
+
+      expect(parentIcon()).toBeNull();
+
+      rerender(<SideNavItem {...props} showIcon />);
+
+      expect(parentIcon()).toHaveTextContent('home');
+    });
+  });
+
+  describe('a parent with its own page', () => {
+    test('does not report an item click when its link is followed', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <SideNavItem {...defaultProps} href="#parent" subItems={[{ children: 'Child', href: '#child' }]} />
+      );
+
+      await user.click(screen.getByRole('link', { name: /Test Item/ }));
+
+      expect(defaultProps.onItemClick).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('opening for the active page', () => {
+    const subItems = (isActive: boolean) => [{ children: 'Child', href: '/child', isActive }];
+    const toggle = () => screen.getByRole('button', { name: 'sidenav.toggleSubmenuChildren' });
+
+    test('stays as the user left it when the active page moves out of the section', async () => {
+      const user = userEvent.setup();
+      const props = { ...defaultProps, isDefaultOpen: undefined, href: '/parent' };
+      const { rerender } = render(<SideNavItem {...props} subItems={subItems(true)} />);
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+
+      await user.click(toggle());
+      rerender(<SideNavItem {...props} subItems={subItems(false)} />);
+
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('stays closed with isDefaultOpen false when a page in it becomes active', () => {
+      const props = { ...defaultProps, isDefaultOpen: false, href: '/parent' };
+      const { rerender } = render(<SideNavItem {...props} subItems={subItems(false)} />);
+
+      rerender(<SideNavItem {...props} subItems={subItems(true)} />);
+
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   describe('basic item (no children)', () => {
     test('renders correctly', () => {
       renderWithProviders(<SideNavItem {...defaultProps} href="/test" />);

@@ -1,6 +1,11 @@
 import { Decorator, Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import { Fragment, ReactNode, useState } from 'react';
 
+import {
+  getPrimaryComponentProps,
+  getSubcomponentProps,
+  subcomponentArgTypes,
+} from '../../../../../.storybook/subcomponent-controls';
 import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
 import { Heading } from '../../base/typography/heading/heading';
 import { Text } from '../../base/typography/text/text';
@@ -9,6 +14,7 @@ import Toggle from '../../form/toggle/toggle';
 import Separator from '../../misc/separator/separator';
 import { Tag } from '../../tags/tag/tag';
 import { HideAt } from '../hide-at/hide-at';
+import { SideNavFooterCollapsedItemProps, SideNavFooterProps } from './components/sidenav-footer/sidenav-footer';
 import { SideNavItemProps } from './components/sidenav-item/sidenav-item';
 import { secondaryStyles, SideNavSecondaryItem } from './components/sidenav-secondary/sidenav-secondary';
 import {
@@ -90,6 +96,13 @@ const layoutStyles = `
     height: 1024px;
   }
 
+  /* Desktop: a menu taller than the frame scrolls in it. The mobile menu keeps the frame clipped. */
+  @media (width >= 62rem) {
+    .tedi-sidenav-story-viewport {
+      overflow-y: auto;
+    }
+  }
+
   .tedi-sidenav-story-page {
     display: flex;
     min-height: 100%;
@@ -134,7 +147,9 @@ const DemoPage = ({ children }: { children: ReactNode }) => (
   </>
 );
 
-const Template: StoryFn<typeof SideNav> = (args) => {
+type DemoNavProps = Parameters<typeof SideNav>[0];
+
+const DemoNav = (args: DemoNavProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -149,6 +164,8 @@ const Template: StoryFn<typeof SideNav> = (args) => {
     </>
   );
 };
+
+const Template: StoryFn<typeof SideNav> = (args) => <DemoNav {...args} />;
 
 const stateNames = ['Default', 'Hover', 'Selected', 'Focus'] as const;
 type StateName = (typeof stateNames)[number] | 'Active';
@@ -516,11 +533,49 @@ const footerUserMenuCollapsed = (
   </SideNav.FooterCollapsedItem>
 );
 
-export const Default: Story = {
-  render: Template,
+export const Default: StoryObj = {
+  argTypes: {
+    showFooter: {
+      description:
+        'Story only: render a `SideNav.Footer`; the `SideNav.Footer` and `SideNav.FooterCollapsedItem` controls apply to it.',
+      control: 'boolean',
+      table: { category: 'story-only', type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    ...subcomponentArgTypes(SideNav.Footer, { category: 'SideNav.Footer', prefix: 'footer', include: ['sticky'] }),
+    ...subcomponentArgTypes(SideNav.FooterCollapsedItem, {
+      category: 'SideNav.FooterCollapsedItem',
+      prefix: 'footerCollapsed',
+      include: ['icon', 'caret'],
+    }),
+  },
+  render: (args) => {
+    const { showFooter, ...props } = getPrimaryComponentProps<DemoNavProps & { showFooter?: boolean }>(args);
+    const footer = showFooter ? (
+      <SideNav.Footer
+        {...getSubcomponentProps<SideNavFooterProps>(args, 'footer')}
+        collapsedItem={
+          <SideNav.FooterCollapsedItem
+            icon="account_circle"
+            {...getSubcomponentProps<Partial<SideNavFooterCollapsedItemProps>>(args, 'footerCollapsed')}
+            aria-label="Mari Maasikas"
+          >
+            Mari
+          </SideNav.FooterCollapsedItem>
+        }
+      >
+        {footerUserMenu}
+      </SideNav.Footer>
+    ) : undefined;
+
+    return <DemoNav {...props} footer={footer} />;
+  },
   args: {
     navItems: exampleNavItems,
     ariaLabel: 'Peamenüü',
+    showFooter: false,
+    footer__sticky: true,
+    footerCollapsed__icon: 'account_circle',
+    footerCollapsed__caret: true,
   },
   decorators: [mobileViewportDecorator],
 };
@@ -736,11 +791,7 @@ export const Footer: Story = {
           navItems={exampleLogInMenuItems}
           header={null}
           collapsible
-          footerCollapsedItem={
-            <SideNav.FooterCollapsedItem icon="login" aria-label="Logi sisse">
-              Sisene
-            </SideNav.FooterCollapsedItem>
-          }
+          footerCollapsedItem={<SideNav.FooterCollapsedItem icon="login">Sisene</SideNav.FooterCollapsedItem>}
           footer={
             <div>
               <Button visualType="neutral" color="inverted" iconLeft="login">

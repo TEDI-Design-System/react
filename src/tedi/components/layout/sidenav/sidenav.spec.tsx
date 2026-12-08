@@ -112,6 +112,45 @@ describe('SideNav', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
+  describe('closing the mobile menu', () => {
+    const mockMobileNav = () =>
+      (SideNavMobile as unknown as jest.Mock).mockImplementation(({ onClose, isOpen }) => (
+        <button onClick={onClose} data-testid="mobile-close" data-open={isOpen} />
+      ));
+    const close = () => fireEvent.click(screen.getByTestId('mobile-close'));
+
+    beforeEach(() => {
+      (useBreakpoint as jest.Mock).mockReturnValue('md');
+      (isBreakpointBelow as jest.Mock).mockReturnValue(true);
+      mockMobileNav();
+    });
+
+    test('reports the close and leaves the open state to the parent when controlled', () => {
+      render(<SideNav {...defaultProps} isMobileOpen={true} />);
+
+      close();
+
+      expect(defaultProps.onMenuToggle).toHaveBeenCalledWith(false);
+      expect(screen.getByTestId('mobile-close')).toHaveAttribute('data-open', 'true');
+    });
+
+    test('closes by itself and reports it when uncontrolled', () => {
+      const onMenuToggle = jest.fn();
+      render(<SideNav ariaLabel="Menu" navItems={mockNavItems} onMenuToggle={onMenuToggle} />);
+
+      close();
+
+      expect(onMenuToggle).toHaveBeenCalledWith(false);
+      expect(screen.getByTestId('mobile-close')).toHaveAttribute('data-open', 'false');
+    });
+
+    test('closes without an onMenuToggle handler', () => {
+      render(<SideNav ariaLabel="Menu" navItems={mockNavItems} />);
+
+      expect(close).not.toThrow();
+    });
+  });
+
   test('renders the header and footer, keeping the floating collapse toggle for a custom header', () => {
     render(<SideNav {...defaultProps} header={<div>Header content</div>} footer={<div>Footer content</div>} />);
 
@@ -198,26 +237,42 @@ describe('SideNav', () => {
       expect(nav()).toHaveClass(collapsedClass);
     });
 
-    test('moves focus to the toggle only for the change its click caused', () => {
-      jest.useFakeTimers();
+    test('moves focus to the toggle when the parent applies the change later', () => {
       (MobileNavToggle as jest.Mock).mockImplementation(({ toggleMenu, getReferenceProps }) => (
         <button onClick={() => toggleMenu()} data-testid="collapse-toggle" {...getReferenceProps?.()} />
       ));
       const props = { ariaLabel: 'Menu', navItems: mockNavItems, isCollapsible: true };
       const { rerender } = render(<SideNav {...props} isCollapsed={false} />);
 
-      // The parent ignores the click, then changes the state on its own later.
-      fireEvent.click(screen.getByTestId('collapse-toggle'));
-      act(() => {
-        jest.runAllTimers();
-      });
-      rerender(<SideNav {...props} isCollapsed={true} />);
-      expect(screen.getByTestId('collapse-toggle')).not.toHaveFocus();
-
       fireEvent.click(screen.getByTestId('collapse-toggle'));
       rerender(<SideNav {...props} isCollapsed={false} />);
+      rerender(<SideNav {...props} isCollapsed={true} />);
+
       expect(screen.getByTestId('collapse-toggle')).toHaveFocus();
-      jest.useRealTimers();
+    });
+
+    test('leaves focus alone when it moved elsewhere before the change', () => {
+      (MobileNavToggle as jest.Mock).mockImplementation(({ toggleMenu, getReferenceProps }) => (
+        <button onClick={() => toggleMenu()} data-testid="collapse-toggle" {...getReferenceProps?.()} />
+      ));
+      const props = { ariaLabel: 'Menu', navItems: mockNavItems, isCollapsible: true };
+      const { rerender } = render(
+        <>
+          <button data-testid="elsewhere" />
+          <SideNav {...props} isCollapsed={false} />
+        </>
+      );
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      act(() => screen.getByTestId('elsewhere').focus());
+      rerender(
+        <>
+          <button data-testid="elsewhere" />
+          <SideNav {...props} isCollapsed={true} />
+        </>
+      );
+
+      expect(screen.getByTestId('elsewhere')).toHaveFocus();
     });
 
     test('keeps the deprecated isCollapsed-only use working, with a warning', () => {
