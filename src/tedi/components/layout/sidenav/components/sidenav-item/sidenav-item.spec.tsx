@@ -27,6 +27,20 @@ describe('SideNavItem', () => {
     (usePrint as jest.Mock).mockReturnValue(false);
   });
 
+  describe('group title', () => {
+    test('shows an icon before the title only when subHeadingIcon is given', () => {
+      const { rerender } = render(<SideNavItem {...defaultProps} href="#" subHeading="Tervis" />);
+      const title = () => screen.getByText('Tervis');
+
+      expect(title().querySelector('[data-name="icon"]')).toBeNull();
+
+      rerender(<SideNavItem {...defaultProps} href="#" subHeading="Tervis" subHeadingIcon="dashboard" />);
+
+      expect(title().querySelector('[data-name="icon"]')).toHaveTextContent('dashboard');
+      expect(screen.getByRole('link')).not.toHaveAttribute('subheadingicon');
+    });
+  });
+
   describe('basic item (no children)', () => {
     test('renders correctly', () => {
       renderWithProviders(<SideNavItem {...defaultProps} href="/test" />);
@@ -65,19 +79,19 @@ describe('SideNavItem', () => {
       expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Test Item');
     });
 
-    test('shows collapsedText as the visible label but keeps full text in the accessible name', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed collapsedText="Lühem" />);
+    test('shows collapsedLabel as the visible label and starts the accessible name with it', () => {
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed collapsedLabel="Lühem" />);
       expect(screen.getByText('Lühem')).toBeInTheDocument();
-      expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Test Item');
+      expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Lühem, Test Item');
     });
 
-    test('falls back to full text when collapsedText is omitted', () => {
+    test('falls back to full text when collapsedLabel is omitted', () => {
       renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed />);
       expect(screen.getByText('Test Item')).toBeInTheDocument();
     });
 
-    test('ignores collapsedText when the item is expanded', () => {
-      renderWithProviders(<SideNavItem {...defaultProps} href="/test" collapsedText="Lühem" />);
+    test('ignores collapsedLabel when the item is expanded', () => {
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" collapsedLabel="Lühem" />);
       expect(screen.getByText('Test Item')).toBeInTheDocument();
       expect(screen.queryByText('Lühem')).not.toBeInTheDocument();
     });
@@ -90,6 +104,65 @@ describe('SideNavItem', () => {
   });
 
   describe('items with children', () => {
+    describe('opening for the active page', () => {
+      const closed = { ...defaultProps, isDefaultOpen: undefined };
+      // The closed submenu stays in the DOM, so the state is read from the toggle.
+      const isExpanded = () =>
+        screen
+          .getAllByRole('button')
+          .find((button) => button.hasAttribute('aria-expanded'))
+          ?.getAttribute('aria-expanded') === 'true';
+
+      test('starts open when the item itself is active', () => {
+        renderWithProviders(<SideNavItem {...closed} isActive subItems={[{ children: 'Child' }]} />);
+
+        expect(isExpanded()).toBe(true);
+      });
+
+      test('starts open when a sub-item is active', () => {
+        renderWithProviders(<SideNavItem {...closed} subItems={[{ children: 'Child', isActive: true }]} />);
+
+        expect(isExpanded()).toBe(true);
+      });
+
+      test('starts closed when nothing in it is active', () => {
+        renderWithProviders(<SideNavItem {...closed} subItems={[{ children: 'Child' }]} />);
+
+        expect(isExpanded()).toBe(false);
+      });
+
+      test('stays closed when isDefaultOpen is explicitly false', () => {
+        renderWithProviders(
+          <SideNavItem {...closed} isDefaultOpen={false} subItems={[{ children: 'Child', isActive: true }]} />
+        );
+
+        expect(isExpanded()).toBe(false);
+      });
+
+      test('opens when a sub-item becomes active later', () => {
+        const { rerender } = renderWithProviders(<SideNavItem {...closed} subItems={[{ children: 'Child' }]} />);
+        expect(isExpanded()).toBe(false);
+
+        rerender(
+          <PrintingProvider>
+            <SideNavItem {...closed} subItems={[{ children: 'Child', isActive: true }]} />
+          </PrintingProvider>
+        );
+
+        expect(isExpanded()).toBe(true);
+      });
+    });
+
+    test('leaves a sub-item\u2019s icon out of the tree', () => {
+      renderWithProviders(
+        <SideNavItem {...defaultProps} isDefaultOpen subItems={[{ children: 'Child', icon: 'medication' }]} />
+      );
+
+      const child = screen.getByText('Child').closest('li') as HTMLElement;
+      expect(child.querySelector('[data-name="icon"]')).toBeNull();
+      expect(screen.getByText('home')).toBeInTheDocument();
+    });
+
     test('opens subitems when isDefaultOpen=true', () => {
       renderWithProviders(<SideNavItem {...defaultProps} subItems={[{ children: 'Visible Child' }]} isDefaultOpen />);
 
@@ -207,7 +280,7 @@ describe('SideNavItem', () => {
     expect(item).toHaveAttribute('aria-label', 'Active Item');
   });
 
-  test('renders nested items with correct level', () => {
+  test('renders nested items, without their icons in the tree', () => {
     const subItems = [
       {
         children: 'Nested Item',
@@ -219,7 +292,7 @@ describe('SideNavItem', () => {
     expect(screen.getByText('Deep Item')).toBeInTheDocument();
     const nestedItem = screen.getByText('Deep Item').closest('li');
     const icon = nestedItem?.querySelector('span[data-name="icon"]');
-    expect(icon).toBeInTheDocument();
+    expect(icon).not.toBeInTheDocument();
   });
 
   test('does not toggle on unrelated keys', async () => {
@@ -243,7 +316,6 @@ describe('SideNavItem', () => {
     expect(link).not.toHaveAttribute('aria-expanded');
     expect(link).not.toHaveAttribute('aria-controls');
 
-    // The Collapse toggle button carries the disclosure state.
     const toggle = screen.getByRole('button', { name: 'sidenav.toggleSubmenuChildren' });
     expect(toggle).toHaveAttribute('aria-expanded');
     expect(toggle).toHaveAttribute('aria-controls');

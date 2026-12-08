@@ -133,7 +133,15 @@ export const UsageExample: Story = {
     ];
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', ...((!isMobile || isOpen) && { height: '100vh' }) }}>
+      // Desktop: at least the viewport height, growing with a nav that is taller than it, so the
+      // page scrolls instead of cutting the nav off. Mobile: pinned to the viewport while the menu is open.
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          ...(isMobile ? isOpen && { height: '100vh' } : { minHeight: '100vh' }),
+        }}
+      >
         <SkipLinks links={[{ href: '#usage-example-main', children: 'Liigu edasi põhisisu juurde' }]} />
         <Header toggle={<SideNav.Toggle menuOpen={isOpen} toggleMenu={() => setIsOpen(!isOpen)} />}>
           <Header.Logo

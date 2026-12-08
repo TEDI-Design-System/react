@@ -1,5 +1,5 @@
 import cn from 'classnames';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 import { useSafeId } from '../../../../../helpers';
 import { useLabels } from '../../../../../providers/label-provider';
@@ -9,19 +9,27 @@ import Link, { LinkProps } from '../../../../navigation/link/link';
 import { Tooltip } from '../../../../overlays/tooltip';
 import { SideNavItemSize } from '../../sidenav';
 import styles from '../../sidenav.module.scss';
+import { hasActiveItem, useSideNavContext } from '../../sidenav-context';
 import { SideNavDropdown } from '../sidenav-dropdown/sidenav-dropdown';
+import { renderSecondaryRows, secondaryStyles, SideNavSecondary } from '../sidenav-secondary/sidenav-secondary';
+import { SideNavGroupHeading } from './sidenav-group-heading';
+
+/** Text size of the items in a secondary sidenav */
+export type SideNavSubItemsSize = 'default' | 'small';
 
 export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> & {
   /**
-   * Icon of the item
+   * Icon before the label: an icon name, or `Icon` props. On the collapsed rail it is all that
+   * shows of the item besides its short label. Only first-level items show an icon: on a
+   * sub-item it is ignored.
    */
   icon?: string | IconWithoutBackgroundProps;
   /**
-   * Submenu items (legacy)
+   * Items of the next level, shown as one list
    */
   subItems?: SideNavItemProps<C>[];
   /**
-   * Grouped submenu items (preferred for headings)
+   * Items of the next level in groups, each with an optional `subHeading` above it
    */
   subItemGroups?: {
     subHeading?: React.ReactNode;
@@ -33,31 +41,58 @@ export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> &
    */
   subHeading?: React.ReactNode;
   /**
+   * Icon shown before the `subHeading` group title
+   */
+  subHeadingIcon?: string | IconWithoutBackgroundProps;
+  /**
+   * Text size of this item's sub-items when they show in a secondary sidenav (on the collapsed
+   * rail, or a 2nd-level item's 3rd level): `default` (16px) or `small` (14px).
+   * @default default
+   */
+  subItemsSize?: SideNavSubItemsSize;
+  /**
+   * Draw a line between this item's sub-items when they show in a secondary sidenav.
+   * @default false
+   */
+  subItemsDivided?: boolean;
+  /**
    * Shorter label shown in place of `children` while the sidenav is collapsed. Falls back to
    * `children` when omitted; the full `children` text is always kept in the hover tooltip.
    */
-  collapsedText?: string;
+  collapsedLabel?: string;
   /**
-   * Whether the sidenav is currently collapsed
+   * Whether the nav is collapsed. Set by `SideNav`; there is no need to pass it.
    */
   isCollapsed?: boolean;
   /**
-   * Whether this item with children should be open initially
+   * Whether an item with sub-items starts open. When not set, it starts open if the item or one
+   * of the items below it is active, so the current page's section shows. Has no effect in the
+   * mobile menu.
    */
   isDefaultOpen?: boolean;
   /**
-   * Height of the SideNavIem
-   * <br/> Medium/small better for dashboards
+   * Height of the item. Set by `SideNav` from its own `sideNavItemSize`; there is no need to pass it.
    * @default default
    */
   sideNavItemSize?: SideNavItemSize;
 };
 
+/**
+ * One menu item: a link, or a parent that opens its sub-items. `SideNav` renders one for every
+ * entry of `navItems`, so the props below are what such an entry accepts, on top of the link's own.
+ */
 export const SideNavItem = <C extends React.ElementType = 'a'>(
   props: SideNavItemProps<C> & {
+    /** Called when the item's link is chosen. Set by `SideNav`, which closes the mobile menu with it. */
     onItemClick?: () => void;
+    /**
+     * Nesting level of the item, counted from 1. Set by `SideNav`.
+     * @default 1
+     */
     level?: number;
     isCollapsed?: boolean;
+    /** Shows the item's `icon` below the first level, for a parent leading its mobile view. Set by `MobileNav`. */
+    showIcon?: boolean;
   }
 ) => {
   const {
@@ -71,23 +106,55 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     onItemClick,
     className,
     subHeading,
-    collapsedText,
+    subHeadingIcon,
+    subItemsSize,
+    subItemsDivided,
+    collapsedLabel,
     level = 1,
     isCollapsed = false,
-    isDefaultOpen = false,
+    showIcon = false,
+    isDefaultOpen,
     sideNavItemSize = 'default',
     ...rest
   } = props;
 
   const { getLabel } = useLabels();
-  const [isCollapsedInternal, setIsCollapsedInternal] = useState(isDefaultOpen ?? false);
+  const containsActive = hasActiveItem({ isActive, subItems, subItemGroups });
+  const [isCollapsedInternal, setIsCollapsedInternal] = useState(isDefaultOpen ?? containsActive);
+  // Opens the section when one of its pages becomes the current one later, e.g. after navigating
+  // from a link in the page content.
+  const [wasActive, setWasActive] = useState(containsActive);
+  if (wasActive !== containsActive) {
+    setWasActive(containsActive);
+    if (containsActive && isDefaultOpen === undefined) {
+      setIsCollapsedInternal(true);
+    }
+  }
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const collapseId = useSafeId('sidenav-collapse');
-  const displayTitle = isCollapsed && collapsedText ? collapsedText : children;
+  const displayTitle = isCollapsed && collapsedLabel ? collapsedLabel : children;
+  const collapsedName =
+    typeof children !== 'string'
+      ? undefined
+      : collapsedLabel && collapsedLabel !== children
+      ? `${collapsedLabel}, ${children}`
+      : children;
 
   const groupsToRender = subItemGroups ?? (subItems ? [{ subItems }] : null);
   const hasChildren = !!groupsToRender;
-  const hasTreeIndicator = level > 1 && hasChildren;
+  const isLink = !!(rest.href || rest.to);
+
+  const sideNav = useSideNavContext();
+  const secondaryId = useSafeId('tedi-sidenav-secondary');
+  const secondaryTriggerRef = useRef<HTMLButtonElement>(null);
+  const hasSecondary = !!sideNav.setOpenSecondaryId && !sideNav.isMobile && hasChildren;
+  const opensCollapsedSecondary = hasSecondary && isCollapsed && level === 1;
+  const opensSecondary = hasSecondary && !isCollapsed && level === 2;
+  const isSecondaryOpen = hasSecondary && sideNav.openSecondaryId === secondaryId;
+  const toggleSecondary = () => sideNav.setOpenSecondaryId?.(isSecondaryOpen ? null : secondaryId);
+
+  const hasTreeIndicator = level > 1 && hasChildren && !opensSecondary;
 
   const SideNavItemBEM = cn(
     styles['tedi-sidenav__item'],
@@ -95,11 +162,13 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     {
       [styles[`tedi-sidenav__item--level-${level}`]]: level > 1,
       [styles['tedi-sidenav__item--current']]: isActive,
-      [styles['tedi-sidenav__item--has-children']]: hasChildren,
+      [styles['tedi-sidenav__item--has-children']]: hasChildren && !opensSecondary,
       [styles['tedi-sidenav__item--with-tree']]: hasTreeIndicator,
     },
     className
   );
+
+  const itemIcon = level === 1 || showIcon ? icon : undefined;
 
   const getIcon = (icon: string | IconWithoutBackgroundProps) => {
     const iconBEM = cn(styles['tedi-sidenav__icon']);
@@ -130,7 +199,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     setIsCollapsedInternal(isOpen);
   };
 
-  const isLinkedParent = hasChildren && (rest.href || rest.to);
+  const isLinkedParent = hasChildren && isLink && !opensSecondary;
 
   const linkProps = {
     ...rest,
@@ -139,7 +208,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     className: cn(styles['tedi-sidenav__link'], isLinkedParent && styles['tedi-sidenav__link--has-children-link']),
     noStyle: true,
     'aria-current': isActive ? 'page' : undefined,
-    'aria-label': isCollapsed && typeof children === 'string' ? children : undefined,
+    'aria-label': isCollapsed ? collapsedName : undefined,
   } as unknown as LinkProps<C>;
 
   const renderChildren = () =>
@@ -163,16 +232,104 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
       </div>
     ));
 
+  const leadsWithLink = isLink && opensCollapsedSecondary;
+
+  const secondaryPanel = hasSecondary && (
+    <SideNavSecondary
+      id={secondaryId}
+      triggerRef={secondaryTriggerRef}
+      title={isLink ? undefined : children}
+      label={typeof children === 'string' ? children : undefined}
+      size={subItemsSize}
+      divided={subItemsDivided}
+      parentLink={
+        leadsWithLink ? (
+          <Link {...linkProps} className={secondaryStyles['tedi-sidenav-secondary__link']} aria-label={undefined}>
+            {children}
+          </Link>
+        ) : undefined
+      }
+    >
+      {renderSecondaryRows(groupsToRender ?? [], { as })}
+    </SideNavSecondary>
+  );
+
   const content = (
     <li data-name="sidenav-item" className={SideNavItemBEM}>
-      {hasChildren && isCollapsed ? (
+      {opensCollapsedSecondary ? (
+        <>
+          <Tooltip.Trigger>
+            <button
+              type="button"
+              ref={secondaryTriggerRef}
+              className={cn(styles['tedi-sidenav__link'], isSecondaryOpen && styles['tedi-sidenav__link--active'])}
+              aria-expanded={isSecondaryOpen}
+              aria-controls={secondaryId}
+              aria-label={collapsedName}
+              onClick={toggleSecondary}
+            >
+              {itemIcon && getIcon(itemIcon)}
+              <Icon
+                name="chevron_right"
+                color="white"
+                className={cn(styles['tedi-sidenav__toggle-icon'], styles['tedi-sidenav__toggle-icon--static'])}
+                size={18}
+              />
+              <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
+            </button>
+          </Tooltip.Trigger>
+          {secondaryPanel}
+        </>
+      ) : opensSecondary ? (
+        <>
+          {isLink ? (
+            <>
+              <Link {...linkProps}>
+                <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
+              </Link>
+              <button
+                type="button"
+                ref={secondaryTriggerRef}
+                className={styles['tedi-sidenav__secondary-toggle']}
+                aria-expanded={isSecondaryOpen}
+                aria-controls={secondaryId}
+                aria-label={getLabel('sidenav.toggleSubmenuChildren', { children })}
+                onClick={toggleSecondary}
+              >
+                <Icon name="chevron_right" color="inherit" className={styles['tedi-sidenav__caret']} />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              ref={secondaryTriggerRef}
+              className={cn(
+                styles['tedi-sidenav__link'],
+                styles['tedi-sidenav__link--secondary-trigger'],
+                isSecondaryOpen && styles['tedi-sidenav__link--open']
+              )}
+              aria-expanded={isSecondaryOpen}
+              aria-controls={secondaryId}
+              onClick={toggleSecondary}
+            >
+              <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
+              <Icon
+                name="chevron_right"
+                color="white"
+                className={cn(styles['tedi-sidenav__caret'], styles['tedi-sidenav__secondary-caret'])}
+              />
+            </button>
+          )}
+          {secondaryPanel}
+        </>
+      ) : hasChildren && isCollapsed ? (
         <SideNavDropdown
           trigger={
             <Tooltip.Trigger>
               <span
                 className={cn(styles['tedi-sidenav__link'], isDropdownOpen && styles['tedi-sidenav__link--active'])}
               >
-                {icon && getIcon(icon)}
+                {itemIcon && getIcon(itemIcon)}
                 <Icon name="expand_more" color="white" className={styles['tedi-sidenav__toggle-icon']} size={18} />
                 <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
               </span>
@@ -186,7 +343,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
         rest.href || rest.to ? (
           <>
             <Link {...linkProps}>
-              {icon && getIcon(icon)}
+              {itemIcon && getIcon(itemIcon)}
               <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
             </Link>
             <div className={styles['tedi-sidenav__link-collapse-wrapper']}>
@@ -225,7 +382,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
                 )}
                 aria-current={isActive ? 'page' : undefined}
               >
-                {icon && getIcon(icon)}
+                {itemIcon && getIcon(itemIcon)}
                 <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
               </span>
             }
@@ -236,26 +393,33 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
       ) : hasChildren ? (
         <>
           <Link {...linkProps}>
-            {icon && getIcon(icon)}
+            {itemIcon && getIcon(itemIcon)}
             <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
             <i className={styles['tedi-sidenav__bullet']} />
           </Link>
           {renderChildren()}
         </>
       ) : (
-        <Tooltip.Trigger>
-          <Link {...linkProps}>
-            {icon && getIcon(icon)}
-            <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
-          </Link>
-        </Tooltip.Trigger>
+        <>
+          <Tooltip.Trigger>
+            <Link {...linkProps}>
+              {itemIcon && getIcon(itemIcon)}
+              <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>
+            </Link>
+          </Tooltip.Trigger>
+        </>
       )}
     </li>
   );
 
   const wrapped =
     level === 1 && isCollapsed ? (
-      <Tooltip placement="right" focusManager={undefined}>
+      <Tooltip
+        placement="right"
+        focusManager={undefined}
+        open={isTooltipOpen && !isSecondaryOpen}
+        onToggle={setIsTooltipOpen}
+      >
         <Tooltip.Content maxWidth="medium">{children}</Tooltip.Content>
         {content}
       </Tooltip>
@@ -266,9 +430,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
   if (subHeading) {
     return (
       <>
-        <li className={styles['tedi-sidenav__group-heading']}>
-          <span className={styles['tedi-sidenav__subheading']}>{subHeading}</span>
-        </li>
+        <SideNavGroupHeading subHeading={subHeading} subHeadingIcon={subHeadingIcon} />
         {wrapped}
       </>
     );
@@ -276,3 +438,5 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
 
   return wrapped;
 };
+
+SideNavItem.displayName = 'SideNavItem';

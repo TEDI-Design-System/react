@@ -1,0 +1,356 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+
+import { isBreakpointBelow } from '../../../../../helpers';
+import { PrintingProvider } from '../../../../../providers/printing-provider/printing-provider';
+import { SideNav, SideNavProps } from '../../sidenav';
+import { SideNavItemProps } from '../sidenav-item/sidenav-item';
+
+jest.mock('../../../../../helpers', () => ({
+  ...jest.requireActual('../../../../../helpers'),
+  useBreakpoint: jest.fn(() => 'xl'),
+  isBreakpointBelow: jest.fn(() => false),
+}));
+
+const groupTitleItems: SideNavItemProps[] = [
+  { href: '#', children: 'Töölaud', icon: 'dashboard' },
+  {
+    children: 'Minu tervise ajalugu',
+    icon: 'account_circle',
+    isDefaultOpen: true,
+    subItems: [
+      { href: '#', children: 'Eelmised retseptid' },
+      {
+        children: 'Haiguslugu',
+        subItems: [
+          { href: '#2026', children: '2026' },
+          { href: '#2025', children: '2025' },
+        ],
+      },
+    ],
+  },
+  { href: '#', children: 'Minu seaded', icon: 'settings', subItems: [{ href: '#', children: 'Profiil' }] },
+];
+
+const linkItems: SideNavItemProps[] = groupTitleItems.map((item) =>
+  item.subItems
+    ? {
+        ...item,
+        href: '#parent',
+        subItems: item.subItems.map((subItem) => (subItem.subItems ? { ...subItem, href: '#haiguslugu' } : subItem)),
+      }
+    : item
+);
+
+const renderNav = (props: Omit<SideNavProps, 'ariaLabel'>) =>
+  render(
+    <PrintingProvider>
+      <SideNav ariaLabel="Menu" {...props} />
+    </PrintingProvider>
+  );
+
+const panel = () => document.querySelector<HTMLElement>('[data-name="sidenav-secondary"]');
+
+describe('SideNav secondary sidenav', () => {
+  describe('expanded nav', () => {
+    it('opens a group title parent’s 3rd level beside the nav from the whole row', () => {
+      renderNav({ navItems: groupTitleItems });
+      const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
+
+      expect(panel()).toBeNull();
+      fireEvent.click(trigger);
+
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(panel()).toHaveAttribute('id', trigger.getAttribute('aria-controls'));
+      expect(within(panel() as HTMLElement).getByText('Haiguslugu')).toBeInTheDocument();
+      expect(within(panel() as HTMLElement).getByRole('link', { name: '2026' })).toHaveFocus();
+    });
+
+    it('keeps a link parent a link and opens its 3rd level from a separate toggle', () => {
+      renderNav({ navItems: linkItems });
+
+      expect(screen.getByRole('link', { name: 'Haiguslugu' })).toHaveAttribute('href', '#haiguslugu');
+      fireEvent.click(screen.getAllByRole('button', { name: 'sidenav.toggleSubmenuChildren' })[1]);
+
+      const links = within(panel() as HTMLElement).getAllByRole('link');
+      expect(links.map((link) => link.textContent)).toEqual(['2026', '2025']);
+      expect(screen.getByRole('group', { name: 'Haiguslugu' })).toBe(panel());
+    });
+
+    it('closes from the closing button and returns focus to the trigger', () => {
+      renderNav({ navItems: groupTitleItems });
+      const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
+      fireEvent.click(trigger);
+
+      fireEvent.click(within(panel() as HTMLElement).getByRole('button', { name: 'close' }));
+
+      expect(panel()).toBeNull();
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
+  describe('collapsed nav', () => {
+    it('opens an item’s subitems beside the rail with the item as title', () => {
+      renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+
+      expect(within(panel() as HTMLElement).getByText('Minu tervise ajalugu')).toBeInTheDocument();
+      expect(within(panel() as HTMLElement).getByRole('link', { name: 'Eelmised retseptid' })).toBeInTheDocument();
+    });
+
+    it('expands a 2nd-level group title inline', () => {
+      renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      const parent = within(panel() as HTMLElement).getByRole('button', { name: 'Haiguslugu' });
+
+      expect(screen.queryByRole('link', { name: '2026' })).toBeNull();
+      fireEvent.click(parent);
+
+      expect(parent).toHaveAttribute('aria-expanded', 'true');
+      expect(within(panel() as HTMLElement).getByRole('link', { name: '2026' })).toBeInTheDocument();
+    });
+
+    it('leads a link item’s panel with its link and expands a link parent from its toggle', () => {
+      renderNav({ navItems: linkItems, isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      const secondary = within(panel() as HTMLElement);
+
+      expect(secondary.getAllByRole('link')[0]).toHaveAttribute('href', '#parent');
+      fireEvent.click(secondary.getByRole('button', { name: 'sidenav.toggleSubmenuChildren' }));
+
+      expect(secondary.getByRole('link', { name: '2025' })).toBeInTheDocument();
+    });
+
+    it('keeps one secondary sidenav open at a time', () => {
+      renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Minu seaded' }));
+
+      expect(document.querySelectorAll('[data-name="sidenav-secondary"]')).toHaveLength(1);
+      expect(within(panel() as HTMLElement).getByRole('link', { name: 'Profiil' })).toBeInTheDocument();
+    });
+  });
+
+  describe('closing', () => {
+    const open = () => {
+      renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
+      const trigger = screen.getByRole('button', { name: 'Minu tervise ajalugu' });
+      fireEvent.click(trigger);
+      return trigger;
+    };
+
+    it('closes on Escape and returns focus to the trigger', () => {
+      const trigger = open();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(panel()).toBeNull();
+      expect(trigger).toHaveFocus();
+    });
+
+    it('closes when focus leaves the panel for the page', () => {
+      open();
+      const outside = document.body.appendChild(document.createElement('button'));
+
+      fireEvent.blur(within(panel() as HTMLElement).getByRole('link', { name: 'Eelmised retseptid' }), {
+        relatedTarget: outside,
+      });
+
+      expect(panel()).toBeNull();
+      outside.remove();
+    });
+
+    it('is a group named by its title', () => {
+      open();
+
+      expect(screen.getByRole('group', { name: 'Minu tervise ajalugu' })).toBe(panel());
+    });
+
+    it('closes on a click outside', () => {
+      open();
+
+      fireEvent.click(document.body);
+
+      expect(panel()).toBeNull();
+    });
+
+    it('closes when a link in it is followed and returns focus to the trigger', () => {
+      const trigger = open();
+
+      fireEvent.click(within(panel() as HTMLElement).getByRole('link', { name: 'Eelmised retseptid' }));
+
+      expect(panel()).toBeNull();
+      expect(trigger).toHaveFocus();
+    });
+
+    it('goes on to the nav’s next control on Tab from the panel’s last one', () => {
+      open();
+      const last = within(panel() as HTMLElement).getByRole('button', { name: 'Haiguslugu' });
+
+      fireEvent.keyDown(last, { key: 'Tab' });
+
+      expect(panel()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Minu seaded' })).toHaveFocus();
+    });
+
+    it('leaves Tab to the browser when the trigger is the nav’s last control', () => {
+      renderNav({ navItems: groupTitleItems.slice(0, 2), isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      const last = within(panel() as HTMLElement).getByRole('button', { name: 'Haiguslugu' });
+
+      expect(fireEvent.keyDown(last, { key: 'Tab' })).toBe(true);
+      expect(panel()).not.toBeNull();
+    });
+
+    it('goes back to the trigger on Shift+Tab from the panel’s first control', () => {
+      const trigger = open();
+
+      fireEvent.keyDown(within(panel() as HTMLElement).getByRole('button', { name: 'close' }), {
+        key: 'Tab',
+        shiftKey: true,
+      });
+
+      expect(panel()).toBeNull();
+      expect(trigger).toHaveFocus();
+    });
+
+    it('keeps Tab inside the panel between its controls', () => {
+      open();
+
+      fireEvent.keyDown(within(panel() as HTMLElement).getByRole('link', { name: 'Eelmised retseptid' }), {
+        key: 'Tab',
+      });
+
+      expect(panel()).not.toBeNull();
+    });
+
+    it('stays closed after the nav switches to its mobile view and back', () => {
+      const nav = () => (
+        <PrintingProvider>
+          <SideNav ariaLabel="Menu" navItems={groupTitleItems} isCollapsible defaultCollapsed />
+        </PrintingProvider>
+      );
+      const { rerender } = render(nav());
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      expect(panel()).not.toBeNull();
+
+      (isBreakpointBelow as jest.Mock).mockReturnValue(true);
+      rerender(nav());
+      (isBreakpointBelow as jest.Mock).mockReturnValue(false);
+      rerender(nav());
+
+      expect(panel()).toBeNull();
+      expect(screen.getByRole('button', { name: 'sidenav.collapse' })).toBeInTheDocument();
+    });
+
+    it('hides the floating collapse toggle while open and closes when the nav is expanded', () => {
+      open();
+
+      expect(screen.queryByRole('button', { name: 'sidenav.collapse' })).toBeNull();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'sidenav.collapse' }));
+
+      expect(panel()).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Minu tervise ajalugu' })).toBeNull();
+    });
+  });
+
+  it('is default-sized and undivided by default, styled by the item’s subItemsSize and subItemsDivided', () => {
+    const item: SideNavItemProps = {
+      children: 'Ajalugu',
+      icon: 'account_circle',
+      subItems: [{ href: '#', children: 'Retseptid', icon: 'receipt_long' }],
+    };
+    const { unmount } = renderNav({ navItems: [item], isCollapsible: true, defaultCollapsed: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajalugu' }));
+
+    expect(panel()?.className).not.toMatch(/--small|--divided/);
+    expect(within(panel() as HTMLElement).getByRole('link', { name: /Retseptid/ })).not.toHaveTextContent(
+      'receipt_long'
+    );
+    unmount();
+
+    renderNav({
+      navItems: [{ ...item, subItemsSize: 'small', subItemsDivided: true }],
+      isCollapsible: true,
+      defaultCollapsed: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajalugu' }));
+
+    expect(panel()?.className).toMatch(/--small/);
+    expect(panel()?.className).toMatch(/--divided/);
+    expect(screen.getByRole('button', { name: 'Ajalugu' })).not.toHaveAttribute('subitemssize');
+  });
+
+  const mockNavRect = (navRect: Partial<DOMRect>) => {
+    jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(900);
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (this.dataset.name === 'sidenav' ? navRect : { top: 0, left: 0 }) as DOMRect;
+    });
+  };
+
+  it('opens beside the nav, from the nav top clamped to the viewport, and ends with the nav', () => {
+    mockNavRect({ top: -40, right: 96, left: 0, bottom: 800 });
+    renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+
+    expect(panel()).toHaveStyle({ top: '0px', left: '96px', height: '800px' });
+    jest.restoreAllMocks();
+  });
+
+  it('moves left over the nav when there is no room beside it', () => {
+    jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(320);
+    jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(900);
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.name === 'sidenav') return { top: 0, right: 240, left: 0, bottom: 800 } as DOMRect;
+      if (this.dataset.name === 'sidenav-secondary') return { width: 240 } as DOMRect;
+      return { top: 0, left: 0 } as DOMRect;
+    });
+    renderNav({ navItems: groupTitleItems });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+
+    expect(panel()).toHaveStyle({ left: '80px' });
+    jest.restoreAllMocks();
+  });
+
+  it('sizes and divides a nested list on the rail from its own item', () => {
+    const items: SideNavItemProps[] = [
+      {
+        children: 'Ajalugu',
+        icon: 'account_circle',
+        subItems: [
+          {
+            children: 'Haiguslugu',
+            isDefaultOpen: true,
+            subItemsSize: 'small',
+            subItemsDivided: true,
+            subItems: [{ href: '#2026', children: '2026' }],
+          },
+        ],
+      },
+    ];
+    renderNav({ navItems: items, isCollapsible: true, defaultCollapsed: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajalugu' }));
+
+    const nested = within(panel() as HTMLElement)
+      .getByRole('link', { name: '2026' })
+      .closest('ul');
+
+    expect(panel()?.className).not.toMatch(/--small|--divided/);
+    expect(nested).toHaveClass('tedi-sidenav-secondary__list--small', 'tedi-sidenav-secondary__list--divided');
+  });
+
+  it('ends at the viewport bottom when the nav runs past it', () => {
+    mockNavRect({ top: 84, right: 96, left: 0, bottom: 1400 });
+    renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+
+    expect(panel()).toHaveStyle({ top: '84px', height: '816px' });
+    jest.restoreAllMocks();
+  });
+});

@@ -1,0 +1,87 @@
+.tedi-sidenav-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-grid-gutters-08);
+  padding: var(--navigation-vertical-item-padding-y-sm) var(--navigation-vertical-item-padding-left-level-1);
+  margin-top: auto;
+  border-top: var(--separator-thickness-md) solid var(--navigation-vertical-item-border);
+
+  &--sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background-color: var(--navigation-vertical-item-background-default);
+  }
+
+  &--collapsed {
+    padding: 0;
+  }
+
+  &__title {
+    padding-top: var(--layout-grid-gutters-08);
+    font-size: var(--body-extra-small-bold-size);
+    font-weight: var(--body-extra-small-bold-weight);
+    line-height: var(--body-extra-small-bold-line-height);
+    color: var(--navigation-vertical-group-title-text);
+    text-transform: uppercase;
+  }
+
+  [class*='tedi-label'],
+  [class*='tedi-form-label'] {
+    color: var(--general-text-white);
+  }
+
+  [class*='tedi-separator'] {
+    border-color: var(--navigation-vertical-item-border);
+  }
+}
+
+.tedi-sidenav-footer-collapsed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--navigation-vertical-item-inner-spacing-sm);
+  align-items: center;
+  width: 100%;
+  min-height: var(--navigation-vertical-item-min-height-large);
+  padding: var(--navigation-vertical-item-padding-y) var(--navigation-vertical-item-padding-x-sm);
+  font-size: var(--navigation-vertical-text-size-sm);
+  line-height: var(--body-regular-line-height);
+  color: var(--navigation-vertical-item-text-default);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+
+  &:hover {
+    background: var(--navigation-vertical-item-background-hover);
+  }
+
+  &:focus-visible {
+    position: relative;
+    z-index: 1;
+
+    // Transparent, so it only shows in forced-colors mode, which drops the shadow.
+    outline: var(--tedi-borders-02) solid transparent;
+    outline-offset: calc(-1 * var(--tedi-borders-02));
+    background: var(--navigation-vertical-item-background-focus);
+    box-shadow: var(--sidenav-focus-ring);
+  }
+
+  &__icon {
+    position: relative;
+    display: flex;
+  }
+
+  &__caret {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + var(--layout-grid-gutters-04));
+    transform: translateY(-50%);
+  }
+
+  &__text {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

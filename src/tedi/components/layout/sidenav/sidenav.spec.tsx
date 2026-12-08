@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
 import MobileNavToggle from '../mobile-nav/components/mobile-nav-toggle/mobile-nav-toggle';
@@ -25,12 +25,12 @@ describe('SideNav', () => {
   const defaultProps = {
     ariaLabel: 'Test Navigation',
     linkAs: 'a' as const,
-    showDividers: true,
+    divided: true,
     className: '',
     mobileBreakpoint: 'tablet' as const,
     showMobileOverlay: true,
     isMobileOpen: true,
-    isCollapsed: false,
+    isCollapsible: true,
     onMenuToggle: jest.fn(),
     onCollapseToggle: jest.fn(),
     navItems: mockNavItems,
@@ -78,10 +78,10 @@ describe('SideNav', () => {
     expect(screen.getByRole('navigation')).toHaveClass('custom-class');
   });
 
-  test('shows dividers when showDividers is true', () => {
-    render(<SideNav {...defaultProps} showDividers={true} />);
+  test('shows dividers when divided is true', () => {
+    render(<SideNav {...defaultProps} divided={true} />);
 
-    expect(screen.getByRole('navigation')).toHaveClass('tedi-sidenav--has-dividers');
+    expect(screen.getByRole('navigation')).toHaveClass('tedi-sidenav--divided');
   });
 
   test('does not call onMenuToggle unnecessarily in controlled state', () => {
@@ -110,5 +110,129 @@ describe('SideNav', () => {
     );
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  test('renders the header and footer, keeping the floating collapse toggle for a custom header', () => {
+    render(<SideNav {...defaultProps} header={<div>Header content</div>} footer={<div>Footer content</div>} />);
+
+    expect(screen.getByText('Header content')).toBeInTheDocument();
+    expect(screen.getByText('Footer content')).toBeInTheDocument();
+    expect(MobileNavToggle).toHaveBeenCalled();
+  });
+
+  test('hides the header on the collapsed rail and brings back the floating collapse toggle', () => {
+    render(<SideNav {...defaultProps} defaultCollapsed header={<div>Header content</div>} />);
+
+    expect(screen.queryByText('Header content')).not.toBeInTheDocument();
+    expect(MobileNavToggle).toHaveBeenCalled();
+  });
+
+  test('passes the header and footer to the mobile view', () => {
+    (useBreakpoint as jest.Mock).mockReturnValue('md');
+    (isBreakpointBelow as jest.Mock).mockReturnValue(true);
+    const header = <div>Header content</div>;
+    const footer = <div>Footer content</div>;
+
+    render(<SideNav {...defaultProps} header={header} footer={footer} />);
+
+    expect(SideNavMobile).toHaveBeenCalledWith(expect.objectContaining({ header, footer }), expect.anything());
+  });
+
+  describe('collapsing', () => {
+    const mockToggle = () =>
+      (MobileNavToggle as jest.Mock).mockImplementation(({ toggleMenu }) => (
+        <button onClick={() => toggleMenu()} data-testid="collapse-toggle" />
+      ));
+    const nav = () => screen.getByRole('navigation');
+    const collapsedClass = 'tedi-sidenav--collapsed';
+
+    beforeEach(mockToggle);
+
+    test('has no collapse toggle unless collapsible', () => {
+      render(<SideNav ariaLabel="Menu" navItems={mockNavItems} defaultCollapsed />);
+
+      expect(screen.queryByTestId('collapse-toggle')).not.toBeInTheDocument();
+      expect(nav()).not.toHaveClass(collapsedClass);
+    });
+
+    test('shows icons only while collapsed when showCollapsedLabels is false', () => {
+      render(
+        <SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed showCollapsedLabels={false} />
+      );
+
+      expect(nav()).toHaveClass('tedi-sidenav--icons-only');
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      expect(nav()).not.toHaveClass('tedi-sidenav--icons-only');
+    });
+
+    test('keeps its own state from defaultCollapsed', () => {
+      const onCollapseToggle = jest.fn();
+      render(
+        <SideNav
+          ariaLabel="Menu"
+          navItems={mockNavItems}
+          isCollapsible
+          defaultCollapsed
+          onCollapseToggle={onCollapseToggle}
+        />
+      );
+      expect(nav()).toHaveClass(collapsedClass);
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+
+      expect(nav()).not.toHaveClass(collapsedClass);
+      expect(onCollapseToggle).toHaveBeenCalledWith(false);
+    });
+
+    test('follows a controlled isCollapsed and leaves the state to the parent', () => {
+      const onCollapseToggle = jest.fn();
+      const props = { ariaLabel: 'Menu', navItems: mockNavItems, isCollapsible: true, onCollapseToggle };
+      const { rerender } = render(<SideNav {...props} isCollapsed={false} />);
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      expect(onCollapseToggle).toHaveBeenCalledWith(true);
+      expect(nav()).not.toHaveClass(collapsedClass);
+
+      rerender(<SideNav {...props} isCollapsed={true} />);
+      expect(nav()).toHaveClass(collapsedClass);
+    });
+
+    test('moves focus to the toggle only for the change its click caused', () => {
+      jest.useFakeTimers();
+      (MobileNavToggle as jest.Mock).mockImplementation(({ toggleMenu, getReferenceProps }) => (
+        <button onClick={() => toggleMenu()} data-testid="collapse-toggle" {...getReferenceProps?.()} />
+      ));
+      const props = { ariaLabel: 'Menu', navItems: mockNavItems, isCollapsible: true };
+      const { rerender } = render(<SideNav {...props} isCollapsed={false} />);
+
+      // The parent ignores the click, then changes the state on its own later.
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      act(() => {
+        jest.runAllTimers();
+      });
+      rerender(<SideNav {...props} isCollapsed={true} />);
+      expect(screen.getByTestId('collapse-toggle')).not.toHaveFocus();
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      rerender(<SideNav {...props} isCollapsed={false} />);
+      expect(screen.getByTestId('collapse-toggle')).toHaveFocus();
+      jest.useRealTimers();
+    });
+
+    test('keeps the deprecated isCollapsed-only use working, with a warning', () => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { rerender } = render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsed={false} />);
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('`isCollapsed` without `isCollapsible`'));
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      expect(nav()).toHaveClass(collapsedClass);
+
+      // Only the starting state: a later prop change is ignored, as before.
+      rerender(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsed={false} />);
+      expect(nav()).toHaveClass(collapsedClass);
+
+      warn.mockRestore();
+    });
   });
 });

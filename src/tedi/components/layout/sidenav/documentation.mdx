@@ -39,6 +39,7 @@ const MyPage = () => {
           <SideNav
             ariaLabel="Main"
             isMobileOpen={isOpen}
+            onMenuToggle={setIsOpen}
             navItems={[
               { children: 'Dashboard', href: '/' },
               { children: 'Settings', href: '/settings' },
@@ -56,6 +57,7 @@ const MyPage = () => {
 ```
 
 > **Position it with your own CSS — TEDI ships no positioning utilities.**
+>
 > `fixed`, `absolute`, `relative`, `sticky`, `top-0`, `h-full` and `z-50` are **not** in
 > the TEDI stylesheet; only the flex / gap / align / justify / text / order families are.
 > Class names on DS components are hashed and not public API.
@@ -67,6 +69,26 @@ const MyPage = () => {
 > **Item labels are `children`, not `label`.** `navItems` entries are `LinkProps` plus
 > `icon` / `subItems` / `subItemGroups`.
 
+> **Pass `onMenuToggle` together with `isMobileOpen`.** The open mobile menu closes itself
+> (Escape, choosing a link, a click on the overlay) through it.
+
+---
+
+## Navigation levels
+
+An item with `subItems` (or `subItemGroups`) is a parent. Give it `href` or `to` when it has a
+page of its own; without them it is a group title that only opens its sub-items.
+
+- **Expanded desktop nav:** a 1st-level parent expands its 2nd level inline, on a tree. A
+  2nd-level parent opens its 3rd level in a secondary sidenav beside the nav.
+- **Collapsed rail:** a parent opens its sub-items in a secondary sidenav beside the rail.
+- **Mobile:** each parent drills into a view of its own, with buttons back. A parent with its
+  own page leads its view as a link; a group title heads it as a title.
+
+A group-title parent opens its sub-items from its whole row. On desktop, a parent with its own
+page stays a link and opens them from a separate › button. On mobile every parent drills in from
+its whole row, and a parent's own page opens from its view.
+
 ---
 
 ## Component Props
@@ -74,15 +96,48 @@ const MyPage = () => {
 ### `SideNav`
 
 ```tsx
-| Prop               | Type                             | Default    | Description                           |
-| ------------------ | -------------------------------- | ---------- | ------------------------------------- |
-| `ariaLabel`        | `string`                         | —          | Accessible label for the nav          |
-| `navItems`         | `SideNavItemProps[]`             | —          | Menu item definitions                 |
-| `isMobileOpen`     | `boolean`                        | —          | Controls open state (controlled mode) |
-| `isCollapsed`      | `boolean`                        | `false`    | Shows icons/short labels only         |
-| `onCollapseToggle` | `(isCollapsed: boolean) => void` | —          | Collapse toggle callback              |
-| `mobileBreakpoint` | `'mobile' \| 'tablet'`           | `'tablet'` | Defines when to switch to mobile view |
-| `showDividers`     | `boolean`                        | `true`     | Show item dividers                    |
+| Prop                    | Type                             | Default     | Description                                                          |
+| ----------------------- | -------------------------------- | ----------- | -------------------------------------------------------------------- |
+| `ariaLabel`             | `string`                         | —           | Accessible label for the nav                                         |
+| `navItems`              | `SideNavItemProps[]`             | —           | Menu item definitions (see below)                                    |
+| `linkAs`                | `React.ElementType`              | `'a'`       | Component every menu link renders as, e.g. a router's `Link`         |
+| `isMobileOpen`          | `boolean`                        | —           | Mobile menu open state (controlled mode)                             |
+| `onMenuToggle`          | `(isOpen: boolean) => void`      | —           | Called when the mobile menu opens or closes                          |
+| `showMobileOverlay`     | `boolean`                        | `true`      | Open the mobile menu as an overlay; `false` renders it in place      |
+| `mobileBreakpoint`      | `'mobile' \| 'tablet'`           | `'tablet'`  | Below `md` (`mobile`) or `lg` (`tablet`) the mobile menu shows       |
+| `isCollapsible`         | `boolean`                        | `false`     | Shows the collapse toggle                                            |
+| `defaultCollapsed`      | `boolean`                        | `false`     | Starts collapsed (uncontrolled)                                      |
+| `isCollapsed`           | `boolean`                        | —           | Collapsed state (controlled mode)                                    |
+| `onCollapseToggle`      | `(isCollapsed: boolean) => void` | —           | Collapse toggle callback                                             |
+| `showCollapsedLabels`   | `boolean`                        | `true`      | Labels under the icons when collapsed                                |
+| `sideNavItemSize`       | `'default' \| 'medium' \| 'small'` | `'default'` | Height of the first-level items on desktop                         |
+| `divided`               | `boolean`                        | `true`      | Dividers between items (on mobile, between the main menu's items)    |
+| `showMobileHeadingIcon` | `boolean`                        | `false`     | Item's icon in its mobile view's heading, or on its leading link     |
+| `backToMainMenuLabel`   | `string`                         | —           | Overrides the mobile "back to main menu" text                        |
+| `backToParentMenuLabel` | `string`                         | —           | Text after the parent's name on the mobile per-level back button     |
+| `header`                | `ReactNode`                      | —           | Content above the menu, usually `SideNav.Header`                     |
+| `footer`                | `ReactNode`                      | —           | Content below the menu, usually `SideNav.Footer`                     |
+| `id`                    | `string`                         | —           | Id of the `<nav>` element                                            |
+| `className`             | `string`                         | —           | Additional class name for the `<nav>` element                        |
+```
+
+### `navItems` entries (`SideNavItemProps`)
+
+Link props (`href`, `to`, `isActive`, …) plus:
+
+```tsx
+| Prop              | Type                                      | Default     | Description                                                       |
+| ----------------- | ----------------------------------------- | ----------- | ----------------------------------------------------------------- |
+| `children`        | `ReactNode`                               | —           | Item label                                                        |
+| `icon`            | `string \| IconWithoutBackgroundProps`    | —           | Icon before the label; first-level items only                     |
+| `subItems`        | `SideNavItemProps[]`                      | —           | Items of the next level                                           |
+| `subItemGroups`   | `{ subHeading?, subItems }[]`             | —           | Items of the next level in groups, each with an optional title    |
+| `subHeading`      | `ReactNode`                               | —           | Group title above this item, starting a new group                 |
+| `subHeadingIcon`  | `string \| IconWithoutBackgroundProps`    | —           | Icon before the `subHeading`                                      |
+| `collapsedLabel`  | `string`                                  | —           | Shorter label on the collapsed rail                               |
+| `isDefaultOpen`   | `boolean`                                 | —           | Whether a parent starts open; by default, when it holds the active page |
+| `subItemsSize`    | `'default' \| 'small'`                    | `'default'` | Text size of the sub-items in a secondary sidenav (16px or 14px)  |
+| `subItemsDivided` | `boolean`                                 | `false`     | Lines between the sub-items in a secondary sidenav                |
 ```
 
 ---
@@ -96,11 +151,56 @@ const MyPage = () => {
 Use this component to toggle the mobile menu or collapse state (when `variant="collapse"`).
 
 ```tsx
-| Prop         | Type                     | Default    | Description                                 |
-| ------------ | ------------------------ | ---------- | ------------------------------------------- |
-| `menuOpen`   | `boolean`                | —          | Current open/collapse state                 |
-| `toggleMenu` | `() => void`             | —          | Toggle function                             |
-| `variant`    | `'mobile' \| 'collapse'` | `'mobile'` | Type of toggle (mobile or sidebar collapse) |
+| Prop         | Type                                                  | Default    | Description                                       |
+| ------------ | ----------------------------------------------------- | ---------- | ------------------------------------------------- |
+| `menuOpen`   | `boolean`                                             | —          | Current open/collapse state                       |
+| `toggleMenu` | `(open: boolean) => void`                             | —          | Toggle function                                   |
+| `variant`    | `'mobile' \| 'collapse'`                              | `'mobile'` | Type of toggle (mobile or sidebar collapse)       |
+| `showLabel`  | `boolean`                                             | `false`    | Shows the label below the icon (mobile)            |
+| `label`      | `ReactNode \| ((menuOpen: boolean) => ReactNode)`     | —          | Overrides the label text                          |
+| `className`  | `string`                                              | —          | Additional class name                             |
+```
+
+---
+
+### `SideNav.Header` and `SideNav.Footer`
+
+Pass them through `header` and `footer`. The header holds an optional logo, the collapse toggle
+when the nav is collapsible, and your own content below them; it is hidden on the collapsed rail.
+The footer is pinned below the menu.
+
+```tsx
+<SideNav
+  ariaLabel="Main"
+  navItems={navItems}
+  isCollapsible
+  header={<SideNav.Header logo={<img src="/logo.svg" alt="Organisation" />}>…</SideNav.Header>}
+  footer={
+    <SideNav.Footer
+      collapsedItem={
+        <SideNav.FooterCollapsedItem icon="account_circle" caret aria-label="Mari Maasikas">
+          Mari
+        </SideNav.FooterCollapsedItem>
+      }
+    >
+      …
+    </SideNav.Footer>
+  }
+/>
+```
+
+```tsx
+| Component                     | Prop            | Type        | Default | Description                                                    |
+| ----------------------------- | --------------- | ----------- | ------- | -------------------------------------------------------------- |
+| `SideNav.Header`              | `logo`          | `ReactNode` | —       | Logo at the top of the header                                  |
+|                               | `children`      | `ReactNode` | —       | Content below the logo, e.g. an organisation switch            |
+| `SideNav.Footer`              | `children`      | `ReactNode` | —       | Footer content, e.g. account or language actions               |
+|                               | `collapsedItem` | `ReactNode` | —       | Shown instead of `children` on the collapsed rail              |
+|                               | `sticky`        | `boolean`   | `true`  | Keeps the footer in view while a long menu scrolls             |
+| `SideNav.FooterTitle`         | `children`      | `ReactNode` | —       | Title for a group of footer actions                            |
+| `SideNav.FooterCollapsedItem` | `icon`          | `string`    | —       | Icon above the short label on the collapsed rail               |
+|                               | `caret`         | `boolean`   | `false` | Shows a › next to the icon (visual only)                       |
+|                               | `children`      | `ReactNode` | —       | Short label; pass the full name as `aria-label` when shortened |
 ```
 
 ---
@@ -109,7 +209,8 @@ Use this component to toggle the mobile menu or collapse state (when `variant="c
 
 - Wrap `SideNav` in a container with manual `position` styling.
 - Use the `SideNav.Toggle` for better UX on both mobile and desktop views.
-- You **must** pass `isMobileOpen` and manage the open state manually in controlled mode.
+- You **must** pass `isMobileOpen` and manage the open state manually in controlled mode, with
+  `onMenuToggle` so the open menu can close itself.
 
 ---
 
@@ -125,16 +226,21 @@ By default, `SideNav` switches to a mobile view at the `tablet` breakpoint. You 
 
 ## Storybook Example
 
+The mobile menu starts closed, as a page loads:
+
 ```tsx
-const [isOpen, setIsOpen] = useState(true);
+const [isOpen, setIsOpen] = useState(false);
 
 return (
   <>
     <SideNav.Toggle menuOpen={isOpen} toggleMenu={() => setIsOpen(!isOpen)} />
-    <SideNav {...args} isMobileOpen={isOpen} />
+    <SideNav {...args} isMobileOpen={isOpen} onMenuToggle={setIsOpen} />
   </>
 );
 ```
+
+The stories that show the desktop nav's properties and states need a screen at least 992px wide;
+on a smaller one they show a note instead.
 
 ---
 

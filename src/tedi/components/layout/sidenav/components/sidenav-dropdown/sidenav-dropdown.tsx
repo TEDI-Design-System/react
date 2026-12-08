@@ -15,9 +15,13 @@ import React, { useState } from 'react';
 import { useLabels } from '../../../../../providers/label-provider';
 import { StylePortal } from '../../../../../providers/style-provider/style-portal';
 import Link from '../../../../navigation/link/link';
+import { linkAttributes } from '../../sidenav-context';
 import { SideNavItemProps } from '../sidenav-item/sidenav-item';
 import styles from './sidenav-dropdown.module.scss';
 
+/**
+ * @deprecated `SideNav` opens the sub-items of a collapsed item in a secondary sidenav instead.
+ */
 type SideNavDropdownProps<C extends React.ElementType = 'a'> = {
   /**
    * The element that opens the dropdown on click (the collapsed sidenav item). Rendered as the
@@ -34,7 +38,8 @@ type SideNavDropdownProps<C extends React.ElementType = 'a'> = {
    */
   onOpenChange?: (isOpen: boolean) => void;
   /**
-   * Element type rendered for each item link (e.g. a router `Link`). Defaults to `a`.
+   * Component each item link renders as, e.g. a router's `Link`
+   * @default a
    */
   as?: C;
 };
@@ -46,6 +51,10 @@ type Group<C extends React.ElementType> = {
   subItems: SideNavItemProps<C>[];
 };
 
+/**
+ * Popup menu of grouped links that opens from a trigger on click.
+ * @deprecated `SideNav` opens the sub-items of a collapsed item in a secondary sidenav instead.
+ */
 export const SideNavDropdown = <C extends React.ElementType = 'a'>({
   trigger,
   groups,
@@ -83,7 +92,8 @@ export const SideNavDropdown = <C extends React.ElementType = 'a'>({
         )}
       >
         <Link
-          {...item}
+          {...(linkAttributes(item) as typeof item)}
+          isActive={item.isActive}
           role="menuitem"
           aria-haspopup={hasChildren ? 'true' : undefined}
           aria-expanded={hasChildren ? open : undefined}
@@ -181,3 +191,5 @@ export const SideNavDropdown = <C extends React.ElementType = 'a'>({
     </>
   );
 };
+
+SideNavDropdown.displayName = 'SideNavDropdown';

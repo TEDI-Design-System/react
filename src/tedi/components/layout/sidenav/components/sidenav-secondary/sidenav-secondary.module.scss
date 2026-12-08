@@ -1,0 +1,240 @@
+// Secondary sidenav: the white panel beside the nav.
+// TODO(core#189): use the --navigation-vertical-*-secondary tokens once core has them; general
+// tokens with the same values stand in for them.
+
+.tedi-sidenav-secondary {
+  --_tree-width: 18px;
+
+  position: fixed;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--navigation-vertical-item-width-default);
+  max-width: 100vw;
+  overflow-y: auto;
+  color: var(--dropdown-item-default-text);
+  background: var(--general-surface-primary);
+  border-top: var(--general-border-width-default) solid var(--general-border-primary);
+  box-shadow: 0 1px 5px 0 var(--general-effect-colors-elevation-general-primary);
+}
+
+.tedi-sidenav-secondary__overlay {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  background: var(--general-surface-overlay);
+}
+
+.tedi-sidenav-secondary__header {
+  display: flex;
+  gap: var(--layout-grid-gutters-08);
+  align-items: center;
+  padding: var(--modal-heading-padding-y-sm) var(--modal-heading-padding-x-sm);
+  background: var(--modal-background);
+}
+
+.tedi-sidenav-secondary__title {
+  flex: 1 0 0;
+  font-size: var(--heading-subtitle-small-size);
+  font-weight: var(--heading-subtitle-regular-weight);
+  line-height: var(--heading-subtitle-small-line-height);
+  color: var(--general-text-secondary);
+  text-transform: uppercase;
+}
+
+.tedi-sidenav-secondary__close {
+  margin-left: auto;
+}
+
+.tedi-sidenav-secondary__list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tedi-sidenav-secondary,
+.tedi-sidenav-secondary__list--nested {
+  --_font-size: var(--navigation-vertical-text-size);
+  --_line-height: var(--body-regular-line-height);
+}
+
+.tedi-sidenav-secondary--small,
+.tedi-sidenav-secondary__list--small {
+  --_font-size: var(--navigation-vertical-text-size-sm);
+  --_line-height: var(--body-small-regular-line-height);
+}
+
+.tedi-sidenav-secondary__list--divided > .tedi-sidenav-secondary__item {
+  border-bottom: var(--separator-thickness-md) solid var(--general-border-primary);
+}
+
+.tedi-sidenav-secondary__item {
+  position: relative;
+  list-style: none;
+}
+
+.tedi-sidenav-secondary .tedi-sidenav-secondary__item--parent {
+  border-bottom: var(--separator-thickness-md) solid var(--general-border-primary);
+}
+
+.tedi-sidenav-secondary__group-title {
+  padding: var(--layout-grid-gutters-08) var(--navigation-vertical-item-padding-right) var(--layout-grid-gutters-04)
+    var(--navigation-vertical-item-padding-left-level-1);
+  font-size: var(--body-small-bold-size);
+  font-weight: var(--body-bold-weight);
+  line-height: var(--body-small-bold-line-height);
+  color: var(--general-text-tertiary);
+  text-transform: uppercase;
+}
+
+.tedi-sidenav-secondary__row {
+  display: flex;
+  align-items: center;
+
+  &:hover {
+    color: var(--dropdown-item-hover-text);
+    background: var(--dropdown-item-hover-background);
+  }
+
+  .tedi-sidenav-secondary__link {
+    flex: 1 0 0;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}
+
+.tedi-sidenav-secondary__link {
+  display: flex;
+  gap: var(--navigation-vertical-item-inner-spacing-sm);
+  align-items: center;
+  width: 100%;
+  min-height: var(--navigation-vertical-item-min-height-small);
+  padding: var(--navigation-vertical-item-padding-y-sm) var(--navigation-vertical-item-padding-right)
+    var(--navigation-vertical-item-padding-y-sm) var(--navigation-vertical-item-padding-left-level-1);
+  font: inherit;
+  font-size: var(--_font-size);
+  line-height: var(--_line-height);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+
+  &:hover {
+    color: var(--dropdown-item-hover-text);
+    background: var(--dropdown-item-hover-background);
+  }
+
+  &:focus-visible {
+    // Transparent, so it only shows in forced-colors mode, which drops the shadow.
+    outline: var(--tedi-borders-02) solid transparent;
+    outline-offset: calc(-1 * var(--tedi-borders-02));
+    box-shadow: var(--sidenav-focus-ring-inset);
+  }
+
+  &[aria-current='page'] {
+    font-weight: var(--body-bold-weight);
+    color: var(--dropdown-item-active-text);
+    background: var(--dropdown-item-active-background);
+  }
+}
+
+.tedi-sidenav-secondary__caret {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--general-icon-secondary);
+  transition: transform 0.2s ease-in-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  .tedi-sidenav-secondary__link:hover &,
+  .tedi-sidenav-secondary__link[aria-current='page'] & {
+    color: inherit;
+  }
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}
+
+.tedi-sidenav-secondary__toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  margin-right: var(--navigation-vertical-item-padding-right);
+  color: var(--general-icon-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--button-radius-sm);
+
+  &:hover,
+  &:active {
+    color: var(--dropdown-item-hover-text);
+    background: var(--button-main-neutral-icon-only-background-active);
+  }
+
+  &:focus-visible {
+    outline: var(--tedi-borders-02) solid transparent;
+    outline-offset: calc(-1 * var(--tedi-borders-02));
+    box-shadow: var(--sidenav-focus-ring);
+  }
+
+  .tedi-sidenav-secondary__caret {
+    margin: 0;
+    color: inherit;
+  }
+}
+
+.tedi-sidenav-secondary__item--tree {
+  --_tree-center: calc(var(--navigation-vertical-item-padding-left-level-2) + var(--_tree-width) / 2);
+
+  &::before,
+  &::after {
+    position: absolute;
+    left: var(--_tree-center);
+    z-index: 1;
+    content: '';
+    background-color: var(--navigation-vertical-tree-neutral-default);
+  }
+
+  &::before {
+    top: 0;
+    width: var(--tedi-borders-01);
+    height: 100%;
+  }
+
+  &::after {
+    top: 50%;
+    width: calc(var(--_tree-width) / 2);
+    height: var(--tedi-borders-01);
+  }
+
+  &:last-child::before {
+    height: 50%;
+  }
+
+  .tedi-sidenav-secondary__link {
+    min-height: auto;
+    padding-left: calc(
+      var(--navigation-vertical-item-padding-left-level-2) + var(--_tree-width) +
+        var(--navigation-vertical-item-inner-spacing-sm)
+    );
+  }
+}
+
+.tedi-sidenav-secondary--divided
+  > .tedi-sidenav-secondary__list
+  > .tedi-sidenav-secondary__item:not(.tedi-sidenav-secondary__item--tree) {
+  border-bottom: var(--separator-thickness-md) solid var(--general-border-primary);
+}

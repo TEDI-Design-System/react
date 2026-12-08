@@ -16,10 +16,23 @@ $toggle-button-width: 3.5rem;
     display: none;
   }
 
+  &.tedi-mobile-nav-toggle--open:not(.tedi-mobile-nav-toggle--collapse),
+  &.tedi-mobile-nav-toggle--open:not(.tedi-mobile-nav-toggle--collapse):hover {
+    background-color: var(--navigation-vertical-item-background-hover);
+  }
+
+  &.tedi-mobile-nav-toggle:not(.tedi-mobile-nav-toggle--collapse):focus-visible:not(:disabled) {
+    // Transparent, so it only shows in forced-colors mode, which drops the shadow.
+    outline: var(--tedi-borders-02) solid transparent;
+    outline-offset: calc(-1 * var(--tedi-borders-02));
+    box-shadow: 0 0 0 1px var(--general-effect-colors-focus-outset-inner-shadow),
+      0 0 0 3px var(--general-effect-colors-focus-outset-outer-shadow);
+  }
+
   &.tedi-mobile-nav-toggle--collapse {
     position: absolute;
-    top: calc(var(--navigation-vertical-item-min-height-medium) / 5.5);
-    right: calc(var(--button-sm-icon-size) / 2 * -1);
+    top: calc(var(--layout-grid-gutters-16) + var(--layout-grid-gutters-04));
+    right: calc(var(--layout-grid-gutters-12) * -1);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -27,6 +40,10 @@ $toggle-button-width: 3.5rem;
     height: var(--button-sm-icon-size);
     min-height: var(--button-sm-icon-size);
     border-radius: var(--tedi-radius-08);
+
+    &.tedi-mobile-nav-toggle--open {
+      top: var(--layout-grid-gutters-16);
+    }
 
     @include breakpoints.media-breakpoint-down(md) {
       display: none;
@@ -54,11 +71,6 @@ $toggle-button-width: 3.5rem;
 
     &:active {
       background-color: var(--button-main-primary-background-active);
-    }
-
-    &:focus-visible {
-      outline: var(--tedi-borders-02) solid var(--tedi-primary-400);
-      outline-offset: -2px;
     }
 
     @include breakpoints.media-breakpoint-up(lg) {

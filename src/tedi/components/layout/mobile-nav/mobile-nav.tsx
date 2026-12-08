@@ -7,6 +7,7 @@ import { warnDeprecated } from '../../../helpers/warn-deprecated/warn-deprecated
 import { useLabels } from '../../../providers/label-provider';
 import { Icon } from '../../base/icon/icon';
 import Button from '../../buttons/button/button';
+import { SideNavGroupHeading } from '../sidenav/components/sidenav-item/sidenav-group-heading';
 import { SideNavItem, SideNavItemProps } from '../sidenav/components/sidenav-item/sidenav-item';
 import styles from '../sidenav/sidenav.module.scss';
 
@@ -45,26 +46,76 @@ type NavigationLevel<C extends React.ElementType> = {
 };
 
 export type MobileNavProps<C extends React.ElementType = 'a'> = {
+  /**
+   * First-level items. An item nests further levels through its `subItems` or `subItemGroups`.
+   */
   navItems: SideNavItemProps<C>[];
+  /**
+   * Accessible name of the navigation landmark, e.g. "Main menu"
+   */
   ariaLabel: string;
+  /**
+   * Component every menu link renders as, e.g. a router's `Link`
+   * @default a
+   */
   linkAs?: C;
+  /**
+   * Whether the menu is open. Nothing renders while it is closed.
+   */
   isOpen: boolean;
+  /**
+   * Called when the menu asks to close: on Escape, on choosing a link, or on a click on the overlay
+   */
   onClose: () => void;
+  /**
+   * Opens the menu as an overlay that dims the page, locks its scroll and traps focus. When
+   * `false`, the open menu renders in place.
+   * @default true
+   */
   showOverlay?: boolean;
+  /**
+   * Id of the `<nav>` element
+   */
   id?: string;
+  /**
+   * Additional class name for the `<nav>` element
+   */
   className?: string;
   /**
    * Overrides the "back to main menu" text on the top-level back button.
    * Falls back to the localised `sidenav.backToMainMenu` label.
    */
-  backToMainMenuText?: string;
+  backToMainMenuLabel?: string;
   /**
-   * Overrides the "back to menu" suffix on the per-level back button (shown after the parent's
-   * name). Falls back to the localised `sidenav.backtoMenu` label.
+   * Text added after the parent's name on the per-level back button, which shows the name alone
+   * by default.
    */
-  backToMenuText?: string;
+  backToParentMenuLabel?: string;
+  /**
+   * Shows an item's icon before its name in the heading of the view its sub-items open in. Has no
+   * effect on an item without an `icon`.
+   * @default false
+   */
+  showHeadingIcon?: boolean;
+  /**
+   * Adds a divider between the main menu's items.
+   * @default true
+   */
+  divided?: boolean;
+  /**
+   * Content above the main menu (e.g. `SideNav.Header`). Hidden once a submenu is open.
+   */
+  header?: React.ReactNode;
+  /**
+   * Content below the main menu (e.g. `SideNav.Footer`). Hidden once a submenu is open.
+   */
+  footer?: React.ReactNode;
 };
 
+/**
+ * The mobile menu `SideNav` switches to on small viewports: each level with sub-items opens as its
+ * own view with a button back. Use it directly only for a mobile-only menu.
+ */
 export const MobileNav = <C extends React.ElementType = 'a'>({
   navItems,
   ariaLabel,
@@ -74,12 +125,20 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
   showOverlay = true,
   id,
   className,
-  backToMainMenuText,
-  backToMenuText,
+  backToMainMenuLabel,
+  backToParentMenuLabel,
+  showHeadingIcon = false,
+  divided = true,
+  header,
+  footer,
 }: MobileNavProps<C>) => {
   const { getLabel } = useLabels();
   const [navigationStack, setNavigationStack] = useState<NavigationLevel<C>[]>([{ items: navItems }]);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const triggers = useRef(new Map<SideNavItemProps<C>, HTMLElement>());
+  // Where focus goes once the view has changed: into the new view, or back to the row that opened it.
+  const pendingFocus = useRef<'first' | SideNavItemProps<C> | null>(null);
   const [overlayTop, setOverlayTop] = useState<string>('var(--layout-header-height)');
   const trapsFocus = isOpen && showOverlay;
 
@@ -95,6 +154,25 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
   useEffect(() => {
     setNavigationStack([{ items: navItems }]);
   }, [navItems]);
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+
+    if (target === 'first') {
+      listRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    } else if (target) {
+      triggers.current.get(target)?.focus();
+    }
+  }, [navigationStack]);
+
+  const setTrigger = (item: SideNavItemProps<C>) => (element: HTMLElement | null) => {
+    if (element) {
+      triggers.current.set(item, element);
+    } else {
+      triggers.current.delete(item);
+    }
+  };
 
   useIsomorphicLayoutEffect(() => {
     if (!isOpen || !showOverlay || typeof document === 'undefined') return undefined;
@@ -155,6 +233,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
 
     const nextLevelItems = item.subItemGroups?.flatMap((group) => group.subItems) || item.subItems || [];
 
+    pendingFocus.current = 'first';
     setNavigationStack([
       ...navigationStack,
       {
@@ -166,13 +245,16 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
   };
 
   const handleBackClick = () => {
+    pendingFocus.current = currentLevel.parent ?? null;
     setNavigationStack(navigationStack.slice(0, -1));
   };
 
   const handleBackToRoot = () => {
+    pendingFocus.current = navigationStack[1]?.parent ?? null;
     setNavigationStack([navigationStack[0]]);
   };
 
+  const parentIcon = showHeadingIcon ? currentLevel.parent?.icon : undefined;
   const parentHasChildren = currentLevel.parent?.subItems?.length ?? currentLevel.parent?.subItemGroups?.length;
   const shouldRenderSubheading = navigationStack.length > 1 && !(currentLevel.renderParentLink && parentHasChildren);
 
@@ -193,19 +275,27 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
       }
 
       return (
-        <li className={classNames(styles['tedi-sidenav__item'], styles['tedi-sidenav__item--mobile'])}>
-          <button onClick={() => handleItemClick(item)} className={styles['tedi-sidenav__link']}>
-            {item.icon && (
-              <Icon
-                name={typeof item.icon === 'string' ? item.icon : item.icon.name}
-                color="white"
-                className={styles['tedi-sidenav__icon']}
-              />
-            )}
-            <span className={styles['tedi-sidenav__title']}>{item.children}</span>
-            <Icon name="expand_more" color="white" className={styles['tedi-sidenav__toggle-icon']} />
-          </button>
-        </li>
+        <>
+          {item.subHeading && <SideNavGroupHeading subHeading={item.subHeading} subHeadingIcon={item.subHeadingIcon} />}
+          <li className={classNames(styles['tedi-sidenav__item'], styles['tedi-sidenav__item--mobile'])}>
+            <button
+              type="button"
+              ref={setTrigger(item)}
+              onClick={() => handleItemClick(item)}
+              className={styles['tedi-sidenav__link']}
+            >
+              {item.icon && (
+                <Icon
+                  name={typeof item.icon === 'string' ? item.icon : item.icon.name}
+                  color="white"
+                  className={styles['tedi-sidenav__icon']}
+                />
+              )}
+              <span className={styles['tedi-sidenav__title']}>{item.children}</span>
+              <Icon name="chevron_right" color="white" className={styles['tedi-sidenav__toggle-icon']} />
+            </button>
+          </li>
+        </>
       );
     }
 
@@ -216,8 +306,8 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
     const isLink = !!(item.href || item.to);
     const hasChildren = !!(item.subItems || item.subItemGroups);
 
-    if (isLink) {
-      const itemContent = (
+    if (isLink && !hasChildren) {
+      return (
         <SideNavItem
           {...item}
           as={linkAs}
@@ -227,34 +317,48 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
           className={classNames(styles['tedi-sidenav__sub-item'], item.className)}
         />
       );
-
-      return itemContent;
     }
 
     return (
-      <li className={classNames(styles['tedi-sidenav__item'])}>
-        <Button
-          noStyle
-          onClick={() => (hasChildren ? handleItemClick(item) : onClose())}
-          className={styles['tedi-sidenav__link']}
+      <>
+        {item.subHeading && <SideNavGroupHeading subHeading={item.subHeading} subHeadingIcon={item.subHeadingIcon} />}
+        <li
+          className={classNames(
+            styles['tedi-sidenav__item'],
+            styles['tedi-sidenav__sub-item'],
+            styles[`tedi-sidenav__item--level-${level}`]
+          )}
         >
-          <span className={styles['tedi-sidenav__title']}>{item.children}</span>
-          {hasChildren ? (
-            <Icon name="expand_more" color="white" className={styles['tedi-sidenav__toggle-icon']} />
-          ) : null}
-        </Button>
-      </li>
+          <Button
+            noStyle
+            ref={hasChildren ? setTrigger(item) : undefined}
+            onClick={() => (hasChildren ? handleItemClick(item) : onClose())}
+            className={styles['tedi-sidenav__link']}
+          >
+            <span className={styles['tedi-sidenav__title']}>{item.children}</span>
+            {hasChildren ? (
+              <Icon name="chevron_right" color="white" className={styles['tedi-sidenav__toggle-icon']} />
+            ) : null}
+          </Button>
+        </li>
+      </>
     );
   };
 
   const content = (
     <nav
       data-name="mobile-sidenav"
-      className={classNames(styles['tedi-sidenav'], styles['tedi-sidenav--mobile'], className)}
+      className={classNames(
+        styles['tedi-sidenav'],
+        styles['tedi-sidenav--mobile'],
+        { [styles['tedi-sidenav--divided']]: divided },
+        className
+      )}
       aria-label={ariaLabel}
       id={id}
       {...(trapsFocus ? getFloatingProps({ ref: refs.setFloating }) : {})}
     >
+      {isRootLevel && header}
       <div className={styles['tedi-sidenav__list']}>
         {!isRootLevel && (
           <div className={styles['tedi-sidenav__back-buttons']}>
@@ -265,7 +369,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
                 className={classNames(styles['tedi-sidenav__link'], styles['tedi-sidenav__back-button'])}
               >
                 <Icon name="arrow_back" size={18} color="white" />
-                <span>{backToMainMenuText ?? getLabel('sidenav.backToMainMenu')}</span>
+                <span>{backToMainMenuLabel || getLabel('sidenav.backToMainMenu')}</span>
               </Button>
             )}
 
@@ -277,9 +381,11 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
               >
                 <Icon name="arrow_back" size={18} color="white" />
                 <span>
-                  {navigationStack[navigationStack.length - 1]?.parent?.children +
-                    ' ' +
-                    (backToMenuText ?? getLabel('sidenav.backtoMenu'))}
+                  {!backToParentMenuLabel && (
+                    <span className={styles['tedi-sidenav__back-button-prefix']}>{getLabel('sidenav.back')}, </span>
+                  )}
+                  {navigationStack[navigationStack.length - 2]?.parent?.children}
+                  {backToParentMenuLabel && ` ${backToParentMenuLabel}`}
                 </span>
               </Button>
             )}
@@ -287,23 +393,43 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
         )}
       </div>
       {shouldRenderSubheading && (
-        <div className={classNames(styles['tedi-sidenav__subheading'], styles['tedi-sidenav__subheading--mobile'])}>
+        <div
+          className={classNames(styles['tedi-sidenav__subheading'], styles['tedi-sidenav__subheading--mobile'], {
+            [styles['tedi-sidenav__subheading--with-icon']]: parentIcon,
+          })}
+        >
+          {parentIcon && (
+            <Icon size={16} color="inherit" {...(typeof parentIcon === 'string' ? { name: parentIcon } : parentIcon)} />
+          )}
           {currentLevel.parent?.children}
         </div>
       )}
-      <ul className={styles['tedi-sidenav__list']}>
+      <ul
+        ref={listRef}
+        className={classNames(styles['tedi-sidenav__list'], isRootLevel && styles['tedi-sidenav__list--root'])}
+      >
         {currentLevel.renderParentLink && currentLevel.parent && (
-          <li className={styles['tedi-sidenav__list-item']}>
-            <div className={classNames(styles['tedi-sidenav__collapse'])}>
-              {renderMobileItem(currentLevel.parent, navigationStack.length)}
-            </div>
-          </li>
+          <SideNavItem
+            {...currentLevel.parent}
+            subItems={undefined}
+            subItemGroups={undefined}
+            subHeading={undefined}
+            as={linkAs}
+            level={navigationStack.length}
+            showIcon={showHeadingIcon}
+            onItemClick={onClose}
+            className={classNames(
+              styles['tedi-sidenav__sub-item'],
+              styles['tedi-sidenav__item--mobile-parent'],
+              currentLevel.parent.className
+            )}
+          />
         )}
-        {!currentLevel.renderParentLink &&
-          currentLevel.items.map((item, index) => (
-            <React.Fragment key={item.id || index}>{renderMobileItem(item, navigationStack.length)}</React.Fragment>
-          ))}
+        {currentLevel.items.map((item, index) => (
+          <React.Fragment key={item.id || index}>{renderMobileItem(item, navigationStack.length)}</React.Fragment>
+        ))}
       </ul>
+      {isRootLevel && footer}
     </nav>
   );
 
@@ -333,6 +459,8 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
     content
   );
 };
+
+MobileNav.displayName = 'MobileNav';
 
 /**
  * @deprecated Use `MobileNav` (same component, vendor-neutral name). Kept for
