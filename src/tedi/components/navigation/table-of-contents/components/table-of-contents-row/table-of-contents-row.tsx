@@ -82,7 +82,7 @@ export const TableOfContentsRow = ({ node, depth, index, numberPrefix }: TableOf
     const prefersReducedMotion =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    container.scrollBy({ top: delta, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    container.scrollBy({ top: delta, behavior: prefersReducedMotion ? 'instant' : 'smooth' });
   }, [scrollActiveIntoView, isSelected, activeIdChanged, isFirstRow]);
 
   const numberBase = numberPrefix ? `${numberPrefix}.${index + 1}` : `${index + 1}`;

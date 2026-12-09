@@ -40,8 +40,8 @@ type TableOfContentsBreakpointProps = {
    */
   sticky?: boolean;
   /**
-   * Keep the active item in view in the TOC's own scroll area, scrolling back to the top for the
-   * first item so the heading shows.
+   * Keep the active item in view in the nearest scroll area (the sticky card or your own scrollable
+   * wrapper), also revealing the heading for the first item; respects `prefers-reduced-motion`.
    * @default false
    */
   scrollActiveIntoView?: boolean;

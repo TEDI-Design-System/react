@@ -501,7 +501,7 @@ describe('TableOfContents', () => {
       charlieRow.getBoundingClientRect = () => rect(500, 540);
 
       rerenderWith('c');
-      expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+      expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
     });
   });
 });
