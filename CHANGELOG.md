@@ -1,3 +1,10 @@
+# [21.1.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.1-rc.1...react-21.1.0-rc.1) (2026-12-09)
+
+
+### Features
+
+* **table-of-contents:** add scroll-spy hook for the active item [#1220](https://github.com/TEDI-Design-System/react/issues/1220) ([#1226](https://github.com/TEDI-Design-System/react/issues/1226)) ([085e820](https://github.com/TEDI-Design-System/react/commit/085e820ff4c81fe8883005b7e8e5630c375f65bf))
+
 ## [21.0.1-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.0...react-21.0.1-rc.1) (2026-11-30)
 
 
