@@ -102,6 +102,30 @@ describe('ButtonContent component', () => {
     expect(removeLoader).toHaveBeenCalledWith(addLoader.mock.calls[0][0].id);
   });
 
+  it('announces a switch into loading on a button focused inside a shadow root', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const addLoader = jest.fn();
+    const renderButton = (isLoading: boolean) => (
+      <AccessibilityContext.Provider value={{ addLoader, removeLoader: jest.fn() }}>
+        <ButtonContent {...defaultProps} isLoading={isLoading} />
+      </AccessibilityContext.Provider>
+    );
+
+    const { rerender, unmount } = render(renderButton(false), { container: shadowRoot as unknown as HTMLElement });
+    const button = shadowRoot.querySelector('button') as HTMLButtonElement;
+    button.focus();
+    // `document.activeElement` is the shadow host here, not the button.
+    expect(document.activeElement).toBe(host);
+
+    rerender(renderButton(true));
+    expect(addLoader).toHaveBeenCalledTimes(1);
+
+    unmount();
+    host.remove();
+  });
+
   it('uses loadingLabel for the description and the announcement', () => {
     const addLoader = jest.fn();
     const renderButton = (isLoading: boolean) => (
@@ -159,6 +183,27 @@ describe('ButtonContent component', () => {
     );
     const link = screen.getByText('Next').closest('a') as HTMLAnchorElement;
     expect(fireEvent.click(link)).toBe(false);
+  });
+
+  it('drops href from a loading anchor but keeps its link role and tab stop', () => {
+    const renderLink = (isLoading: boolean) => (
+      <ButtonContent {...defaultProps} as="a" href="/next" isLoading={isLoading}>
+        Next
+      </ButtonContent>
+    );
+    const { rerender } = render(renderLink(true));
+    const link = screen.getByRole('link', { name: 'Next' });
+
+    // No href, so "Open link in new tab" can't bypass the click handlers.
+    expect(link).not.toHaveAttribute('href');
+    expect(link).toHaveAttribute('tabindex', '0');
+    link.focus();
+    expect(link).toHaveFocus();
+
+    rerender(renderLink(false));
+    expect(link).toHaveAttribute('href', '/next');
+    expect(link).not.toHaveAttribute('role');
+    expect(link).not.toHaveAttribute('tabindex');
   });
 
   it('blocks middle-clicks only while loading', () => {

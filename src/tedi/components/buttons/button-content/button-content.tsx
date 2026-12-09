@@ -3,6 +3,7 @@ import cn from 'classnames';
 import React, { forwardRef, useContext, useEffect, useId, useRef } from 'react';
 
 import { AllowedHTMLTags, PolymorphicComponentPropWithRef, PolymorphicRef } from '../../../helpers/polymorphic/types';
+import { getActiveElementInRoot } from '../../../helpers/shadow-dom';
 import { AccessibilityContext } from '../../../providers/accessibility-provider/accessibility-provider';
 import { useLabels } from '../../../providers/label-provider';
 import { UnknownType } from '../../../types/commonTypes';
@@ -136,9 +137,6 @@ const InternalButtonContent = forwardRef(
 
     const accessibility = useContext(AccessibilityContext);
     const loaderId = useId();
-    // `removeLoader` changes identity on every update, so the cleanup reads the latest one.
-    const removeLoaderRef = useRef(accessibility?.removeLoader);
-    removeLoaderRef.current = accessibility?.removeLoader;
     const wasLoadingRef = useRef(isLoading);
     const elementRef = useRef<HTMLElement>(null);
     const mergedRef = useMergeRefs([elementRef, ref]);
@@ -148,14 +146,17 @@ const InternalButtonContent = forwardRef(
       const isSwitch = isLoading && !wasLoadingRef.current;
       wasLoadingRef.current = isLoading;
       // Focus-only, so buttons loading elsewhere don't interrupt with an assertive message.
-      if (!isSwitch || !accessibility || elementRef.current !== document.activeElement) return;
+      const element = elementRef.current;
+      // `getActiveElementInRoot`, as `document.activeElement` is the shadow host for focus inside a shadow root.
+      if (!isSwitch || !accessibility || !element || getActiveElementInRoot(element) !== element) return;
 
-      accessibility.addLoader({
+      const { addLoader, removeLoader } = accessibility;
+      addLoader({
         id: loaderId,
         mountLabel: loadingLabel || getLabel('button.loading'),
         politeness: 'assertive',
       });
-      return () => removeLoaderRef.current?.(loaderId);
+      return () => removeLoader(loaderId);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoading]);
     const hasIcon = icon || iconLeft || iconRight;
@@ -250,10 +251,17 @@ const InternalButtonContent = forwardRef(
 
     const buttonText = getButtonText(children);
     const loadingDescriptionId = `${loaderId}-loading`;
+    // Without `href` a loading link can't be opened from the context menu ("Open link in new tab"),
+    // so the link role and the tab stop it loses with `href` are set explicitly.
+    const loadingAnchorProps =
+      isLoading && Component === 'a'
+        ? { href: undefined, role: rest.role ?? 'link', tabIndex: rest.tabIndex ?? 0 }
+        : undefined;
     const buttonElement = (
       <Component
         data-name="button-content"
         {...rest}
+        {...loadingAnchorProps}
         aria-disabled={isLoading || rest['aria-disabled']}
         aria-describedby={cn(rest['aria-describedby'], isLoading && loadingDescriptionId) || undefined}
         onClick={onClickHandler}

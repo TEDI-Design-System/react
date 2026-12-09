@@ -108,7 +108,7 @@ export const MapButton = forwardRef<HTMLButtonElement, MapButtonProps>((props, r
   const buttonContent = (
     <>
       {isLoading ? (
-        <Spinner size={size === 'small' ? 16 : 18} className={styles['tedi-map-button__icon']} />
+        <Spinner size={size === 'small' ? 16 : 18} className={styles['tedi-map-button__icon']} decorative />
       ) : (
         icon && <Icon name={icon} className={styles['tedi-map-button__icon']} size={resolveIconSize()} />
       )}
