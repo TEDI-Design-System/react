@@ -1,3 +1,10 @@
+# [21.1.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.1...react-21.1.0-rc.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **table-of-contents:** scroll to top when first item becomes active [#993](https://github.com/TEDI-Design-System/react/issues/993) ([#1227](https://github.com/TEDI-Design-System/react/issues/1227)) ([1377e58](https://github.com/TEDI-Design-System/react/commit/1377e58d276cb161036e141ca4829ffbe2ff567a))
+
 # [21.1.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.1-rc.1...react-21.1.0-rc.1) (2026-12-09)
 
 
