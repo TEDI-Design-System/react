@@ -53,6 +53,8 @@ Chromatic snapshots each component through one hidden `VisualTest` story, at mob
 
 `npm run test` fails when a docs story has no block. A story that only demonstrates behaviour (form integration, a controlled-state demo) opts out with `parameters: { visualTest: false }`. The full rules are in section 9 of [stories.md](.agents/skills/contributing/references/stories.md).
 
+Chromatic builds once a pull request is approved, and again on `rc` after the merge. A change with no visual effect (ARIA attributes, logic, tests only) does not need either build: label the pull request `skip-chromatic` before approving it. Both builds are then skipped. Running the Chromatic workflow by hand still builds.
+
 ## Accessibility check
 
 Every pull request to `rc` or `main` runs an automated accessibility check (axe, through the Storybook test runner) on all `src/tedi/` stories. Violations in components the pull request changes fail the check. Violations elsewhere are reported as warnings.

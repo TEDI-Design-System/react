@@ -135,6 +135,11 @@ files. This is the part of this document worth maintaining by hand.
 - **`TableCard` is `Table`'s readable mobile form.** Below a breakpoint, render a list of
   `TableCard` (each row a stacked `<dl>` of label / value pairs with its own title / status /
   actions) instead of collapsing columns; swap via `useBreakpoint` + `isBreakpointBelow(bp, 'md')`.
+- **`useScrollSpy` over a hand-written `IntersectionObserver` for `TableOfContents`.** The TOC is
+  controlled via `activeId`; `useScrollSpy({ ids, scrollContainer, offset })` returns that id plus
+  `scrollToSection(id)` for the item links' click handlers. Sections are looked up when `ids` changes,
+  so add an id only once its section is rendered, and pass a scroll container from callback-ref
+  state rather than `ref.current`.
 - **`Rating` is a native `radiogroup`, not a decorative widget.** It renders real radios, so it's
   keyboard-navigable (arrow keys) and form-submittable like any radio group.
 
