@@ -32,7 +32,7 @@
   --sidenav-item-background-selected-hover: color-mix(
     in srgb,
     var(--navigation-vertical-item-background-active) 66.5%,
-    black
+    var(--tedi-neutral-900)
   );
   --sidenav-item-min-height: var(--navigation-vertical-item-min-height-large);
   --sidenav-link-padding-y: var(--layout-grid-gutters-08);
