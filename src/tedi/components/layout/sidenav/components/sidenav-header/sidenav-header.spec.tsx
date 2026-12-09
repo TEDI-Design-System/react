@@ -39,6 +39,14 @@ describe('SideNavHeader', () => {
     expect(screen.getByText('Metsavedu OÜ')).toBeInTheDocument();
   });
 
+  it('draws the separator unless it is turned off', () => {
+    const { container, rerender } = render(<SideNavHeader />);
+    expect(container.firstChild).not.toHaveClass('tedi-sidenav-header--no-separator');
+
+    rerender(<SideNavHeader separator={false} />);
+    expect(container.firstChild).toHaveClass('tedi-sidenav-header--no-separator');
+  });
+
   it('renders the collapse toggle only for a collapsible desktop nav', () => {
     renderHeader();
     expect(screen.queryByRole('button', { name: 'sidenav.collapse' })).not.toBeInTheDocument();

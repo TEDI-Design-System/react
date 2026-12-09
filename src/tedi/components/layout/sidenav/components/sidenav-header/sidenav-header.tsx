@@ -16,6 +16,11 @@ export interface SideNavHeaderProps {
    */
   children?: React.ReactNode;
   /**
+   * Draws a line below the header
+   * @default true
+   */
+  separator?: boolean;
+  /**
    * Additional class name
    */
   className?: string;
@@ -24,8 +29,10 @@ export interface SideNavHeaderProps {
 /**
  * Header of `SideNav`, passed through its `header` prop. Holds the collapse toggle when the
  * nav is collapsible; SideNav hides it while collapsed.
+ *
+ * Use it only when the page has no Header component; with a Header, the logo belongs there.
  */
-export const SideNavHeader = ({ logo, children, className }: SideNavHeaderProps): JSX.Element => {
+export const SideNavHeader = ({ logo, children, separator = true, className }: SideNavHeaderProps): JSX.Element => {
   const { getLabel } = useLabels();
   const { isCollapsible, isMobile, toggleCollapse, setHasHeaderToggle } = useSideNavContext();
   const hasToggle = isCollapsible && !isMobile;
@@ -41,7 +48,13 @@ export const SideNavHeader = ({ logo, children, className }: SideNavHeaderProps)
   }, [hasToggle, setHasHeaderToggle]);
 
   return (
-    <div className={cn(styles['tedi-sidenav-header'], className)}>
+    <div
+      className={cn(
+        styles['tedi-sidenav-header'],
+        { [styles['tedi-sidenav-header--no-separator']]: !separator },
+        className
+      )}
+    >
       <div className={styles['tedi-sidenav-header__content']}>
         {logo && <div className={styles['tedi-sidenav-header__logo']}>{logo}</div>}
         {hasToggle && (

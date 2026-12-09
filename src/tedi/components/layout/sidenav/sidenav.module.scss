@@ -11,15 +11,36 @@
   --sidenav-tree-branch-width: 14px;
   --sidenav-tree-container: 24px;
   --sidenav-tree-bullet-size: 8px;
+  --sidenav-item-gap: var(--navigation-vertical-item-inner-spacing);
   --collapsed-title-max-width: 5rem;
   --collapsed-menu-width: 6rem;
+  --collapsed-icons-only-menu-width: 4rem;
   --sidenav-focus-ring: 0 0 0 1px var(--general-effect-colors-focus-outset-inner-shadow),
     0 0 0 3px var(--general-effect-colors-focus-outset-outer-shadow);
+  --sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02) var(--navigation-vertical-item-text-focus);
   --sidenav-focus-ring-inset: inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
     inset 0 0 0 3px var(--general-effect-colors-focus-outset-inner-shadow);
 }
 
+// TODO(core#189): remove once core has the `selected-hover` token. In the dark theme the selected
+// hover is lighter than the selected background, so it cannot be derived the same way.
+:global(.tedi-theme--dark) .tedi-sidenav {
+  --sidenav-item-background-selected-hover: var(--tedi-neutral-750);
+}
+
 .tedi-sidenav {
+  --sidenav-item-background-selected-hover: color-mix(
+    in srgb,
+    var(--navigation-vertical-item-background-active) 66.5%,
+    black
+  );
+  --sidenav-item-min-height: var(--navigation-vertical-item-min-height-large);
+  --sidenav-link-padding-y: var(--layout-grid-gutters-08);
+  --sidenav-link-padding-right: var(--layout-grid-gutters-12);
+  --sidenav-split-padding-right: var(--layout-grid-gutters-12);
+  --sidenav-caret-button-size: 2rem;
+  --sidenav-sublink-padding-y: var(--layout-grid-gutters-08);
+
   position: relative;
   z-index: var(--z-index-sidenav);
   display: flex;
@@ -214,6 +235,9 @@
 }
 
 .tedi-sidenav__item {
+  --sidenav-link-min-height: calc(1.5rem + 2 * var(--sidenav-link-padding-y));
+  --sidenav-link-outer-y: calc((var(--sidenav-item-min-height) - var(--sidenav-link-min-height)) / 2);
+
   display: flex;
   flex-direction: row;
   background-color: var(--navigation-vertical-item-background-default);
@@ -238,6 +262,14 @@
   }
 }
 
+.tedi-sidenav__item span[class^='row'] span[class^='col']:first-child > .tedi-sidenav__link {
+  padding-right: 0;
+}
+
+.tedi-sidenav__item span[class^='row'] span[class^='col']:last-child {
+  padding-left: calc(var(--sidenav-item-gap) - var(--layout-grid-gutters-04));
+}
+
 .tedi-sidenav__item--with-tree .tedi-sidenav__item.tedi-sidenav__sub-item .tedi-sidenav__link,
 .tedi-sidenav__item--level-2 .tedi-sidenav__link {
   min-height: var(--navigation-vertical-dropdown-item);
@@ -245,8 +277,7 @@
   padding-bottom: var(--navigation-vertical-item-padding-y);
   /* stylelint-disable-next-line operator-no-newline-after */
   padding-left: calc(
-    var(--navigation-vertical-item-padding-right) + var(--sidenav-tree-container) +
-      var(--navigation-vertical-item-inner-spacing)
+    var(--navigation-vertical-item-padding-right) + var(--sidenav-tree-container) + var(--sidenav-item-gap)
   );
 }
 
@@ -266,18 +297,53 @@
   );
 }
 
+.tedi-sidenav__item:has(> .tedi-sidenav__link--has-children-link + .tedi-sidenav__link-collapse-wrapper) {
+  display: grid;
+  grid-template-rows: minmax(var(--sidenav-item-min-height), auto) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tedi-sidenav__item .tedi-sidenav__link--has-children-link:has(+ .tedi-sidenav__link-collapse-wrapper) {
+  align-self: center;
+  min-height: var(--sidenav-link-min-height);
+  padding: var(--sidenav-link-padding-y) var(--sidenav-link-padding-right) var(--sidenav-link-padding-y)
+    var(--layout-grid-gutters-08);
+  margin: var(--layout-grid-gutters-04) calc(var(--sidenav-split-padding-right) + var(--sidenav-caret-button-size))
+    var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
+  border-radius: var(--button-radius-sm);
+
+  @media (hover: hover) {
+    &:hover .tedi-sidenav__title {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    background-color: transparent;
+    box-shadow: var(--sidenav-focus-ring-link);
+  }
+}
+
+.tedi-sidenav__item--current > .tedi-sidenav__link--has-children-link:has(+ .tedi-sidenav__link-collapse-wrapper):hover,
+.tedi-sidenav__item.tedi-sidenav__item--current
+  > .tedi-sidenav__link--has-children-link
+  + .tedi-sidenav__link-collapse-wrapper
+  button[class*='tedi-collapse-button']:hover {
+  background-color: var(--sidenav-item-background-selected-hover);
+}
+
 .tedi-sidenav__item
   .tedi-sidenav__link--has-children-link
   + .tedi-sidenav__link-collapse-wrapper
   button[class*='tedi-collapse-button'] {
   position: absolute;
-  top: calc((var(--navigation-vertical-item-min-height-large) - var(--button-xs-icon-size)) / 2);
-  right: var(--navigation-vertical-item-padding-right);
+  top: var(--sidenav-link-outer-y);
+  right: var(--sidenav-split-padding-right);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--button-xs-icon-size);
-  height: var(--button-xs-icon-size);
+  width: var(--sidenav-caret-button-size);
+  height: var(--sidenav-link-min-height);
   background: transparent;
   border-radius: var(--button-radius-sm);
 
@@ -293,7 +359,7 @@
     z-index: 1;
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--sidenav-focus-ring);
+    box-shadow: var(--sidenav-focus-ring-link);
   }
 }
 
@@ -301,7 +367,10 @@
   border-bottom: var(--separator-thickness-md) solid var(--navigation-vertical-item-border);
 }
 
-.tedi-sidenav--divided .tedi-sidenav__list--root > .tedi-sidenav__item--mobile:first-child {
+.tedi-sidenav--divided
+  > .tedi-sidenav__list:first-child
+  + .tedi-sidenav__list--root
+  > .tedi-sidenav__item--mobile:first-child {
   border-top: var(--separator-thickness-md) solid var(--navigation-vertical-item-border);
 }
 
@@ -315,46 +384,64 @@
   background-color: var(--navigation-vertical-item-background-active);
 }
 
+.tedi-sidenav__item--medium,
+.tedi-sidenav__item--compact {
+  --sidenav-item-gap: var(--navigation-vertical-item-inner-spacing-sm);
+  --sidenav-link-padding-y: var(--layout-grid-gutters-04);
+  --sidenav-link-padding-right: var(--layout-grid-gutters-08);
+  --sidenav-split-padding-right: var(--navigation-vertical-item-padding-right);
+  --sidenav-caret-button-size: 1.5rem;
+  --sidenav-tree-branch-width: calc(var(--sidenav-tree-container) / 2 + 2px);
+
+  .tedi-sidenav__sub-item .tedi-sidenav__link {
+    min-height: auto;
+  }
+
+  .tedi-sidenav__item--has-children {
+    &::before {
+      margin-top: calc(var(--navigation-vertical-item-min-height-small) / 2);
+    }
+  }
+}
+
 .tedi-sidenav__item--medium {
+  --sidenav-tree-container: var(--navigation-vertical-item-icon-md);
+  --sidenav-item-min-height: var(--navigation-vertical-item-min-height-medium);
+
   .tedi-sidenav__link {
     min-height: var(--navigation-vertical-item-min-height-medium);
     padding-top: var(--navigation-vertical-item-padding-y-md);
     padding-bottom: var(--navigation-vertical-item-padding-y-md);
-    font-size: var(--navigation-vertical-text-size-sm);
-    line-height: var(--body-small-regular-line-height);
   }
 
   .tedi-sidenav__sub-item .tedi-sidenav__link {
-    min-height: auto;
     padding-top: var(--navigation-vertical-item-padding-y);
     padding-bottom: var(--navigation-vertical-item-padding-y);
-    font-size: var(--navigation-vertical-text-size-sm);
-  }
-
-  .tedi-sidenav__sub-item .tedi-sidenav__title {
-    line-height: var(--body-small-regular-line-height);
   }
 
   .tedi-sidenav__icon {
     font-size: var(--navigation-vertical-item-icon-md);
   }
-
-  .tedi-sidenav__item--has-children {
-    &::before {
-      margin-top: calc(var(--navigation-vertical-item-min-height-small) / 2);
-
-      @include breakpoints.media-breakpoint-down(lg) {
-        margin-top: calc(var(--navigation-vertical-item-min-height-small) / 2);
-      }
-    }
-  }
 }
 
-.tedi-sidenav__item--small {
+.tedi-sidenav__item--compact {
+  --sidenav-tree-container: var(--navigation-vertical-item-icon-sm);
+  --sidenav-sublink-padding-y: var(--layout-grid-gutters-04);
+  --sidenav-item-min-height: var(--navigation-vertical-item-min-height-small);
+
   .tedi-sidenav__link {
     min-height: var(--navigation-vertical-item-min-height-small);
     padding-top: var(--navigation-vertical-item-padding-y-sm);
     padding-bottom: var(--navigation-vertical-item-padding-y-sm);
+  }
+
+  .tedi-sidenav__icon {
+    font-size: var(--navigation-vertical-item-icon-sm);
+  }
+}
+
+.tedi-sidenav__item--text-small {
+  .tedi-sidenav__link {
     font-size: var(--navigation-vertical-text-size-sm);
     line-height: var(--body-small-regular-line-height);
   }
@@ -362,27 +449,11 @@
   .tedi-sidenav__sub-item .tedi-sidenav__title {
     line-height: var(--body-small-regular-line-height);
   }
+}
 
-  .tedi-sidenav__sub-item .tedi-sidenav__link {
-    min-height: auto;
-    padding-top: var(--navigation-vertical-item-padding-y-sm);
-    padding-bottom: var(--navigation-vertical-item-padding-y-sm);
-    font-size: var(--navigation-vertical-text-size-sm);
-  }
-
-  .tedi-sidenav__icon {
-    font-size: var(--navigation-vertical-item-icon-sm);
-  }
-
-  .tedi-sidenav__item--has-children {
-    &::before {
-      margin-top: calc(var(--navigation-vertical-item-min-height-small) / 2);
-
-      @include breakpoints.media-breakpoint-down(lg) {
-        margin-top: calc(var(--navigation-vertical-item-min-height-small) / 2);
-      }
-    }
-  }
+.tedi-sidenav--collapsed .tedi-sidenav__item {
+  --sidenav-tree-container: 24px;
+  --sidenav-tree-branch-width: 14px;
 }
 
 .tedi-sidenav--collapsed .tedi-sidenav__item .tedi-sidenav__link {
@@ -397,8 +468,12 @@
   font-size: var(--navigation-vertical-item-icon);
 }
 
+.tedi-sidenav--collapsed.tedi-sidenav--icons-only {
+  width: var(--collapsed-icons-only-menu-width);
+}
+
 .tedi-sidenav--icons-only .tedi-sidenav__item .tedi-sidenav__link {
-  min-height: 0;
+  min-height: var(--navigation-vertical-item-min-height-medium);
 }
 
 button.tedi-sidenav__link {
@@ -433,7 +508,7 @@ button.tedi-sidenav__link.tedi-sidenav__back-button {
   position: relative;
   display: flex;
   flex-grow: 1;
-  gap: var(--navigation-vertical-item-inner-spacing);
+  gap: var(--sidenav-item-gap);
   align-items: center;
   min-height: var(--navigation-vertical-item-min-height-large);
   padding: var(--navigation-vertical-item-padding-y) var(--navigation-vertical-item-padding-right)
@@ -621,7 +696,11 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   font-size: var(--navigation-vertical-item-icon-md);
 }
 
-.tedi-sidenav__item--small .tedi-sidenav__caret {
+.tedi-sidenav__item--compact .tedi-sidenav__caret {
+  font-size: var(--navigation-vertical-item-icon-sm);
+}
+
+.tedi-sidenav__item--compact button[class*='tedi-collapse-button'] span[class*='tedi-icon'] {
   font-size: var(--navigation-vertical-item-icon-sm);
 }
 
@@ -630,24 +709,41 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   margin-left: auto;
 }
 
-@media (hover: hover) {
-  .tedi-sidenav__item:not(.tedi-sidenav__item--current):has(> .tedi-sidenav__secondary-toggle):has(
-      > .tedi-sidenav__link:hover
-    ) {
-    background-color: var(--navigation-vertical-item-background-hover);
+.tedi-sidenav__item.tedi-sidenav__sub-item > .tedi-sidenav__link:has(+ .tedi-sidenav__secondary-toggle) {
+  min-height: 0;
+  padding: var(--sidenav-sublink-padding-y) var(--sidenav-link-padding-right) var(--sidenav-sublink-padding-y)
+    var(--sidenav-item-gap);
+  margin: var(--layout-grid-gutters-04) 0 var(--layout-grid-gutters-04)
+    calc(var(--navigation-vertical-item-padding-right) + var(--sidenav-tree-container));
+  border-radius: var(--button-radius-sm);
+
+  @media (hover: hover) {
+    &:hover .tedi-sidenav__title {
+      text-decoration: underline;
+    }
   }
+
+  &:focus-visible {
+    background-color: transparent;
+    box-shadow: var(--sidenav-focus-ring-link);
+  }
+}
+
+.tedi-sidenav__item.tedi-sidenav__sub-item.tedi-sidenav__item--current
+  > .tedi-sidenav__link:has(+ .tedi-sidenav__secondary-toggle):hover,
+.tedi-sidenav__item--current > .tedi-sidenav__secondary-toggle:hover {
+  background-color: var(--sidenav-item-background-selected-hover);
 }
 
 .tedi-sidenav__secondary-toggle {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  align-self: center;
+  align-self: stretch;
   justify-content: center;
-  width: var(--button-xs-icon-size);
-  height: var(--button-xs-icon-size);
+  width: var(--sidenav-caret-button-size);
   padding: 0;
-  margin-right: var(--navigation-vertical-item-padding-right);
+  margin: var(--layout-grid-gutters-04) var(--sidenav-split-padding-right) var(--layout-grid-gutters-04) 0;
   color: var(--navigation-vertical-item-text-default);
   cursor: pointer;
   background: transparent;
@@ -665,6 +761,6 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   &:focus-visible {
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--sidenav-focus-ring);
+    box-shadow: var(--sidenav-focus-ring-link);
   }
 }

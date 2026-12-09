@@ -8,7 +8,7 @@ import { Icon } from '../../../../base/icon/icon';
 import ClosingButton from '../../../../buttons/closing-button/closing-button';
 import Link, { LinkProps } from '../../../../navigation/link/link';
 import { hasActiveItem, linkAttributes, useIsomorphicLayoutEffect, useSideNavContext } from '../../sidenav-context';
-import type { SideNavItemProps, SideNavSubItemsSize } from '../sidenav-item/sidenav-item';
+import type { SideNavItemProps, SideNavSubItemsTextSize } from '../sidenav-item/sidenav-item';
 import styles from './sidenav-secondary.module.scss';
 
 export interface SideNavSecondaryProps {
@@ -32,7 +32,7 @@ export interface SideNavSecondaryProps {
    * Text size of the rows: `default` (16px) or `small` (14px)
    * @default default
    */
-  size?: SideNavSubItemsSize;
+  textSize?: SideNavSubItemsTextSize;
   /**
    * Draw a line between the rows
    * @default false
@@ -79,7 +79,7 @@ export const SideNavSecondary = ({
   title,
   parentLink,
   label,
-  size = 'default',
+  textSize = 'default',
   divided = false,
   triggerRef,
   children,
@@ -258,7 +258,7 @@ export const SideNavSecondary = ({
         aria-labelledby={title || parentLink ? labelId : undefined}
         aria-label={title || parentLink ? undefined : label}
         className={cn(styles['tedi-sidenav-secondary'], {
-          [styles['tedi-sidenav-secondary--small']]: size === 'small',
+          [styles['tedi-sidenav-secondary--small']]: textSize === 'small',
           [styles['tedi-sidenav-secondary--divided']]: divided,
         })}
         onClick={handlePanelClick}
@@ -391,6 +391,7 @@ export const SideNavSecondaryItem = <C extends React.ElementType = 'a'>({
         <button
           type="button"
           className={styles['tedi-sidenav-secondary__link']}
+          aria-current={isActive ? 'true' : undefined}
           aria-expanded={isOpen}
           aria-controls={listId}
           onClick={toggle}
@@ -402,8 +403,9 @@ export const SideNavSecondaryItem = <C extends React.ElementType = 'a'>({
       {isOpen && (
         <ul
           id={listId}
-          className={cn(styles['tedi-sidenav-secondary__list'], styles['tedi-sidenav-secondary__list--nested'], {
-            [styles['tedi-sidenav-secondary__list--small']]: item.subItemsSize === 'small',
+          className={cn(styles['tedi-sidenav-secondary__list'], {
+            [styles['tedi-sidenav-secondary__list--default']]: item.subItemsTextSize === 'default',
+            [styles['tedi-sidenav-secondary__list--small']]: item.subItemsTextSize === 'small',
             [styles['tedi-sidenav-secondary__list--divided']]: item.subItemsDivided,
           })}
         >

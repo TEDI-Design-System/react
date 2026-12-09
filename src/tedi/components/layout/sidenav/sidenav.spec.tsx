@@ -194,10 +194,8 @@ describe('SideNav', () => {
       expect(nav()).not.toHaveClass(collapsedClass);
     });
 
-    test('shows icons only while collapsed when showCollapsedLabels is false', () => {
-      render(
-        <SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed showCollapsedLabels={false} />
-      );
+    test('shows icons only while collapsed when collapsedIconsOnly is set', () => {
+      render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed collapsedIconsOnly />);
 
       expect(nav()).toHaveClass('tedi-sidenav--icons-only');
 

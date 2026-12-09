@@ -27,6 +27,24 @@ describe('SideNavItem', () => {
     (usePrint as jest.Mock).mockReturnValue(false);
   });
 
+  describe('density and text size', () => {
+    const item = () => screen.getByRole('link').closest('li');
+
+    test('sets the density class and keeps its props off the link', () => {
+      render(<SideNavItem {...defaultProps} href="#" density="compact" textSize="small" />);
+
+      expect(item()).toHaveClass('tedi-sidenav__item--compact', 'tedi-sidenav__item--text-small');
+      expect(screen.getByRole('link')).not.toHaveAttribute('density');
+      expect(screen.getByRole('link')).not.toHaveAttribute('textsize');
+    });
+
+    test('ignores small text on the default density', () => {
+      render(<SideNavItem {...defaultProps} href="#" textSize="small" />);
+
+      expect(item()).not.toHaveClass('tedi-sidenav__item--text-small');
+    });
+  });
+
   describe('group title', () => {
     test('shows an icon before the title only when subHeadingIcon is given', () => {
       const { rerender } = render(<SideNavItem {...defaultProps} href="#" subHeading="Tervis" />);

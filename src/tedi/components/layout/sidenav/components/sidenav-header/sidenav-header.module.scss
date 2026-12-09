@@ -5,6 +5,10 @@
   padding: var(--navigation-vertical-item-padding-y) var(--navigation-vertical-item-padding-left-level-1);
   border-bottom: var(--separator-thickness-md) solid var(--navigation-vertical-item-border);
 
+  &--no-separator {
+    border-bottom: 0;
+  }
+
   &__content {
     display: flex;
     align-items: flex-start;

@@ -142,7 +142,7 @@ export const exampleCollapsedMenuItemsLinks = withCollapsedLabel(exampleThirdLev
 
 // Same as `exampleThirdLevelMenuItems`, with small text in the secondary sidenav.
 export const exampleThirdLevelMenuItemsSmall: SideNavItemProps[] = exampleThirdLevelMenuItems.map((item) =>
-  item.subItems ? { ...item, subItemsSize: 'small' } : item
+  item.subItems ? { ...item, subItemsTextSize: 'small' } : item
 );
 
 // Same menu, but the last item has subitems.

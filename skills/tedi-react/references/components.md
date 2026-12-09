@@ -2,7 +2,7 @@
 
 **This is a discovery guide, not a component snapshot.** The roster and the exact props change
 every release, so this file does not enumerate them. It tells you where to read the always-current
-catalog, and then documents the behaviour that reading the types *won't* tell you.
+catalog, and then documents the behaviour that reading the types _won't_ tell you.
 
 Read in this order:
 
@@ -129,7 +129,7 @@ files. This is the part of this document worth maintaining by hand.
 - **`Sheet` is the bottom sheet; `Modal` is the centred dialog.** Reach for `Sheet` on mobile-first
   surfaces — it anchors to the bottom and adds a drag handle, snap points and collapse-to-header that
   `Modal` has no concept of. It is bottom-only by design (no side/drawer variant). `SheetModal` is a
-  *separate*, Modal-backed variant used internally by `CardStepper` and
+  _separate_, Modal-backed variant used internally by `CardStepper` and
   `TableOfContents.Collapsible`; it is **not** a sub-component of `Sheet`, so don't reach for it when
   composing one.
 - **`TableCard` is `Table`'s readable mobile form.** Below a breakpoint, render a list of
@@ -146,8 +146,8 @@ files. This is the part of this document worth maintaining by hand.
   the button, not inside it, precisely so it can hold its own links and buttons. Pass
   `fullRowToggle` to make the whole header row a mouse target (the chevron stays the keyboard and
   screen-reader control, and clicks on interactive elements inside the title still work).
-  *Note: `collapse.tsx`'s JSDoc on `title` claims it is "rendered inside the toggle button". That
-  is wrong; trust this entry.*
+  _Note: `collapse.tsx`'s JSDoc on `title` claims it is "rendered inside the toggle button". That
+  is wrong; trust this entry._
 - **`TopNav` top-level items either link or toggle.** `href` for a link; omit `href` and pass
   `submenu` for a mega-menu parent. Don't pass an anchor parent to `submenu`, because the mega-menu
   renders below the trigger, not inside it. Only one mega-menu is open at a time.
@@ -163,12 +163,12 @@ files. This is the part of this document worth maintaining by hand.
   survive a close→reopen. Nothing in the type signals that state-preservation difference — and the
   kept panel is inert while closed, not just off-screen.
 - **`Sheet` `snapPoints` resize the panel; they don't translate it.** With `snapPoints={[0.4, 0.9]}`
-  the bottom sheet's height *is* the active snap, so the body scrolls and the footer stays visible at
+  the bottom sheet's height _is_ the active snap, so the body scrolls and the footer stays visible at
   every rest position, and dragging below the lowest snap dismisses. `collapsible` is the lighter
   relative: it peeks the sheet down to just its header (toggled by the `CollapseButton`). From that
   peek the drag handle is direction-sensitive — drag up to expand, swipe down to dismiss.
 - **`Sheet.Content`'s `radius` drives both the panel and header corners.** `radius="card" | "none" |
-  "default"` overrides the top-corner radius via a single `--tedi-sheet-radius` variable the panel
+"default"` overrides the top-corner radius via a single `--tedi-sheet-radius` variable the panel
   and header both read, so it's a sheet-level concern, not a `Sheet.Header` prop — and the panel's
   `overflow: hidden` clips to its own radius, so a header-only override would be invisible anyway.
   It's breakpoint-aware (`radius="none" md={{ radius: 'card' }}`); for any value outside the three
@@ -179,9 +179,9 @@ files. This is the part of this document worth maintaining by hand.
   (`separated` / `segmented`) switches to the card styling, and `Checkbox.Group`'s `indeterminateCheck`
   adds a select-all whose checkbox shows the indeterminate ("some selected") state.
 - **`TableOfContents`'s `scrollActiveIntoView` needs a scroll container to do anything.** It keeps
-  the active row visible as `activeId` changes, but only ever scrolls the TOC's *own* scroll area —
+  the active row visible as `activeId` changes, but only ever scrolls the TOC's _own_ scroll area —
   never the page. That area is the sticky card (`sticky` is on by default) or, when `sticky={false}`,
-  a scrollable wrapper *you* put around the component. With neither, there's nothing to scroll and the
+  a scrollable wrapper _you_ put around the component. With neither, there's nothing to scroll and the
   prop is a no-op. It reacts only to genuine `activeId` transitions (not the initial render), scrolls
   the active row itself (not its expanded children), and respects `prefers-reduced-motion`.
 - **`TableCard`'s `collapsible` needs a `title`.** The header becomes the disclosure toggle; `rows`,
@@ -201,7 +201,7 @@ files. This is the part of this document worth maintaining by hand.
 - **`SideNav`'s secondary sidenav exists only in the desktop layout.** On the collapsed rail an
   item's sub-items, and on the expanded nav a second-level item's third level, open in a panel
   beside the nav. Below `mobileBreakpoint` the nav is the drill-in mobile menu, which has no
-  secondary sidenav and no collapse toggle, so `subItemsSize` and `subItemsDivided` have no effect
+  secondary sidenav and no collapse toggle, so `subItemsTextSize` and `subItemsDivided` have no effect
   there.
 - **Wide `Table`s already scroll.** The Table wraps itself in an `overflow-x: auto` container, so
   horizontal scrolling needs no props. There is deliberately **no** `responsive` prop, so compose a
@@ -211,7 +211,7 @@ files. This is the part of this document worth maintaining by hand.
   wrap them in the layout helpers (which unmount rather than hide). `slidesPerView` and `gap` are
   themselves breakpoint-aware and take a per-breakpoint object.
 - **`Accordion` icon-cards restack, not resize.** Below `md`, items with `showIconCard` put the
-  icon-card *above* the header instead of in a left column; both won't fit side-by-side on a phone
+  icon-card _above_ the header instead of in a left column; both won't fit side-by-side on a phone
   without truncating one of them.
 - **`DateField`'s `numberOfMonths` is clamped to 1 below `md` in the popover** but kept in the
   modal, where months stack vertically.
@@ -220,15 +220,15 @@ files. This is the part of this document worth maintaining by hand.
 
 - **Native input attributes go through `input`, not the top level.** `type`, `autoComplete`, `min`,
   `maxLength` and friends are not TextField props. Pass `input={{ type: 'password',
-  autoComplete: 'current-password' }}`. There is no `PasswordField`; a password field is a
+autoComplete: 'current-password' }}`. There is no `PasswordField`; a password field is a
   `TextField` with `input={{ type: 'password' }}`. The `input` prop's own JSDoc ("Additional
-  attributes for the input element") does not tell you this is the *only* route.
+  attributes for the input element") does not tell you this is the _only_ route.
 - **`Textarea`, not `TextArea`.** Renamed; the old casing is gone.
 - **`showClearOnInteraction` reveals the clear (×) only on hover/focus/active** (keyboard focus
   included), once the field is clearable and filled — instead of showing it whenever there's a value.
   It's a top-level prop on `TextField`, `Textarea`, `Search`, `MultiValueField` and `Select`; on
   `DateField` / `TimeField` / `DateTimeField` pass it via
-  `inputProps={{ showClearOnInteraction: true }}`. On `Select` it *also* needs
+  `inputProps={{ showClearOnInteraction: true }}`. On `Select` it _also_ needs
   `isClearIndicatorVisible` (Select hides it by default).
 - **File rejections are observable.** A file failing `accept` or `maxSize` surfaces a localised
   message whether it was dragged or picked, and `onChange` fires even for a fully-rejected drop
@@ -239,7 +239,7 @@ files. This is the part of this document worth maintaining by hand.
 
 - **Icon-only `Table.HeaderButton` requires `aria-label`.** With visible `children` the text
   supplies the accessible name and `aria-label` is optional (still worth passing for a richer name).
-  An icon-only button (a filter trigger, say) has no text and *must* have one.
+  An icon-only button (a filter trigger, say) has no text and _must_ have one.
 - **Put the column label inside `Table.HeaderButton`.** It renders `children` before the icon so
   the whole "label + icon" area is one sort target. An icon-only toggle next to inert text is the
   wrong shape.

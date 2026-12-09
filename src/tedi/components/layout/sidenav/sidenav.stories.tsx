@@ -1,5 +1,6 @@
 import { Decorator, Meta, StoryFn, StoryObj } from '@storybook/react-vite';
-import { Fragment, ReactNode, useState } from 'react';
+import cn from 'classnames';
+import { Fragment, ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   getPrimaryComponentProps,
@@ -7,11 +8,11 @@ import {
   subcomponentArgTypes,
 } from '../../../../../.storybook/subcomponent-controls';
 import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
+import { Icon } from '../../base/icon/icon';
 import { Heading } from '../../base/typography/heading/heading';
 import { Text } from '../../base/typography/text/text';
 import Button from '../../buttons/button/button';
 import Toggle from '../../form/toggle/toggle';
-import Separator from '../../misc/separator/separator';
 import { Tag } from '../../tags/tag/tag';
 import { HideAt } from '../hide-at/hide-at';
 import { SideNavFooterCollapsedItemProps, SideNavFooterProps } from './components/sidenav-footer/sidenav-footer';
@@ -37,7 +38,8 @@ import {
   exampleThirdLevelMenuItemsLinks,
   exampleThirdLevelMenuItemsSmall,
 } from './examples';
-import { SideNav, SideNavItemSize } from './sidenav';
+import { SideNav, SideNavDensity, SideNavTextSize } from './sidenav';
+import sidenavStyles from './sidenav.module.scss';
 
 /**
  * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.8.9--work-in-progress-?node-id=6367-171750&m=dev" target="_BLANK">Figma ↗</a><br/>
@@ -225,7 +227,7 @@ const stateStyles = `
   }
 
   .tedi-sidenav-states__head {
-    font-size: var(--body-small-regular-size);
+    font-size: var(--body-regular-size);
     color: var(--general-text-secondary);
     border-bottom-width: var(--tedi-borders-02);
   }
@@ -235,11 +237,69 @@ const stateStyles = `
     align-items: center;
   }
 
+  .tedi-sidenav-states--density {
+    grid-template-columns: minmax(6rem, 9.5rem) repeat(3, minmax(max-content, 1fr));
+    overflow-x: auto;
+  }
+
+  .tedi-sidenav-states--density .tedi-sidenav-states__examples {
+    gap: var(--layout-grid-gutters-08);
+    justify-content: center;
+  }
+
+  .tedi-sidenav-states--sizes {
+    grid-template-columns: minmax(6rem, 9.5rem) repeat(2, minmax(max-content, 1fr));
+    overflow-x: auto;
+  }
+
+  /* A secondary item fills its cell. */
+  .tedi-sidenav-states--sizes .tedi-sidenav-states__examples {
+    align-items: stretch;
+  }
+
+  .tedi-sidenav-states--sizes .tedi-sidenav-states__secondary {
+    width: 100%;
+  }
+
+  /* The arrow button alone, in a piece of the nav or of the secondary sidenav. */
+  .tedi-sidenav-states .tedi-sidenav-states__arrow {
+    position: static;
+    display: flex;
+    width: fit-content;
+    min-height: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .tedi-sidenav-states__arrow-item {
+    display: flex;
+    padding: var(--layout-grid-gutters-16);
+  }
+
+  .tedi-sidenav-states__arrow-item > button {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+  }
+
+  /* A combined state shows as one tag per part. */
+  .tedi-sidenav-states__tags {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-grid-gutters-04);
+    align-items: flex-start;
+  }
+
   .tedi-sidenav-states__examples {
     display: flex;
     flex-direction: column;
     gap: var(--layout-grid-gutters-16);
     align-items: flex-start;
+  }
+
+  /* The dark theme's nav has the page's own tones, so an outline keeps every state apart from it. */
+  .tedi-theme--dark .tedi-sidenav-states__examples :is(nav, .tedi-sidenav-states__arrow, .tedi-sidenav-states__secondary) {
+    outline: var(--tedi-borders-01) solid var(--general-border-primary);
   }
 
   .tedi-sidenav-states__title {
@@ -289,23 +349,274 @@ const StateNav = ({
   label,
   item,
   collapsed = false,
+  density,
+  textSize,
 }: {
   label: string;
   item: SideNavItemProps;
   collapsed?: boolean;
-}) => <SideNav ariaLabel={label} navItems={[item]} divided={false} isCollapsible={false} isCollapsed={collapsed} />;
+  density?: SideNavDensity;
+  textSize?: SideNavTextSize;
+}) => (
+  <SideNav
+    ariaLabel={label}
+    navItems={[item]}
+    divided={false}
+    isCollapsible={false}
+    isCollapsed={collapsed}
+    density={density}
+    textSize={textSize}
+  />
+);
+
+type StateRow = { label: string; className?: string; selected?: boolean };
+
+const itemStateRows: StateRow[] = [
+  { label: 'Default' },
+  { label: 'Hover', className: 'tedi-sidenav-state--hover' },
+  { label: 'Selected', selected: true },
+  { label: 'Focus', className: 'tedi-sidenav-state--focus' },
+];
+
+// A parent with its own page: the link and the arrow button have their own states.
+const splitStateRows: StateRow[] = [
+  { label: 'Default' },
+  { label: 'Hover', className: 'tedi-sidenav-state--link-hover' },
+  { label: 'Focus', className: 'tedi-sidenav-state--link-focus' },
+  { label: 'Selected', selected: true },
+  { label: 'Selected – Hover', className: 'tedi-sidenav-state--link-hover', selected: true },
+  { label: 'Selected – Focus', className: 'tedi-sidenav-state--link-focus', selected: true },
+  { label: 'Button hover', className: 'tedi-sidenav-state--button-hover' },
+  { label: 'Button active', className: 'tedi-sidenav-state--button-active' },
+  { label: 'Button focus', className: 'tedi-sidenav-state--button-focus' },
+  { label: 'Selected – Button hover', className: 'tedi-sidenav-state--button-hover', selected: true },
+  { label: 'Selected – Button focus', className: 'tedi-sidenav-state--button-focus', selected: true },
+];
+
+const stateDensities: { density: SideNavDensity; textSizes: SideNavTextSize[] }[] = [
+  { density: 'default', textSizes: ['default'] },
+  { density: 'medium', textSizes: ['default', 'small'] },
+  { density: 'compact', textSizes: ['default', 'small'] },
+];
+
+const DensityStateTable = ({ title, rows, type }: { title: string; rows: StateRow[]; type: number }) => (
+  <>
+    <Heading element="h4" modifiers="h4" className="tedi-sidenav-states__title">
+      {title}
+    </Heading>
+    <div className="tedi-sidenav-states tedi-sidenav-states--density">
+      <div className="tedi-sidenav-states__head">State</div>
+      <div className="tedi-sidenav-states__head">Default (16 px)</div>
+      <div className="tedi-sidenav-states__head">Medium (16 / 14 px)</div>
+      <div className="tedi-sidenav-states__head">Compact (16 / 14 px)</div>
+      {rows.map((row) => (
+        <Fragment key={row.label}>
+          <div className="tedi-sidenav-states__state">
+            <StateTags label={row.label} />
+          </div>
+          {stateDensities.map(({ density, textSizes }) => (
+            <div className="tedi-sidenav-states__examples" key={density}>
+              {textSizes.map((textSize) => (
+                <StateNav
+                  key={textSize}
+                  label={`${title}, ${row.label}, ${density}, ${textSize} text`}
+                  item={{
+                    ...stateItems('Default')[type],
+                    ...(type === 0 && { children: 'Minu töölaud' }),
+                    ...(type === 2 && density === 'default' && { children: 'Ajalugu' }),
+                    isActive: row.selected,
+                    className: row.className,
+                  }}
+                  density={density}
+                  textSize={textSize}
+                />
+              ))}
+            </div>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  </>
+);
+
+const StateTags = ({ label }: { label: string }) => (
+  <div className="tedi-sidenav-states__tags">
+    {label.split(' – ').map((part) => (
+      <Tag color="secondary" key={part}>
+        {part}
+      </Tag>
+    ))}
+  </div>
+);
+
+// A subitem parent with its own page: the link and the arrow button have their own states.
+const subitemSplitRows: StateRow[] = [
+  { label: 'Hover link', className: 'tedi-sidenav-state--sublink-hover' },
+  { label: 'Hover button', className: 'tedi-sidenav-state--subbutton-hover' },
+  { label: 'Focus link', className: 'tedi-sidenav-state--sublink-focus' },
+  { label: 'Focus button', className: 'tedi-sidenav-state--subbutton-focus' },
+  { label: 'Selected – Hover button', className: 'tedi-sidenav-state--subbutton-hover', selected: true },
+  { label: 'Selected – Focus link', className: 'tedi-sidenav-state--sublink-focus', selected: true },
+  { label: 'Selected – Focus button', className: 'tedi-sidenav-state--subbutton-focus', selected: true },
+];
+
+const splitSubItem = (row: StateRow): SideNavItemProps => ({
+  icon: 'account_circle',
+  children: 'Minu tervise ajalugu',
+  isDefaultOpen: true,
+  subItems: [
+    {
+      href: '#',
+      children: 'Haiguslugu',
+      subItems: [{ href: '#', children: '2026' }],
+      isActive: row.selected,
+      className: row.className,
+    },
+  ],
+});
+
+// The secondary sidenav's items by type: a link, a parent, and a parent with its own page.
+const secondaryStateItems: SideNavItemProps[] = [
+  { href: '#', children: 'Eelmised retseptid' },
+  { children: 'Haiguslugu', subItems: [{ href: '#', children: '2026' }], isDefaultOpen: false },
+  { href: '#', children: 'Haiguslugu', subItems: [{ href: '#', children: '2026' }], isDefaultOpen: false },
+];
+
+const secondaryItemRows: StateRow[] = [
+  { label: 'Default' },
+  { label: 'Hover', className: 'tedi-sidenav-secondary-state--hover' },
+  { label: 'Selected', selected: true },
+  { label: 'Focus', className: 'tedi-sidenav-secondary-state--focus' },
+];
+
+const secondarySplitRows: StateRow[] = [
+  { label: 'Default' },
+  { label: 'Hover', className: 'tedi-sidenav-secondary-state--hover' },
+  { label: 'Focus', className: 'tedi-sidenav-secondary-state--focus' },
+  { label: 'Selected', selected: true },
+  { label: 'Selected – Hover', className: 'tedi-sidenav-secondary-state--hover', selected: true },
+  { label: 'Selected – Focus', className: 'tedi-sidenav-secondary-state--focus', selected: true },
+  { label: 'Button hover', className: 'tedi-sidenav-secondary-state--button-hover' },
+  { label: 'Button active', className: 'tedi-sidenav-secondary-state--button-active' },
+  { label: 'Button focus', className: 'tedi-sidenav-secondary-state--button-focus' },
+  { label: 'Selected – Button hover', className: 'tedi-sidenav-secondary-state--button-hover', selected: true },
+  { label: 'Selected – Button focus', className: 'tedi-sidenav-secondary-state--button-focus', selected: true },
+];
+
+// A row of the secondary sidenav, in a stand-in for its panel (which is fixed beside the nav).
+const SecondaryExample = ({ row, type, small }: { row: StateRow; type: number; small?: boolean }) => (
+  <div
+    className={cn(
+      secondaryStyles['tedi-sidenav-secondary'],
+      small && secondaryStyles['tedi-sidenav-secondary--small'],
+      'tedi-sidenav-states__secondary',
+      row.className
+    )}
+  >
+    <ul className={secondaryStyles['tedi-sidenav-secondary__list']}>
+      <SideNavSecondaryItem item={{ ...secondaryStateItems[type], isActive: row.selected }} />
+    </ul>
+  </div>
+);
+
+const SecondaryStateTable = ({ title, rows, type }: { title: string; rows: StateRow[]; type: number }) => (
+  <>
+    <Heading element="h4" modifiers="h4" className="tedi-sidenav-states__title">
+      {title}
+    </Heading>
+    <div className="tedi-sidenav-states tedi-sidenav-states--sizes">
+      <div className="tedi-sidenav-states__head">State</div>
+      <div className="tedi-sidenav-states__head">Default (16 px)</div>
+      <div className="tedi-sidenav-states__head">Small (14 px)</div>
+      {rows.map((row) => (
+        <Fragment key={row.label}>
+          <div className="tedi-sidenav-states__state">
+            <StateTags label={row.label} />
+          </div>
+          <div className="tedi-sidenav-states__examples">
+            <SecondaryExample row={row} type={type} />
+          </div>
+          <div className="tedi-sidenav-states__examples">
+            <SecondaryExample row={row} type={type} small />
+          </div>
+        </Fragment>
+      ))}
+    </div>
+  </>
+);
+
+// The arrow button on its own: on the nav (primary) and in the secondary sidenav.
+const arrowStates = ['Default', 'Hover', 'Active', 'Focus', 'Hover selected'];
+
+const ArrowStateTable = () => (
+  <>
+    <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
+      Side navigation collapse
+    </Heading>
+    <div className="tedi-sidenav-states tedi-sidenav-states--sizes">
+      <div className="tedi-sidenav-states__head">State</div>
+      <div className="tedi-sidenav-states__head">Primary</div>
+      <div className="tedi-sidenav-states__head">Secondary</div>
+      {arrowStates.map((state) => {
+        const stateClass = `tedi-sidenav-arrow-state--${state.split(' ')[0].toLowerCase()}`;
+
+        return (
+          <Fragment key={state}>
+            <div className="tedi-sidenav-states__state">
+              <StateTags label={state} />
+            </div>
+            <div className="tedi-sidenav-states__examples">
+              <div className={cn(sidenavStyles['tedi-sidenav'], 'tedi-sidenav-states__arrow')}>
+                <div
+                  className={cn(
+                    sidenavStyles['tedi-sidenav__item'],
+                    state.endsWith('selected') && sidenavStyles['tedi-sidenav__item--current'],
+                    'tedi-sidenav-states__arrow-item',
+                    stateClass
+                  )}
+                >
+                  <button type="button" className={sidenavStyles['tedi-sidenav__secondary-toggle']} aria-label={state}>
+                    <Icon name="expand_more" color="inherit" />
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="tedi-sidenav-states__examples">
+              {state !== 'Hover selected' && (
+                <div className={cn(secondaryStyles['tedi-sidenav-secondary'], 'tedi-sidenav-states__arrow')}>
+                  <div className={cn('tedi-sidenav-states__arrow-item', stateClass)}>
+                    <button
+                      type="button"
+                      className={secondaryStyles['tedi-sidenav-secondary__toggle']}
+                      aria-label={state}
+                    >
+                      <Icon name="expand_more" color="inherit" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Fragment>
+        );
+      })}
+    </div>
+  </>
+);
 
 const StateTable = ({
   title,
   examples,
   states = stateNames,
+  extraRows = [],
 }: {
   title: string;
   examples: (state: StateName) => ReactNode;
   states?: readonly StateName[];
+  /** Rows after the states, each with its own example */
+  extraRows?: { label: string; example: ReactNode }[];
 }) => (
   <>
-    <Heading element="h3" modifiers="h5" className="tedi-sidenav-states__title">
+    <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
       {title}
     </Heading>
     <div className="tedi-sidenav-states">
@@ -314,9 +625,17 @@ const StateTable = ({
       {states.map((state) => (
         <Fragment key={state}>
           <div className="tedi-sidenav-states__state">
-            <Tag color="secondary">{state}</Tag>
+            <StateTags label={state} />
           </div>
           <div className="tedi-sidenav-states__examples">{examples(state)}</div>
+        </Fragment>
+      ))}
+      {extraRows.map(({ label, example }) => (
+        <Fragment key={label}>
+          <div className="tedi-sidenav-states__state">
+            <StateTags label={label} />
+          </div>
+          <div className="tedi-sidenav-states__examples">{example}</div>
         </Fragment>
       ))}
     </div>
@@ -354,6 +673,10 @@ const variationStyles = `
   }
 
   /* At most three examples in a row. */
+  .tedi-sidenav-variations-next {
+    margin-top: var(--layout-grid-gutters-16);
+  }
+
   .tedi-sidenav-variations--three {
     grid-template-columns: repeat(auto-fit, minmax(max(var(--tedi-sidenav-variation-min), 100% / 3), 1fr));
   }
@@ -370,7 +693,7 @@ const variationStyles = `
   }
 
   .tedi-sidenav-variations__label {
-    font-size: var(--body-small-regular-size);
+    font-size: var(--body-regular-size);
     color: var(--general-text-secondary);
     white-space: nowrap;
   }
@@ -394,6 +717,74 @@ const variationStyles = `
     border-bottom-width: var(--tedi-borders-02);
   }
 
+  .tedi-sidenav-table {
+    display: grid;
+    grid-template-columns: minmax(8rem, 200px) repeat(2, minmax(max-content, 1fr));
+    overflow-x: auto;
+    background: var(--general-surface-primary);
+    border: var(--tedi-borders-01) solid var(--general-border-primary);
+    border-radius: var(--card-radius-rounded);
+  }
+
+  .tedi-sidenav-table__head,
+  .tedi-sidenav-table__cell {
+    display: flex;
+    align-items: center;
+    padding: var(--layout-grid-gutters-08) var(--layout-grid-gutters-16);
+    border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+  }
+
+  .tedi-sidenav-table__head {
+    font-size: var(--body-regular-size);
+    color: var(--general-text-secondary);
+    border-bottom-width: var(--tedi-borders-02);
+  }
+
+  .tedi-sidenav-table__cell {
+    align-items: flex-start;
+    padding-block: var(--layout-grid-gutters-16);
+  }
+
+  .tedi-sidenav-table__cell--center {
+    align-items: center;
+  }
+
+  .tedi-sidenav-table__cell:nth-last-child(-n + 3) {
+    border-bottom: 0;
+  }
+
+  .tedi-sidenav-table nav {
+    min-height: 640px;
+  }
+
+  .tedi-sidenav-table__mobile {
+    width: 320px;
+    max-width: 100%;
+  }
+
+  .tedi-sidenav-table__mobile > nav {
+    width: 100%;
+    min-height: auto;
+  }
+
+  /* The example names are longer than the density ones. */
+  .tedi-sidenav-table--footer {
+    grid-template-columns: minmax(8rem, 280px) repeat(2, minmax(max-content, 1fr));
+  }
+
+  /* The desktop and the mobile nav of a row share its height. */
+  .tedi-sidenav-table--footer .tedi-sidenav-table__cell:not(.tedi-sidenav-table__cell--center) {
+    align-items: stretch;
+  }
+
+  .tedi-sidenav-table--footer .tedi-sidenav-table__mobile {
+    display: flex;
+  }
+
+  .tedi-sidenav-table--footer .tedi-sidenav-table__mobile > nav {
+    min-height: 640px;
+  }
+
   /* The examples crop the nav to a set height and scroll its list inside. */
   .tedi-sidenav-variation {
     width: fit-content;
@@ -401,7 +792,7 @@ const variationStyles = `
   }
 
   .tedi-sidenav-variation--auto {
-    height: auto;
+    height: 100%;
   }
 
   .tedi-sidenav-variation__footer-row {
@@ -456,7 +847,7 @@ const Variations = ({ children, perRow }: { children: ReactNode; perRow?: 3 }) =
 // menu's token values and show a state that does not exist in the product.
 const DesktopOnly = ({
   children,
-  note = 'These are the desktop nav’s properties. Open this story on a screen at least 992px wide.',
+  note = 'This story shows the desktop side navigation. Open it on a screen at least 992px wide.',
   fullscreen = false,
 }: {
   children: ReactNode;
@@ -484,26 +875,30 @@ const VariationNav = ({
   footer,
   collapsible = false,
   collapsed = false,
-  size,
+  density,
+  textSize,
   footerCollapsedItem,
   navItems = exampleHeaderFooterMenuItems,
   divided,
-  showCollapsedLabels,
+  collapsedIconsOnly,
   height,
+  headerSeparator,
 }: {
   label: string;
+  headerSeparator?: boolean;
   /** `auto` lets the nav take its own height, in place of the fixed 640px. */
   height?: 'auto';
   navItems?: SideNavItemProps[];
   divided?: boolean;
-  showCollapsedLabels?: boolean;
+  collapsedIconsOnly?: boolean;
   header?: ReactNode;
   footer?: ReactNode;
   footerCollapsedItem?: ReactNode;
   collapsible?: boolean;
   /** Start collapsed (needs `collapsible`) */
   collapsed?: boolean;
-  size?: SideNavItemSize;
+  density?: SideNavDensity;
+  textSize?: SideNavTextSize;
 }) => (
   <div className="tedi-sidenav-variations__cell">
     <div className="tedi-sidenav-variations__label">{label}</div>
@@ -517,9 +912,16 @@ const VariationNav = ({
           divided={divided}
           isCollapsible={collapsible}
           defaultCollapsed={collapsed}
-          showCollapsedLabels={showCollapsedLabels}
-          sideNavItemSize={size}
-          header={header !== undefined && <SideNav.Header logo={headerLogo}>{header}</SideNav.Header>}
+          collapsedIconsOnly={collapsedIconsOnly}
+          density={density}
+          textSize={textSize}
+          header={
+            header !== undefined && (
+              <SideNav.Header logo={headerLogo} separator={headerSeparator}>
+                {header}
+              </SideNav.Header>
+            )
+          }
           footer={footer !== undefined && <SideNav.Footer collapsedItem={footerCollapsedItem}>{footer}</SideNav.Footer>}
         />
       </div>
@@ -585,7 +987,8 @@ export const SecondLevelParentIsAGroupTitle: Story = {
   parameters: {
     docs: {
       description: {
-        story: 'The 2nd-level parents are group titles; the whole row expands their subitems.',
+        story:
+          'The 2nd level\'s parent ("Minu tervise ajalugu") is a group title. On desktop the whole row expands its subitems inline; on mobile it drills into its own view, with the parent as the view\'s heading.',
       },
     },
   },
@@ -603,7 +1006,7 @@ export const SecondLevelParentHasItsOwnPage: Story = {
     docs: {
       description: {
         story:
-          'The 2nd-level parents have their own page. On desktop they stay links and a separate button expands their subitems; on mobile the whole row drills into its own view, led by the parent link.',
+          'The 2nd level\'s parent ("Minu tervise ajalugu") has its own page. On desktop it stays a link and a separate arrow button expands its subitems inline; on mobile it drills into its own view, with the parent link as the first row.',
       },
     },
   },
@@ -621,7 +1024,7 @@ export const ThirdLevelParentIsAGroupTitle: Story = {
     docs: {
       description: {
         story:
-          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") is a group title; it decides how the 3rd level opens. On desktop the whole row opens it in a secondary sidenav beside the nav.',
+          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") is a group title; it decides how the 3rd level opens. On desktop the whole row opens it in a secondary sidenav beside the nav; on mobile it drills into its own view.',
       },
     },
   },
@@ -639,7 +1042,7 @@ export const ThirdLevelParentHasItsOwnPage: Story = {
     docs: {
       description: {
         story:
-          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") has its own page; it decides how the 3rd level opens. On desktop it stays a link and a separate › button opens the 3rd level in a secondary sidenav without a title.',
+          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") has its own page; it decides how the 3rd level opens. On desktop it stays a link and a separate › button opens the 3rd level in a secondary sidenav without a title; on mobile the whole row drills into its own view, with the parent link as the first row.',
       },
     },
   },
@@ -652,18 +1055,118 @@ export const ThirdLevelParentHasItsOwnPage: Story = {
 };
 
 /**
- * Item height comes from the `sideNavItemSize` prop: `default` (large), `medium` or `small`.
+ * Story-only: gives an element the small-screen values of the design tokens. The tokens take them
+ * from the width of the viewport (`@media (width < …)` on `:root`), so a mobile nav shown on a wide
+ * screen would otherwise keep the desktop values.
  */
-export const ItemHeight: Story = {
+const applyMobileTokens = (element: HTMLElement, width = 320) => {
+  const found: [number, CSSStyleDeclaration][] = [];
+
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRule[];
+
+    try {
+      rules = Array.from(sheet.cssRules);
+    } catch {
+      continue;
+    }
+
+    for (const rule of rules) {
+      const limit = rule instanceof CSSMediaRule && /width\s*<\s*([\d.]+)rem/.exec(rule.conditionText);
+
+      if (!limit || width >= Number(limit[1]) * 16) {
+        continue;
+      }
+
+      for (const inner of Array.from((rule as CSSMediaRule).cssRules)) {
+        if (inner instanceof CSSStyleRule && inner.selectorText.includes(':root')) {
+          found.push([Number(limit[1]), inner.style]);
+        }
+      }
+    }
+  }
+
+  // The widest breakpoint first, so a narrower one overrides it, as in the cascade.
+  found
+    .sort((a, b) => b[0] - a[0])
+    .forEach(([, style]) =>
+      Array.from(style)
+        .filter((name) => name.startsWith('--'))
+        .forEach((name) => element.style.setProperty(name, style.getPropertyValue(name)))
+    );
+};
+
+const MobileTokens = ({ children, className }: { children: ReactNode; className?: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (ref.current) {
+      applyMobileTokens(ref.current);
+    }
+  }, []);
+
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+};
+
+const densities: SideNavDensity[] = ['default', 'medium', 'compact'];
+const textSizes: SideNavTextSize[] = ['default', 'small'];
+
+/**
+ * `density` sets the height of the items and `textSize` the size of their text. Small text is for
+ * the `medium` and `compact` density. The mobile menu has a density of its own.
+ */
+export const Density: Story = {
   parameters: { layout: 'padded' },
-  name: 'Item height',
   render: () => (
     <DesktopOnly>
-      <Variations>
-        <VariationNav label="Large" size="default" />
-        <VariationNav label="Medium" size="medium" />
-        <VariationNav label="Small" size="small" divided={false} />
-      </Variations>
+      <style>{variationStyles}</style>
+      <div className="tedi-sidenav-table">
+        <div className="tedi-sidenav-table__head">Density</div>
+        <div className="tedi-sidenav-table__head">Text size – Default</div>
+        <div className="tedi-sidenav-table__head">Text size – Small</div>
+        {densities.map((density) => (
+          <Fragment key={density}>
+            <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
+              <Tag color="secondary">{density.charAt(0).toUpperCase() + density.slice(1)}</Tag>
+            </div>
+            {textSizes.map((textSize) =>
+              density === 'default' && textSize === 'small' ? (
+                <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center" key={textSize}>
+                  –
+                </div>
+              ) : (
+                <div className="tedi-sidenav-table__cell" key={textSize}>
+                  <SideNav
+                    ariaLabel={`Main navigation, ${density} density, ${textSize} text`}
+                    navItems={exampleHeaderFooterMenuItems}
+                    density={density}
+                    textSize={textSize}
+                  />
+                </div>
+              )
+            )}
+          </Fragment>
+        ))}
+        <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
+          <Tag color="secondary">Mobile</Tag>
+        </div>
+        <div className="tedi-sidenav-table__cell">
+          <MobileTokens className="tedi-sidenav-table__mobile">
+            <SideNav.Mobile
+              ariaLabel="Main navigation, mobile"
+              navItems={exampleHeaderFooterMenuItems}
+              isOpen
+              onClose={() => undefined}
+              showOverlay={false}
+            />
+          </MobileTokens>
+        </div>
+        <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">–</div>
+      </div>
     </DesktopOnly>
   ),
 };
@@ -671,45 +1174,22 @@ export const ItemHeight: Story = {
 /**
  * An `isCollapsible` nav collapses to a rail of icons with labels. A label that doesn't fit is
  * truncated, and the full label shows in the hover tooltip. `collapsedLabel` gives an item a
- * shorter label for the rail. With `showCollapsedLabels={false}` the rail shows icons only.
+ * shorter label for the rail. With `collapsedIconsOnly` the rail shows icons only.
  */
 export const Collapsed: Story = {
   parameters: { layout: 'padded' },
   render: () => (
     <DesktopOnly>
       <Variations>
-        <VariationNav
-          label="False"
-          height="auto"
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
-          collapsible
-        />
-        <VariationNav
-          label="True"
-          height="auto"
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
-          collapsible
-          collapsed
-        />
+        <VariationNav label="False" height="auto" density="medium" divided={false} collapsible />
+        <VariationNav label="True" height="auto" collapsible collapsed />
+        <VariationNav label="True, collapsedIconsOnly" height="auto" collapsible collapsed collapsedIconsOnly />
         <VariationNav
           label="With collapsedLabel"
           height="auto"
           navItems={exampleShortLabelMenuItems}
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
           collapsible
           collapsed
-        />
-        <VariationNav
-          label="Without labels"
-          height="auto"
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
-          collapsible
-          collapsed
-          showCollapsedLabels={false}
         />
       </Variations>
     </DesktopOnly>
@@ -748,137 +1228,238 @@ export const CollapsedParentHasItsOwnPage: Story = {
   decorators: [mobileViewportDecorator],
 };
 
+const headerExample = {
+  density: 'medium',
+  divided: false,
+  collapsible: true,
+  footer: <div>{footerUserMenu}</div>,
+  footerCollapsedItem: footerUserMenuCollapsed,
+} as const;
+
 /**
  * `header` takes a `SideNav.Header`: an optional logo, the collapse toggle when the nav is
- * collapsible, and your own content below them (e.g. a role or organisation switch). While
- * collapsed, the header is hidden and the floating collapse button expands the nav again.
+ * collapsible, and your own content below them (e.g. a role or organisation switch). `separator`
+ * draws the line below the header. While collapsed, the header is hidden and the floating collapse
+ * button expands the nav again.
+ *
+ * Use the sidenav header only when the page has no
+ * <a href="./?path=/docs/tedi-ready-layout-header--docs" target="_top">Header</a> component.
+ * With a Header on the page, the logo belongs there.
  */
 export const Header: Story = {
   parameters: { layout: 'padded' },
   render: () => (
     <DesktopOnly>
       <Variations>
-        <VariationNav
-          label="Logo"
-          header={null}
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
-          collapsible
-        />
-        <VariationNav
-          label="Logo and slot"
-          header={headerSlot}
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
-          collapsible
-        />
+        <VariationNav label="Logo" header={null} {...headerExample} />
+        <VariationNav label="Logo and slot" header={headerSlot} {...headerExample} />
       </Variations>
+      <div className="tedi-sidenav-variations-next">
+        <Variations>
+          <VariationNav label="Separator = True" header={null} {...headerExample} />
+          <VariationNav label="Separator = False" header={null} headerSeparator={false} {...headerExample} />
+        </Variations>
+      </div>
     </DesktopOnly>
   ),
 };
 
+type FooterExample = {
+  label: string;
+  /** `key` keeps the ids unique, as each footer shows on the desktop and the mobile nav. */
+  footer: (key: string) => ReactNode;
+  collapsedItem?: ReactNode;
+  navItems?: SideNavItemProps[];
+  compact?: boolean;
+};
+
+const darkModeToggle = (key: string) => (
+  <Toggle id={`sidenav-dark-mode-${key}`} label="Tume režiim" labelPosition="left" />
+);
+
+const footerExamples: FooterExample[] = [
+  {
+    label: 'Log in',
+    navItems: exampleLogInMenuItems,
+    collapsedItem: <SideNav.FooterCollapsedItem icon="login">Sisene</SideNav.FooterCollapsedItem>,
+    footer: () => (
+      <div>
+        <Button visualType="neutral" color="inverted" iconLeft="login">
+          Logi sisse
+        </Button>
+      </div>
+    ),
+  },
+  {
+    label: 'Profile',
+    collapsedItem: (
+      <SideNav.FooterCollapsedItem icon="account_circle" aria-label="Mari Maasikas">
+        Mari
+      </SideNav.FooterCollapsedItem>
+    ),
+    footer: () => (
+      <div>
+        <Button visualType="neutral" color="inverted" iconRight="arrow_forward">
+          Mari Maasikas
+        </Button>
+      </div>
+    ),
+  },
+  {
+    label: 'Profile and dark mode switch',
+    collapsedItem: footerUserMenuCollapsed,
+    footer: (key) => (
+      <>
+        <div>{footerUserMenu}</div>
+        {darkModeToggle(key)}
+      </>
+    ),
+  },
+  {
+    label: 'User and settings',
+    collapsedItem: footerUserMenuCollapsed,
+    footer: () => (
+      <div className="tedi-sidenav-variation__footer-row">
+        {footerUserMenu}
+        <Button visualType="neutral" color="inverted" icon="settings">
+          Seaded
+        </Button>
+      </div>
+    ),
+  },
+  {
+    label: 'Settings',
+    collapsedItem: (
+      <SideNav.FooterCollapsedItem icon="settings" caret aria-label="Seaded">
+        Seaded
+      </SideNav.FooterCollapsedItem>
+    ),
+    footer: (key) => (
+      <>
+        <div>
+          <Button visualType="neutral" color="inverted" iconRight="expand_more" aria-label="Keel: English">
+            EN
+          </Button>
+        </div>
+        {darkModeToggle(key)}
+      </>
+    ),
+  },
+  {
+    label: 'Admin',
+    navItems: exampleSlotMenuItems,
+    compact: true,
+    collapsedItem: (
+      <SideNav.FooterCollapsedItem icon="settings" caret aria-label="Admin">
+        Admin
+      </SideNav.FooterCollapsedItem>
+    ),
+    footer: () => (
+      <div className="tedi-sidenav-variation__footer-column">
+        <SideNav.FooterTitle>Admin</SideNav.FooterTitle>
+        <Button visualType="neutral" color="inverted" iconLeft="settings">
+          Seaded
+        </Button>
+        <Button visualType="neutral" color="inverted" iconLeft="account_circle">
+          Minu andmed
+        </Button>
+      </div>
+    ),
+  },
+  {
+    label: 'User and log out',
+    collapsedItem: (
+      <SideNav.FooterCollapsedItem icon="account_circle" aria-label="Mari Maasikas">
+        Mari
+      </SideNav.FooterCollapsedItem>
+    ),
+    footer: () => (
+      <div className="tedi-sidenav-variation__footer-row">
+        <Button visualType="neutral" color="inverted" iconLeft="account_circle">
+          Mari Maasikas
+        </Button>
+        <Button visualType="neutral" color="inverted" icon="logout">
+          Logi välja
+        </Button>
+      </div>
+    ),
+  },
+  {
+    label: 'Dark mode switch',
+    footer: (key) => darkModeToggle(key),
+  },
+  {
+    label: 'Help and log out',
+    navItems: exampleSlotMenuItems,
+    compact: true,
+    collapsedItem: <SideNav.FooterCollapsedItem icon="logout">Välju</SideNav.FooterCollapsedItem>,
+    footer: () => (
+      <div className="tedi-sidenav-variation__footer-column">
+        <Button visualType="neutral" color="inverted" iconLeft="help">
+          Abi
+        </Button>
+        <Button visualType="neutral" color="inverted" iconLeft="logout">
+          Logi välja
+        </Button>
+      </div>
+    ),
+  },
+];
+
 /**
- * `footer` takes a `SideNav.Footer`, pinned below the menu. While collapsed, it shows only its
- * `collapsedItem`, or is hidden without one. Collapse an example to see its rail item.
+ * `footer` takes a `SideNav.Footer`, pinned below the menu, on the desktop and the mobile nav.
+ * While collapsed, it shows only its `collapsedItem`, or is hidden without one. Collapse a desktop
+ * example to see its rail item.
+ *
+ * Use the sidenav footer only when the page has no
+ * <a href="./?path=/docs/tedi-ready-layout-header--docs" target="_top">Header</a> component.
+ * With a Header on the page, the user actions belong there.
  */
 export const Footer: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <DesktopOnly>
-      <Variations perRow={3}>
-        <VariationNav
-          label="Log in"
-          navItems={exampleLogInMenuItems}
-          header={null}
-          collapsible
-          footerCollapsedItem={<SideNav.FooterCollapsedItem icon="login">Sisene</SideNav.FooterCollapsedItem>}
-          footer={
-            <div>
-              <Button visualType="neutral" color="inverted" iconLeft="login">
-                Logi sisse
-              </Button>
-            </div>
-          }
-        />
-        <VariationNav
-          label="User menu"
-          header={null}
-          footer={<div>{footerUserMenu}</div>}
-          footerCollapsedItem={footerUserMenuCollapsed}
-          collapsible
-        />
-        <VariationNav
-          label="Dark mode"
-          header={null}
-          collapsible
-          footerCollapsedItem={footerUserMenuCollapsed}
-          footer={
-            <>
-              <div>{footerUserMenu}</div>
-              <Separator />
-              <Toggle id="sidenav-dark-mode" label="Tume režiim" labelPosition="left" />
-            </>
-          }
-        />
-        <VariationNav
-          label="User and settings"
-          header={null}
-          collapsible
-          footerCollapsedItem={footerUserMenuCollapsed}
-          footer={
-            <div className="tedi-sidenav-variation__footer-row">
-              {footerUserMenu}
-              <Button visualType="neutral" color="inverted" icon="settings">
-                Seaded
-              </Button>
-            </div>
-          }
-        />
-        <VariationNav
-          label="Settings"
-          header={null}
-          collapsible
-          footerCollapsedItem={
-            <SideNav.FooterCollapsedItem icon="settings" caret aria-label="Seaded">
-              Seaded
-            </SideNav.FooterCollapsedItem>
-          }
-          footer={
-            <div className="tedi-sidenav-variation__footer-row">
-              <Button visualType="neutral" color="inverted" iconRight="expand_more">
-                Seaded
-              </Button>
-              <Button visualType="neutral" color="inverted" icon="logout">
-                Logi välja
-              </Button>
-            </div>
-          }
-        />
-        <VariationNav
-          label="Slot"
-          navItems={exampleSlotMenuItems}
-          size="small"
-          divided={false}
-          header={null}
-          collapsible
-          footerCollapsedItem={
-            <SideNav.FooterCollapsedItem icon="settings" caret aria-label="Admin">
-              Admin
-            </SideNav.FooterCollapsedItem>
-          }
-          footer={
-            <div className="tedi-sidenav-variation__footer-column">
-              <SideNav.FooterTitle>Admin</SideNav.FooterTitle>
-              <Button visualType="neutral" color="inverted" iconLeft="settings">
-                Seaded
-              </Button>
-              <Button visualType="neutral" color="inverted" iconLeft="account_circle">
-                Minu andmed
-              </Button>
-            </div>
-          }
-        />
-      </Variations>
+    <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
+      <style>{variationStyles}</style>
+      <div className="tedi-sidenav-table tedi-sidenav-table--footer">
+        <div className="tedi-sidenav-table__head">Example</div>
+        <div className="tedi-sidenav-table__head">Desktop</div>
+        <div className="tedi-sidenav-table__head">Mobile</div>
+        {footerExamples.map(
+          ({ label, footer, collapsedItem, navItems = exampleHeaderFooterMenuItems, compact }, index) => (
+            <Fragment key={label}>
+              <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
+                <Tag color="secondary">{label}</Tag>
+              </div>
+              <div className="tedi-sidenav-table__cell">
+                <SideNav
+                  ariaLabel={`Main navigation, ${label}, desktop`}
+                  navItems={navItems}
+                  density={compact ? 'compact' : 'medium'}
+                  textSize={compact ? 'small' : 'default'}
+                  divided={false}
+                  isCollapsible
+                  header={<SideNav.Header logo={headerLogo} />}
+                  footer={<SideNav.Footer collapsedItem={collapsedItem}>{footer(`${index}-desktop`)}</SideNav.Footer>}
+                />
+              </div>
+              <div className="tedi-sidenav-table__cell">
+                <MobileTokens className="tedi-sidenav-table__mobile">
+                  <SideNav.Mobile
+                    ariaLabel={`Main navigation, ${label}, mobile`}
+                    navItems={navItems}
+                    divided={!compact}
+                    isOpen
+                    onClose={() => undefined}
+                    showOverlay={false}
+                    header={<SideNav.Header logo={headerLogo} />}
+                    footer={<SideNav.Footer>{footer(`${index}-mobile`)}</SideNav.Footer>}
+                  />
+                </MobileTokens>
+              </div>
+            </Fragment>
+          )
+        )}
+      </div>
     </DesktopOnly>
   ),
 };
@@ -909,12 +1490,20 @@ export const WithGroupTitle: Story = {
   render: () => (
     <DesktopOnly>
       <Variations>
-        <VariationNav label="Default" navItems={exampleGroupTitle} divided={false} size="small" height="auto" />
+        <VariationNav
+          label="Default"
+          navItems={exampleGroupTitle}
+          divided={false}
+          density="compact"
+          textSize="small"
+          height="auto"
+        />
         <VariationNav
           label="Collapsed"
           navItems={exampleGroupTitle}
           divided={false}
-          size="small"
+          density="compact"
+          textSize="small"
           height="auto"
           collapsible
           collapsed
@@ -923,10 +1512,18 @@ export const WithGroupTitle: Story = {
           label="Info button"
           navItems={exampleGroupTitleInfoButton}
           divided={false}
-          size="small"
+          density="compact"
+          textSize="small"
           height="auto"
         />
-        <VariationNav label="Icon" navItems={exampleGroupTitleIcon} divided={false} size="small" height="auto" />
+        <VariationNav
+          label="Icon"
+          navItems={exampleGroupTitleIcon}
+          divided={false}
+          density="compact"
+          textSize="small"
+          height="auto"
+        />
       </Variations>
     </DesktopOnly>
   ),
@@ -942,31 +1539,31 @@ export const HasGroups: Story = {
           label="Expanded"
           navItems={exampleHasGroups}
           divided={false}
-          size="small"
+          density="compact"
+          textSize="small"
           height="auto"
           collapsible
         />
         {/* The collapsed rail has dividers and the expanded nav none. */}
-        <VariationNav label="Collapsed" navItems={exampleHasGroups} size="small" height="auto" collapsible collapsed />
+        <VariationNav
+          label="Collapsed"
+          navItems={exampleHasGroups}
+          density="compact"
+          textSize="small"
+          height="auto"
+          collapsible
+          collapsed
+        />
       </Variations>
     </DesktopOnly>
   ),
 };
 
-const mobileHeadingItems: SideNavItemProps[] = [
-  exampleSecondLevelMenuItems[0],
-  {
-    href: '#',
-    children: 'Minu andmed',
-    icon: 'person',
-    subItems: [
-      { href: '#', children: 'Seadistused' },
-      { href: '#', children: 'Esindusõigused' },
-      { href: '#', children: 'Teavitused' },
-    ],
-  },
-  exampleSecondLevelMenuItems[3],
-  exampleSecondLevelMenuItems[4],
+const mobileHeadingItems = (items: SideNavItemProps[]) => [items[0], items[3], items[4]];
+
+const mobileHeadingRows = [
+  { parent: 'Parent is a group title', navItems: mobileHeadingItems(exampleSecondLevelMenuItems) },
+  { parent: 'Parent has its own page', navItems: mobileHeadingItems(exampleSecondLevelMenuItemsLinks) },
 ];
 
 const mobileDemoStyles = `
@@ -986,46 +1583,54 @@ const mobileDemoStyles = `
  * In the mobile menu an item's sub-items open in a view of their own, headed by the item's name.
  * `showMobileHeadingIcon` adds the item's icon to that heading, or to the item's link when it has
  * its own page and leads the view. The mobile menus are laid out in place, side by side: open
- * "Minu andmed" (its own page) and "Minu tervise ajalugu" (a group title) on each to compare.
+ * "Minu tervise ajalugu" on each to compare. It is a group title in the first row and has its own
+ * page in the second.
  */
 export const MobileHeadingIcon: Story = {
   parameters: { layout: 'padded' },
   name: 'Mobile heading icon',
   render: () => (
     <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
-      <Variations>
-        <style>{mobileDemoStyles}</style>
-        {[false, true].map((showIcon) => (
-          <div className="tedi-sidenav-variations__cell" key={String(showIcon)}>
-            <div className="tedi-sidenav-variations__label">{showIcon ? 'True' : 'False'}</div>
-            <div className="tedi-sidenav-variations__body">
-              {/* `SideNav` switches to this menu on small screens and passes `showMobileHeadingIcon` on to it. */}
-              <div className="tedi-sidenav-mobile-demo">
-                <SideNav.Mobile
-                  ariaLabel={showIcon ? 'True' : 'False'}
-                  navItems={mobileHeadingItems}
-                  isOpen
-                  onClose={() => undefined}
-                  showOverlay={false}
-                  showHeadingIcon={showIcon}
-                />
-              </div>
-            </div>
-          </div>
-        ))}
-      </Variations>
+      <style>{mobileDemoStyles}</style>
+      {mobileHeadingRows.map(({ parent, navItems }, row) => (
+        <div className={row > 0 ? 'tedi-sidenav-variations-next' : undefined} key={parent}>
+          <Variations>
+            {[false, true].map((showIcon) => {
+              const label = `${parent} – ${showIcon ? 'True' : 'False'}`;
+              return (
+                <div className="tedi-sidenav-variations__cell" key={label}>
+                  <div className="tedi-sidenav-variations__label">{label}</div>
+                  <div className="tedi-sidenav-variations__body">
+                    {/* `SideNav` switches to this menu on small screens and passes `showMobileHeadingIcon` on to it. */}
+                    <MobileTokens className="tedi-sidenav-mobile-demo">
+                      <SideNav.Mobile
+                        ariaLabel={label}
+                        navItems={navItems}
+                        isOpen
+                        onClose={() => undefined}
+                        showOverlay={false}
+                        showHeadingIcon={showIcon}
+                      />
+                    </MobileTokens>
+                  </div>
+                </div>
+              );
+            })}
+          </Variations>
+        </div>
+      ))}
     </DesktopOnly>
   ),
 };
 
 /**
- * Text size of the items in a secondary sidenav comes from the parent item's `subItemsSize`:
+ * Text size of the items in a secondary sidenav comes from the parent item's `subItemsTextSize`:
  * `default` (16px) or `small` (14px). Open "Minu tervise ajalugu" on each rail to compare.
  * The mobile nav has no secondary sidenav, so the story needs a screen at least 992px wide.
  */
-export const SecondaryItemSize: Story = {
+export const SecondaryItemTextSize: Story = {
   parameters: { layout: 'padded' },
-  name: 'Secondary item size',
+  name: 'Secondary item text size',
   render: () => (
     <DesktopOnly note="The mobile nav has no secondary sidenav. Open this story on a screen at least 992px wide.">
       <Variations>
@@ -1037,21 +1642,22 @@ export const SecondaryItemSize: Story = {
 };
 
 /**
- * The states of the nav's parts: a first-level item, a subitem, an
- * item on the collapsed rail, a secondary sidenav item and the mobile toggle. Hover, active and focus are forced here; try them on the Default story.
+ * The states of the nav's parts: a first-level item by type (a parent with its own page has separate states
+ * for its link and its arrow button), a subitem, an item on the collapsed rail, a secondary sidenav item and
+ * the mobile toggle. Hover, active and focus are forced here; try them on the Default story.
  */
 export const ItemStates: Story = {
   name: 'States',
   render: () => (
     <>
       <style>{stateStyles}</style>
-      <DesktopOnly note="The item states are shown on the desktop nav. Open this story on a screen at least 992px wide to see them.">
-        <StateTable
-          title="Side navigation item"
-          examples={(state) =>
-            stateItems(state).map((item, index) => <StateNav key={index} label={`${state} ${index + 1}`} item={item} />)
-          }
-        />
+      <DesktopOnly note="The item states are shown on the desktop side navigation. Open this story on a screen at least 992px wide.">
+        <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
+          Side navigation item
+        </Heading>
+        <DensityStateTable title="Default" rows={itemStateRows} type={0} />
+        <DensityStateTable title="Has child items" rows={itemStateRows} type={1} />
+        <DensityStateTable title="Has child items and is separate page" rows={splitStateRows} type={2} />
         <StateTable
           title="Subitem"
           examples={(state) =>
@@ -1059,22 +1665,28 @@ export const ItemStates: Story = {
               <StateNav key={target} label={`Subitem ${state} ${target + 1}`} item={stateSubItem(state, target)} />
             ))
           }
+          extraRows={subitemSplitRows.map((row) => ({
+            label: row.label,
+            example: <StateNav label={`Subitem ${row.label}`} item={splitSubItem(row)} />,
+          }))}
         />
         <StateTable
           title="Collapsed item"
-          examples={(state) => <StateNav label={`Collapsed ${state}`} item={stateItems(state)[0]} collapsed />}
-        />
-        {/* A row of the secondary sidenav, in a stand-in for its panel (which is fixed beside the nav). */}
-        <StateTable
-          title="Side navigation item secondary"
           examples={(state) => (
-            <div className={`${secondaryStyles['tedi-sidenav-secondary']} tedi-sidenav-states__secondary`}>
-              <ul className={secondaryStyles['tedi-sidenav-secondary__list']}>
-                <SideNavSecondaryItem item={{ href: '#', children: 'Eelmised retseptid', ...stateProps(state) }} />
-              </ul>
-            </div>
+            <StateNav
+              label={`Collapsed ${state}`}
+              item={{ ...stateItems(state)[0], children: 'Saatekirjad' }}
+              collapsed
+            />
           )}
         />
+        <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
+          Side navigation item secondary
+        </Heading>
+        <SecondaryStateTable title="Default" rows={secondaryItemRows} type={0} />
+        <SecondaryStateTable title="Has child items" rows={secondaryItemRows} type={1} />
+        <SecondaryStateTable title="Has child items and is separate page" rows={secondarySplitRows} type={2} />
+        <ArrowStateTable />
       </DesktopOnly>
       <StateTable
         title="Side navigation toggle"
@@ -1095,9 +1707,28 @@ export const ItemStates: Story = {
         '.tedi-sidenav-state--hover [class*="tedi-collapse__header"]',
         '.tedi-sidenav-state--hover[class*="tedi-sidenav-secondary__link"]',
         '.tedi-sidenav-toggle-state--hover button',
+        '.tedi-sidenav-state--link-hover > a[class*="tedi-sidenav__link"]',
+        '.tedi-sidenav-state--button-hover > [class*="tedi-sidenav__link-collapse-wrapper"] button[class*="tedi-collapse-button"]',
+        '.tedi-sidenav-state--sublink-hover > a[class*="tedi-sidenav__link"]',
+        '.tedi-sidenav-state--subbutton-hover > [class*="tedi-sidenav__secondary-toggle"]',
+        '.tedi-sidenav-secondary-state--hover [class*="tedi-sidenav-secondary__link"]',
+        '.tedi-sidenav-secondary-state--button-hover [class*="tedi-sidenav-secondary__toggle"]',
+        '.tedi-sidenav-arrow-state--hover > button',
       ],
-      active: '.tedi-sidenav-toggle-state--active button',
+      active: [
+        '.tedi-sidenav-toggle-state--active button',
+        '.tedi-sidenav-state--button-active > [class*="tedi-sidenav__link-collapse-wrapper"] button[class*="tedi-collapse-button"]',
+        '.tedi-sidenav-secondary-state--button-active [class*="tedi-sidenav-secondary__toggle"]',
+        '.tedi-sidenav-arrow-state--active > button',
+      ],
       focusVisible: [
+        '.tedi-sidenav-state--link-focus > a[class*="tedi-sidenav__link"]',
+        '.tedi-sidenav-state--sublink-focus > a[class*="tedi-sidenav__link"]',
+        '.tedi-sidenav-state--subbutton-focus > [class*="tedi-sidenav__secondary-toggle"]',
+        '.tedi-sidenav-secondary-state--focus [class*="tedi-sidenav-secondary__link"]',
+        '.tedi-sidenav-secondary-state--button-focus [class*="tedi-sidenav-secondary__toggle"]',
+        '.tedi-sidenav-arrow-state--focus > button',
+        '.tedi-sidenav-state--button-focus > [class*="tedi-sidenav__link-collapse-wrapper"] button[class*="tedi-collapse-button"]',
         // Only the element that takes keyboard focus first: the item's link, or the arrow button
         // of an item that isn't a link (its ring then shows around the whole row).
         '.tedi-sidenav-state--focus > :is(a, button)[class*="tedi-sidenav__link"]',

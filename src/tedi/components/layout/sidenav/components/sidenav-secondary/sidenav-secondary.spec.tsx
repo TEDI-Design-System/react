@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createRef } from 'react';
 
 import { isBreakpointBelow } from '../../../../../helpers';
 import { PrintingProvider } from '../../../../../providers/printing-provider/printing-provider';
 import { SideNav, SideNavProps } from '../../sidenav';
+import { SideNavContext } from '../../sidenav-context';
 import { SideNavItemProps } from '../sidenav-item/sidenav-item';
+import { SideNavSecondary, SideNavSecondaryItem } from './sidenav-secondary';
 
 jest.mock('../../../../../helpers', () => ({
   ...jest.requireActual('../../../../../helpers'),
@@ -364,7 +367,7 @@ describe('SideNav secondary sidenav', () => {
     });
   });
 
-  it('is default-sized and undivided by default, styled by the item’s subItemsSize and subItemsDivided', () => {
+  it('is default-sized and undivided by default, styled by the item’s subItemsTextSize and subItemsDivided', () => {
     const item: SideNavItemProps = {
       children: 'Ajalugu',
       icon: 'account_circle',
@@ -380,7 +383,7 @@ describe('SideNav secondary sidenav', () => {
     unmount();
 
     renderNav({
-      navItems: [{ ...item, subItemsSize: 'small', subItemsDivided: true }],
+      navItems: [{ ...item, subItemsTextSize: 'small', subItemsDivided: true }],
       isCollapsible: true,
       defaultCollapsed: true,
     });
@@ -433,7 +436,7 @@ describe('SideNav secondary sidenav', () => {
           {
             children: 'Haiguslugu',
             isDefaultOpen: true,
-            subItemsSize: 'small',
+            subItemsTextSize: 'small',
             subItemsDivided: true,
             subItems: [{ href: '#2026', children: '2026' }],
           },
@@ -459,5 +462,152 @@ describe('SideNav secondary sidenav', () => {
 
     expect(panel()).toHaveStyle({ top: '84px', height: '816px' });
     jest.restoreAllMocks();
+  });
+
+  it('lets go of the open id only when it is its own, once it is removed', () => {
+    const setOpenSecondaryId = jest.fn();
+    const { unmount } = render(
+      <SideNavContext.Provider
+        value={{
+          isCollapsed: false,
+          isCollapsible: false,
+          isMobile: false,
+          toggleCollapse: () => undefined,
+          nav: document.body,
+          openSecondaryId: null,
+          setOpenSecondaryId,
+        }}
+      >
+        <SideNavSecondary id="own" triggerRef={createRef<HTMLButtonElement>()}>
+          <li>Row</li>
+        </SideNavSecondary>
+      </SideNavContext.Provider>
+    );
+
+    unmount();
+
+    const release = setOpenSecondaryId.mock.calls[0][0] as (current: string | null) => string | null;
+    expect(release('own')).toBeNull();
+    expect(release('other')).toBe('other');
+  });
+
+  it('survives a scroll frame that runs after it has closed', () => {
+    const frames: FrameRequestCallback[] = [];
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+
+    try {
+      renderNav({ navItems: groupTitleItems });
+      const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
+      fireEvent.click(trigger);
+      fireEvent.scroll(window);
+      fireEvent.click(trigger);
+
+      expect(frames).toHaveLength(1);
+      expect(() => frames.forEach((frame) => frame(0))).not.toThrow();
+      expect(panel()).toBeNull();
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('opens where ResizeObserver is missing', () => {
+    const original = globalThis.ResizeObserver;
+    Object.defineProperty(globalThis, 'ResizeObserver', { value: undefined, configurable: true, writable: true });
+
+    try {
+      renderNav({ navItems: groupTitleItems });
+      fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+
+      expect(panel()).not.toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, 'ResizeObserver', { value: original, configurable: true, writable: true });
+    }
+  });
+
+  it('listens on the document when the nav has no root node', () => {
+    renderNav({ navItems: groupTitleItems });
+    const nav = document.querySelector('[data-name="sidenav"]') as HTMLElement;
+    nav.getRootNode = () => undefined as unknown as Node;
+    fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+    expect(panel()).not.toBeNull();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(panel()).toBeNull();
+  });
+
+  it('leaves Shift+Tab to the browser away from the panel\u2019s first control', () => {
+    renderNav({ navItems: groupTitleItems });
+    fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+    const links = within(panel() as HTMLElement).getAllByRole('link');
+
+    expect(fireEvent.keyDown(links[links.length - 1], { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(panel()).not.toBeNull();
+  });
+
+  it('skips a control the browser reports as not visible on Tab from the panel\u2019s last one', () => {
+    const visible = jest.fn(function (this: HTMLElement) {
+      return this.tagName === 'INPUT';
+    });
+    Object.defineProperty(HTMLElement.prototype, 'checkVisibility', { value: visible, configurable: true });
+
+    try {
+      renderNav({
+        navItems: groupTitleItems,
+        footer: <input aria-label="Dark mode" type="checkbox" />,
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Haiguslugu' }));
+      const links = within(panel() as HTMLElement).getAllByRole('link');
+
+      fireEvent.keyDown(links[links.length - 1], { key: 'Tab' });
+
+      expect(visible).toHaveBeenCalled();
+      expect(screen.getByRole('checkbox', { name: 'Dark mode' })).toHaveFocus();
+    } finally {
+      delete (HTMLElement.prototype as { checkVisibility?: unknown }).checkVisibility;
+    }
+  });
+
+  it('shows a group\u2019s title above its rows', () => {
+    renderNav({
+      navItems: [
+        {
+          children: 'Ajalugu',
+          icon: 'account_circle',
+          subItemGroups: [{ subHeading: 'Raha', subItems: [{ href: '#a', children: 'Arved' }] }],
+        },
+      ],
+      isCollapsible: true,
+      defaultCollapsed: true,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Ajalugu/ }));
+
+    expect(within(panel() as HTMLElement).getByText('Raha')).toHaveAttribute('role', 'presentation');
+  });
+
+  describe('SideNavSecondaryItem', () => {
+    it('marks an active link as the current page, off the tree by default', () => {
+      render(
+        <ul>
+          <SideNavSecondaryItem item={{ href: '#a', children: 'Arved', isActive: true }} />
+        </ul>
+      );
+
+      expect(screen.getByRole('link', { name: 'Arved' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('listitem').className).not.toContain('--tree');
+    });
+
+    it('marks an active group title parent as current', () => {
+      render(
+        <ul>
+          <SideNavSecondaryItem
+            item={{ children: 'Haiguslugu', isActive: true, subItems: [{ href: '#2026', children: '2026' }] }}
+          />
+        </ul>
+      );
+
+      expect(screen.getByRole('button', { name: /Haiguslugu/ })).toHaveAttribute('aria-current', 'true');
+    });
   });
 });

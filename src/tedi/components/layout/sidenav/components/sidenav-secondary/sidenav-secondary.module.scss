@@ -2,8 +2,18 @@
 // TODO(core#189): use the --navigation-vertical-*-secondary tokens once core has them; general
 // tokens with the same values stand in for them.
 
+// TODO(core#189): remove once core has the secondary `selected-hover` token. In the dark theme the
+// selected hover is not the hover background.
+:global(.tedi-theme--dark) .tedi-sidenav-secondary {
+  --_selected-hover: var(--tedi-primary-600);
+}
+
 .tedi-sidenav-secondary {
   --_tree-width: 18px;
+
+  // TODO(core#189): the secondary `selected-hover` token; in the default theme the hover background
+  // has the same value.
+  --_selected-hover: var(--navigation-vertical-item-background-hover);
 
   position: fixed;
   bottom: 0;
@@ -53,16 +63,19 @@
   list-style: none;
 }
 
+/* A nested list takes the panel's text size unless its parent sets its own. */
 .tedi-sidenav-secondary,
-.tedi-sidenav-secondary__list--nested {
+.tedi-sidenav-secondary__list--default {
   --_font-size: var(--navigation-vertical-text-size);
   --_line-height: var(--body-regular-line-height);
+  --_caret-size: var(--navigation-vertical-item-icon);
 }
 
 .tedi-sidenav-secondary--small,
 .tedi-sidenav-secondary__list--small {
   --_font-size: var(--navigation-vertical-text-size-sm);
   --_line-height: var(--body-small-regular-line-height);
+  --_caret-size: var(--navigation-vertical-item-icon-sm);
 }
 
 .tedi-sidenav-secondary__list--divided > .tedi-sidenav-secondary__item {
@@ -90,18 +103,56 @@
 
 .tedi-sidenav-secondary__row {
   display: flex;
+  gap: var(--layout-grid-gutters-08);
   align-items: center;
-
-  &:hover {
-    color: var(--dropdown-item-hover-text);
-    background: var(--dropdown-item-hover-background);
-  }
+  min-height: var(--navigation-vertical-item-min-height-small);
+  padding: var(--layout-grid-gutters-04) var(--navigation-vertical-item-padding-right) var(--layout-grid-gutters-04)
+    var(--layout-grid-gutters-08);
 
   .tedi-sidenav-secondary__link {
     flex: 1 0 0;
+    min-height: 0;
+    padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
 
     &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow);
+    }
+  }
+
+  &:has(> .tedi-sidenav-secondary__link[aria-current]) {
+    font-weight: var(--body-bold-weight);
+    color: var(--dropdown-item-active-text);
+    background: var(--dropdown-item-active-background);
+
+    .tedi-sidenav-secondary__link {
       background: transparent;
+
+      &:hover {
+        color: inherit;
+        background: var(--_selected-hover);
+      }
+
+      &:focus-visible {
+        border-radius: var(--button-radius-sm);
+        box-shadow: var(--sidenav-focus-ring-link);
+      }
+    }
+
+    .tedi-sidenav-secondary__toggle {
+      color: inherit;
+
+      &:hover {
+        color: var(--dropdown-item-hover-text);
+      }
+
+      &:focus-visible {
+        border-radius: var(--button-radius-sm);
+        box-shadow: var(--sidenav-focus-ring-link);
+      }
     }
   }
 }
@@ -136,11 +187,15 @@
     box-shadow: var(--sidenav-focus-ring-inset);
   }
 
-  &[aria-current='page'] {
+  &[aria-current] {
     font-weight: var(--body-bold-weight);
     color: var(--dropdown-item-active-text);
     background: var(--dropdown-item-active-background);
   }
+}
+
+.tedi-sidenav-secondary .tedi-sidenav-secondary__caret {
+  font-size: var(--_caret-size);
 }
 
 .tedi-sidenav-secondary__caret {
@@ -154,7 +209,7 @@
   }
 
   .tedi-sidenav-secondary__link:hover &,
-  .tedi-sidenav-secondary__link[aria-current='page'] & {
+  .tedi-sidenav-secondary__link[aria-current] & {
     color: inherit;
   }
 
@@ -168,26 +223,29 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
-  margin-right: var(--navigation-vertical-item-padding-right);
   color: var(--general-icon-secondary);
   cursor: pointer;
   background: transparent;
   border: 0;
   border-radius: var(--button-radius-sm);
 
-  &:hover,
-  &:active {
+  &:hover {
     color: var(--dropdown-item-hover-text);
     background: var(--button-main-neutral-icon-only-background-active);
+  }
+
+  &:active {
+    color: var(--dropdown-item-active-text);
+    background: var(--dropdown-item-active-background);
   }
 
   &:focus-visible {
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--sidenav-focus-ring);
+    box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow);
   }
 
   .tedi-sidenav-secondary__caret {

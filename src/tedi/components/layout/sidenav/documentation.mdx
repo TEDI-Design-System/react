@@ -110,10 +110,12 @@ its whole row, and a parent's own page opens from its view.
 | `defaultCollapsed`      | `boolean`                        | `false`     | Starts collapsed (uncontrolled)                                      |
 | `isCollapsed`           | `boolean`                        | —           | Collapsed state (controlled mode)                                    |
 | `onCollapseToggle`      | `(isCollapsed: boolean) => void` | —           | Collapse toggle callback                                             |
-| `showCollapsedLabels`   | `boolean`                        | `true`      | Labels under the icons when collapsed                                |
-| `sideNavItemSize`       | `'default' \| 'medium' \| 'small'` | `'default'` | Height of the first-level items on desktop                         |
+| `collapsedIconsOnly`    | `boolean`                        | `false`     | Icons only when collapsed, without the item labels                   |
+| `density`               | `'default' \| 'medium' \| 'compact'` | `'default'` | Density of the items on desktop (72px, 56px or 40px)             |
+| `textSize`              | `'default' \| 'small'`           | `'default'` | Text size of the items on desktop; `small` needs `medium` or `compact` |
 | `divided`               | `boolean`                        | `true`      | Dividers between items (on mobile, between the main menu's items)    |
 | `showMobileHeadingIcon` | `boolean`                        | `false`     | Item's icon in its mobile view's heading, or on its leading link     |
+| `tooltipDelay`          | `0 \| 100 \| 200 \| 300`         | `300`       | Ms the pointer stays on a collapsed item before its tooltip opens    |
 | `backToMainMenuLabel`   | `string`                         | —           | Overrides the mobile "back to main menu" text                        |
 | `backToParentMenuLabel` | `string`                         | —           | Text after the parent's name on the mobile per-level back button     |
 | `header`                | `ReactNode`                      | —           | Content above the menu, usually `SideNav.Header`                     |
@@ -137,7 +139,7 @@ Link props (`href`, `to`, `isActive`, …) plus:
 | `subHeadingIcon`  | `string \| IconWithoutBackgroundProps`    | —           | Icon before the `subHeading`                                      |
 | `collapsedLabel`  | `string`                                  | —           | Shorter label on the collapsed rail                               |
 | `isDefaultOpen`   | `boolean`                                 | —           | Whether a parent starts open; by default, when it holds the active page |
-| `subItemsSize`    | `'default' \| 'small'`                    | `'default'` | Text size of the sub-items in a secondary sidenav (16px or 14px)  |
+| `subItemsTextSize`    | `'default' \| 'small'`                    | `'default'` | Text size of the sub-items in a secondary sidenav (16px or 14px). A nested list takes its sidenav's size when unset  |
 | `subItemsDivided` | `boolean`                                 | `false`     | Lines between the sub-items in a secondary sidenav                |
 ```
 
@@ -170,6 +172,9 @@ Pass them through `header` and `footer`. The header holds an optional logo, the 
 when the nav is collapsible, and your own content below them; it is hidden on the collapsed rail.
 The footer is pinned below the menu.
 
+Use them only when the page has no [Header](?path=/docs/tedi-ready-layout-header--docs) component.
+With a Header on the page, the logo and the user actions belong there.
+
 ```tsx
 <SideNav
   ariaLabel="Main"
@@ -195,6 +200,7 @@ The footer is pinned below the menu.
 | ----------------------------- | --------------- | ----------- | ------- | -------------------------------------------------------------- |
 | `SideNav.Header`              | `logo`          | `ReactNode` | —       | Logo at the top of the header                                  |
 |                               | `children`      | `ReactNode` | —       | Content below the logo, e.g. an organisation switch            |
+|                               | `separator`     | `boolean`   | `true`  | Line below the header                                          |
 | `SideNav.Footer`              | `children`      | `ReactNode` | —       | Footer content, e.g. account or language actions               |
 |                               | `collapsedItem` | `ReactNode` | —       | Shown instead of `children` on the collapsed rail              |
 |                               | `sticky`        | `boolean`   | `true`  | Keeps the footer in view while a long menu scrolls             |

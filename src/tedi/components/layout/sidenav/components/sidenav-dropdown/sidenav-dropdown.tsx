@@ -79,7 +79,8 @@ export const SideNavDropdown = <C extends React.ElementType = 'a'>({
   const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context)]);
 
   const renderDropdownItem = <C extends React.ElementType>(item: SideNavItemProps<C>) => {
-    const hasChildren = item.subItemGroups || item.subItems;
+    const groups = item.subItemGroups ?? (item.subItems ? [{ subItems: item.subItems }] : null);
+    const hasChildren = !!groups;
     const id = item.key || item.href || item.children?.toString();
 
     return (
@@ -112,14 +113,14 @@ export const SideNavDropdown = <C extends React.ElementType = 'a'>({
           {hasChildren && <span className={styles['tedi-sidenav__bullet']} />}
         </Link>
 
-        {hasChildren && (
+        {groups && (
           <ul
             id={`${id}-submenu`}
             className={styles['tedi-sidenav-dropdown__list']}
             role="menu"
             aria-label={getLabel('sidenav.submenu')}
           >
-            {(item.subItemGroups ?? (item.subItems ? [{ subItems: item.subItems }] : [])).map((group, idx) => (
+            {groups.map((group, idx) => (
               <React.Fragment key={idx}>
                 {group.subHeading && (
                   <div className={styles['tedi-sidenav-dropdown__heading']} role="presentation">

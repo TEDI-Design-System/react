@@ -29,6 +29,8 @@ export interface SideNavFooterProps {
 
 /**
  * Footer of `SideNav`, passed through its `footer` prop and pinned below the menu.
+ *
+ * Use it only when the page has no Header component; with a Header, the user actions belong there.
  */
 export const SideNavFooter = ({ children, collapsedItem, sticky = true, className }: SideNavFooterProps) => {
   const { isCollapsed } = useSideNavContext();

@@ -1,5 +1,7 @@
 import { createContext, Dispatch, SetStateAction, useContext, useEffect, useLayoutEffect } from 'react';
 
+import { OverlayDelay } from '../../overlays/overlay/overlay';
+
 export interface SideNavContextValue {
   /**
    * The desktop nav is collapsed to the narrow rail
@@ -29,6 +31,10 @@ export interface SideNavContextValue {
    * Opens the secondary sidenav with the given id, or closes it with `null`
    */
   setOpenSecondaryId?: Dispatch<SetStateAction<string | null>>;
+  /**
+   * Time in ms the pointer has to stay on an item of the collapsed rail before its tooltip opens
+   */
+  tooltipDelay?: OverlayDelay;
   /**
    * Tells SideNav its header renders the collapse toggle, so the floating one is left out
    */
@@ -63,12 +69,13 @@ const itemOnlyProps = new Set([
   'subItemGroups',
   'subHeading',
   'subHeadingIcon',
-  'subItemsSize',
+  'subItemsTextSize',
   'subItemsDivided',
   'collapsedLabel',
   'isCollapsed',
   'isDefaultOpen',
-  'sideNavItemSize',
+  'density',
+  'textSize',
   'icon',
   'isActive',
   'className',

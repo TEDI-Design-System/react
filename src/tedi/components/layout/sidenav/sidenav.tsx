@@ -7,6 +7,7 @@ import { AllowedHTMLTags } from '../../../helpers/polymorphic/types';
 import { warnDeprecated } from '../../../helpers/warn-deprecated/warn-deprecated';
 import { useLabels } from '../../../providers/label-provider';
 import { UnknownType } from '../../../types/commonTypes';
+import { OverlayDelay } from '../../overlays/overlay/overlay';
 import MobileNavToggle from '../mobile-nav/components/mobile-nav-toggle/mobile-nav-toggle';
 import { MobileNav as SideNavMobile } from '../mobile-nav/mobile-nav';
 import { DeprecatedSideNavDropdown } from './components/sidenav-dropdown/sidenav-dropdown-deprecated';
@@ -20,7 +21,8 @@ import { SideNavItem, SideNavItemProps } from './components/sidenav-item/sidenav
 import styles from './sidenav.module.scss';
 import { SideNavContext } from './sidenav-context';
 
-export type SideNavItemSize = 'default' | 'medium' | 'small';
+export type SideNavDensity = 'default' | 'medium' | 'compact';
+export type SideNavTextSize = 'default' | 'small';
 
 type ConditionalTypes<C extends React.ElementType = 'a'> =
   | {
@@ -108,22 +110,27 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
    */
   isCollapsed?: boolean;
   /**
-   * Shows the item labels under the icons while collapsed. When `false`, the collapsed nav shows
-   * icons only; the labels stay available to screen readers and in the hover tooltip. The footer's
-   * collapsed item keeps its label.
-   * @default true
+   * Shows icons only while collapsed, without the item labels. The labels stay available to screen
+   * readers and in the hover tooltip. The footer's collapsed item keeps its label.
+   * @default false
    */
-  showCollapsedLabels?: boolean;
+  collapsedIconsOnly?: boolean;
   /**
    * Called with the new collapsed state when the user collapses or expands the nav
    */
   onCollapseToggle?: (isCollapsed: boolean) => void;
   /**
-   * Height of the first-level items: `default` (large), `medium` or `small`. The smaller ones suit
-   * dense views like dashboards.
+   * Density of the items on desktop: `default` (72px), `medium` (56px) or `compact` (40px). The
+   * denser ones suit dense views like dashboards.
    * @default default
    */
-  sideNavItemSize?: SideNavItemSize;
+  density?: SideNavDensity;
+  /**
+   * Text size of the items on desktop: `default` (16px) or `small` (14px). `small` applies to the
+   * `medium` and `compact` density only.
+   * @default default
+   */
+  textSize?: SideNavTextSize;
   /**
    * Overrides the mobile menu's "back to main menu" text. Falls back to the localised
    * `sidenav.backToMainMenu` label. Only applies in the mobile view.
@@ -140,6 +147,12 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
    * @default false
    */
   showMobileHeadingIcon?: boolean;
+  /**
+   * Time in ms the pointer has to stay on an item of the collapsed rail before its tooltip opens.
+   * Keyboard focus opens it right away.
+   * @default 300
+   */
+  tooltipDelay?: OverlayDelay;
   /**
    * Content above the menu, usually a `SideNav.Header`. Hidden on the collapsed rail.
    */
@@ -167,13 +180,15 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
     isCollapsible: isCollapsibleProp,
     defaultCollapsed = false,
     isCollapsed: isCollapsedProp,
-    showCollapsedLabels = true,
+    collapsedIconsOnly = false,
     onMenuToggle,
     onCollapseToggle,
-    sideNavItemSize = 'default',
+    density = 'default',
+    textSize = 'default',
     backToMainMenuLabel,
     backToParentMenuLabel,
     showMobileHeadingIcon = false,
+    tooltipDelay = 300,
     header,
     footer,
     ...rest
@@ -273,7 +288,7 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
   const BEM = cn(styles['tedi-sidenav'], className, {
     [styles['tedi-sidenav--divided']]: divided,
     [styles['tedi-sidenav--collapsed']]: isCollapsed,
-    [styles['tedi-sidenav--icons-only']]: isCollapsed && !showCollapsedLabels,
+    [styles['tedi-sidenav--icons-only']]: isCollapsed && collapsedIconsOnly,
   });
 
   const context = useMemo(
@@ -286,8 +301,9 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
       openSecondaryId,
       setOpenSecondaryId,
       setHasHeaderToggle,
+      tooltipDelay,
     }),
-    [isCollapsed, isCollapsible, isMobileView, toggleCollapse, nav, openSecondaryId]
+    [isCollapsed, isCollapsible, isMobileView, toggleCollapse, nav, openSecondaryId, tooltipDelay]
   );
 
   if (isMobileView) {
@@ -342,7 +358,8 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
                 {...item}
                 key={key}
                 isCollapsed={isCollapsed}
-                sideNavItemSize={sideNavItemSize}
+                density={density}
+                textSize={textSize}
               />
             ))}
           </ul>

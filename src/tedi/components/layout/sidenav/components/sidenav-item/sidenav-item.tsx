@@ -7,7 +7,7 @@ import { Icon, IconWithoutBackgroundProps } from '../../../../base/icon/icon';
 import Collapse from '../../../../content/collapse/collapse';
 import Link, { LinkProps } from '../../../../navigation/link/link';
 import { Tooltip } from '../../../../overlays/tooltip';
-import { SideNavItemSize } from '../../sidenav';
+import { SideNavDensity, SideNavTextSize } from '../../sidenav';
 import styles from '../../sidenav.module.scss';
 import { hasActiveItem, useSideNavContext } from '../../sidenav-context';
 import { SideNavDropdown } from '../sidenav-dropdown/sidenav-dropdown';
@@ -15,7 +15,7 @@ import { renderSecondaryRows, secondaryStyles, SideNavSecondary } from '../siden
 import { SideNavGroupHeading } from './sidenav-group-heading';
 
 /** Text size of the items in a secondary sidenav */
-export type SideNavSubItemsSize = 'default' | 'small';
+export type SideNavSubItemsTextSize = 'default' | 'small';
 
 export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> & {
   /**
@@ -46,10 +46,11 @@ export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> &
   subHeadingIcon?: string | IconWithoutBackgroundProps;
   /**
    * Text size of this item's sub-items when they show in a secondary sidenav (on the collapsed
-   * rail, or a 2nd-level item's 3rd level): `default` (16px) or `small` (14px).
-   * @default default
+   * rail, or a 2nd-level item's 3rd level): `default` (16px) or `small` (14px). A list nested in a
+   * secondary sidenav takes that sidenav's size unless its parent sets its own.
+   * @default default, or the sidenav's size for a nested list
    */
-  subItemsSize?: SideNavSubItemsSize;
+  subItemsTextSize?: SideNavSubItemsTextSize;
   /**
    * Draw a line between this item's sub-items when they show in a secondary sidenav.
    * @default false
@@ -71,10 +72,15 @@ export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> &
    */
   isDefaultOpen?: boolean;
   /**
-   * Height of the item. Set by `SideNav` from its own `sideNavItemSize`; there is no need to pass it.
+   * Density of the item. Set by `SideNav` from its own `density`; there is no need to pass it.
    * @default default
    */
-  sideNavItemSize?: SideNavItemSize;
+  density?: SideNavDensity;
+  /**
+   * Text size of the item. Set by `SideNav` from its own `textSize`; there is no need to pass it.
+   * @default default
+   */
+  textSize?: SideNavTextSize;
 };
 
 /**
@@ -107,14 +113,15 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     className,
     subHeading,
     subHeadingIcon,
-    subItemsSize,
+    subItemsTextSize,
     subItemsDivided,
     collapsedLabel,
     level = 1,
     isCollapsed = false,
     showIcon = false,
     isDefaultOpen,
-    sideNavItemSize = 'default',
+    density = 'default',
+    textSize = 'default',
     ...rest
   } = props;
 
@@ -146,9 +153,11 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
   const isLink = !!(rest.href || rest.to);
 
   const sideNav = useSideNavContext();
+  const tooltipDelay = sideNav.tooltipDelay ?? 300;
   const secondaryId = useSafeId('tedi-sidenav-secondary');
   const secondaryTriggerRef = useRef<HTMLButtonElement>(null);
-  const hasSecondary = !!sideNav.setOpenSecondaryId && !sideNav.isMobile && hasChildren;
+  const secondaryGroups = sideNav.setOpenSecondaryId && !sideNav.isMobile ? groupsToRender : null;
+  const hasSecondary = !!secondaryGroups;
   const opensCollapsedSecondary = hasSecondary && isCollapsed && level === 1;
   const opensSecondary = hasSecondary && !isCollapsed && level === 2;
   const isSecondaryOpen = hasSecondary && sideNav.openSecondaryId === secondaryId;
@@ -158,8 +167,9 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
 
   const SideNavItemBEM = cn(
     styles['tedi-sidenav__item'],
-    styles[`tedi-sidenav__item--${sideNavItemSize}`],
+    styles[`tedi-sidenav__item--${density}`],
     {
+      [styles['tedi-sidenav__item--text-small']]: textSize === 'small' && density !== 'default',
       [styles[`tedi-sidenav__item--level-${level}`]]: level > 1,
       [styles['tedi-sidenav__item--current']]: isActive,
       [styles['tedi-sidenav__item--has-children']]: hasChildren && !opensSecondary,
@@ -234,13 +244,13 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
 
   const leadsWithLink = isLink && opensCollapsedSecondary;
 
-  const secondaryPanel = hasSecondary && (
+  const secondaryPanel = secondaryGroups && (
     <SideNavSecondary
       id={secondaryId}
       triggerRef={secondaryTriggerRef}
       title={isLink ? undefined : children}
       label={typeof children === 'string' ? children : undefined}
-      size={subItemsSize}
+      textSize={subItemsTextSize}
       divided={subItemsDivided}
       parentLink={
         leadsWithLink ? (
@@ -250,7 +260,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
         ) : undefined
       }
     >
-      {renderSecondaryRows(groupsToRender ?? [], { as })}
+      {renderSecondaryRows(secondaryGroups, { as })}
     </SideNavSecondary>
   );
 
@@ -416,6 +426,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     level === 1 && isCollapsed ? (
       <Tooltip
         placement="right"
+        delay={tooltipDelay}
         focusManager={undefined}
         open={isTooltipOpen && !isSecondaryOpen}
         onToggle={setIsTooltipOpen}
