@@ -1,3 +1,10 @@
+## [21.0.1-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.0...react-21.0.1-rc.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ellipsis:** use the dark tooltip instead of the popover [#1185](https://github.com/TEDI-Design-System/react/issues/1185) ([7abf6f1](https://github.com/TEDI-Design-System/react/commit/7abf6f181d5cd494957c76c7ad437763b01a00d8))
+
 # [21.0.0](https://github.com/TEDI-Design-System/react/compare/react-20.0.0...react-21.0.0) (2026-11-26)
 
 
