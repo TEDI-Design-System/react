@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
-import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
+import { isBreakpointBelow, useBreakpoint, useScrollSpy } from '../../../helpers';
 import { Heading } from '../../base/typography/heading/heading';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
@@ -319,9 +319,7 @@ const layoutIds = layoutFlat.map((node) => node.id);
  * keeps the active item visible as you read: when the active section changes, its row is scrolled into
  * view within the card. Below `lg` the list collapses into `TableOfContents.Collapsible`.
  *
- * The component is controlled via `activeId`, so the consumer owns scroll behavior: this demo wires an
- * `IntersectionObserver` to highlight the section in view (scroll-spy) and scrolls the page to a
- * section when its item is clicked.
+ * `activeId` comes from `useScrollSpy`, an opt-in hook exported from `@tedi-design-system/react/tedi`.
  */
 export const StickyInLayout: Story = {
   parameters: {
@@ -332,71 +330,20 @@ export const StickyInLayout: Story = {
     docs: { story: { inline: false, height: '30rem' } },
   },
   render: function StickyInLayout() {
-    // Mobile scroll area; on desktop the window scrolls.
-    const scrollRef = useRef<HTMLDivElement>(null);
-    const [activeId, setActiveId] = useState(layoutIds[0]);
+    // Mobile scroll area; on desktop the window scrolls. State rather than a ref, so the hook re-observes
+    // when the area mounts or unmounts on a breakpoint switch.
+    const [scrollArea, setScrollArea] = useState<HTMLDivElement | null>(null);
     const isMobile = isBreakpointBelow(useBreakpoint(), 'lg');
+    // On mobile the scroll area's 2rem top padding keeps a clicked section off its top edge.
+    const { activeId, scrollToSection } = useScrollSpy({
+      ids: layoutIds,
+      scrollContainer: isMobile ? scrollArea : undefined,
+      offset: isMobile ? 32 : 0,
+    });
 
-    useEffect(() => {
-      if (typeof IntersectionObserver === 'undefined') return undefined;
-      const container = isMobile ? scrollRef.current : null;
-      if (isMobile && !container) return undefined;
-
-      const ids = layoutIds;
-      const visibility = new Map<string, boolean>();
-      const atBottom = (): boolean =>
-        container
-          ? container.scrollTop + container.clientHeight >= container.scrollHeight - 2
-          : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-
-      const pickActive = (): void => {
-        if (atBottom()) {
-          setActiveId(ids[ids.length - 1]);
-          return;
-        }
-
-        const active = ids.find((id) => visibility.get(id));
-        if (active) setActiveId(active);
-      };
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => visibility.set(entry.target.id, entry.isIntersecting));
-          pickActive();
-        },
-        { root: container, rootMargin: '0px 0px -55% 0px' }
-      );
-
-      ids.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) observer.observe(el);
-      });
-
-      const scroller: HTMLElement | Window = container ?? window;
-      scroller.addEventListener('scroll', pickActive, { passive: true });
-
-      return () => {
-        observer.disconnect();
-        scroller.removeEventListener('scroll', pickActive);
-      };
-    }, [isMobile]);
-
-    // `scrollTo` rather than `scrollIntoView`, which would also scroll the Storybook docs page around
-    // the iframe.
     const selectSection = (id: string) => (event: React.MouseEvent) => {
       event.preventDefault();
-      const target = document.getElementById(id);
-      if (!target) return;
-
-      const container = scrollRef.current;
-      const offset = target.getBoundingClientRect().top;
-      if (isMobile && container) {
-        const paddingTop = parseFloat(getComputedStyle(container).paddingTop) || 0;
-        container.scrollTo({ top: container.scrollTop + offset - container.getBoundingClientRect().top - paddingTop });
-      } else {
-        window.scrollTo({ top: window.scrollY + offset });
-      }
-      setActiveId(id);
+      scrollToSection(id);
     };
 
     const renderItems = (nodes: LayoutNode[]): JSX.Element[] =>
@@ -440,7 +387,7 @@ export const StickyInLayout: Story = {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
           <div
-            ref={scrollRef}
+            ref={setScrollArea}
             style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '2rem' }}
             tabIndex={0}
             role="region"
