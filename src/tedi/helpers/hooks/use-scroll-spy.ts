@@ -26,7 +26,8 @@ export interface UseScrollSpyReturn {
   activeId: string | undefined;
   /**
    * Make the section active and scroll it to the top of the scroll container. The active id is held
-   * until the scroll settles, so it doesn't pass through the sections in between.
+   * until the scroll settles, so it doesn't pass through the sections in between. Does nothing while
+   * `scrollContainer` is `null`.
    */
   scrollToSection: (id: string) => void;
 }
@@ -36,19 +37,21 @@ const SCROLL_IDLE_MS = 100;
 /** Sub-pixel rounding tolerance (px) when comparing scroll positions. */
 const SCROLL_TOLERANCE = 2;
 
-// `> 0`: an area too short to scroll is at its top, not its bottom.
+// `> 0`: an area too short to scroll is at its top, not its bottom. `clientHeight` rather than
+// `innerHeight`, which includes a horizontal scrollbar.
 const isAtBottom = (container: HTMLElement | undefined): boolean =>
   container
     ? container.scrollTop > 0 &&
       container.scrollTop + container.clientHeight >= container.scrollHeight - SCROLL_TOLERANCE
     : window.scrollY > 0 &&
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - SCROLL_TOLERANCE;
+      document.documentElement.clientHeight + window.scrollY >=
+        document.documentElement.scrollHeight - SCROLL_TOLERANCE;
 
 const reachedTop = (container: HTMLElement | null | undefined, top: number): boolean => {
   const current = container ? container.scrollTop : window.scrollY;
   const max = container
     ? container.scrollHeight - container.clientHeight
-    : document.documentElement.scrollHeight - window.innerHeight;
+    : document.documentElement.scrollHeight - document.documentElement.clientHeight;
   const target = Math.min(Math.max(0, top), Math.max(0, max));
   return Math.abs(current - target) <= SCROLL_TOLERANCE;
 };

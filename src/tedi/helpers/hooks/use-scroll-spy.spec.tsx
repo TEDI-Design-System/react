@@ -39,7 +39,9 @@ const lastObserver = (): MockIntersectionObserver => observers[observers.length 
 
 const setDocumentScroll = (scrollY: number, scrollHeight: number): void => {
   Object.defineProperty(window, 'scrollY', { value: scrollY, configurable: true });
-  Object.defineProperty(window, 'innerHeight', { value: 500, configurable: true });
+  // Taller than `clientHeight`, as with a horizontal scrollbar.
+  Object.defineProperty(window, 'innerHeight', { value: 515, configurable: true });
+  Object.defineProperty(document.documentElement, 'clientHeight', { value: 500, configurable: true });
   Object.defineProperty(document.documentElement, 'scrollHeight', { value: scrollHeight, configurable: true });
 };
 
