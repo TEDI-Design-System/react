@@ -106,12 +106,13 @@ export const Tag = (props: TagProps): JSX.Element => {
           children
         )}
       </div>
-      {isLoading && !onClose && (
+      {isLoading ? (
         <div className={styles['tedi-tag__icon-wrapper']}>
           <Spinner className={styles['tedi-tag__loader']} />
         </div>
+      ) : (
+        onClose && <ClosingButton iconSize={18} {...closeButtonProps} onClick={onClose} />
       )}
-      {!isLoading && onClose && <ClosingButton iconSize={18} {...closeButtonProps} onClick={onClose} />}
     </div>
   );
 };
