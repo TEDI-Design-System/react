@@ -18,7 +18,7 @@ import { useLabels } from '../../../providers/label-provider';
 import { StylePortal } from '../../../providers/style-provider/style-portal';
 import { IconWithoutBackgroundProps } from '../../base/icon/icon';
 import { Text } from '../../base/typography/text/text';
-import { Button, ButtonProps } from '../../buttons/button/button';
+import { Button, ButtonProps, ButtonVisualProps } from '../../buttons/button/button';
 import { Spinner } from '../../loaders/spinner/spinner';
 import { OptionContent } from '../../misc/option-content/option-content';
 import { FieldElement } from '../field/field';
@@ -72,10 +72,10 @@ const enlargeIcon = (icon?: string | IconWithoutBackgroundProps): string | IconW
     : { size: LARGE_BUTTON_ICON_SIZE, ...icon };
 };
 
-type SearchButtonContentProps = Omit<
-  ButtonProps,
-  'size' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'defaultServerBreakpoint'
->;
+type SearchButtonContentProps = Partial<
+  Omit<ButtonProps, 'size' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'defaultServerBreakpoint' | 'visualType' | 'color'>
+> &
+  ButtonVisualProps;
 
 /**
  * Button props for Search. `size` is left out (also inside the breakpoint objects) because Search sets it from its own size.
@@ -107,7 +107,7 @@ export interface SearchProps
   /**
    * Optional button properties.
    */
-  button?: Partial<SearchButtonProps>;
+  button?: SearchButtonProps;
   /**
    * Accessible name for the search landmark. Unnamed by default; set it when the page has more than
    * one search. It does not name the field, which keeps its own `label`.
@@ -238,8 +238,9 @@ const SearchInner = forwardRef<TextFieldForwardRef, SearchProps>((props, ref): J
 
   const { getLabel } = useLabels();
   const { getCurrentBreakpointProps } = useBreakpointProps(buttonProp?.defaultServerBreakpoint);
+  // Merging breakpoint props flattens the visualType/color union, so restore it; Button resolves the merged pair at runtime.
   const button = buttonProp
-    ? getCurrentBreakpointProps<SearchButtonContentProps>(buttonProp as SearchButtonProps)
+    ? (getCurrentBreakpointProps<SearchButtonContentProps>(buttonProp) as SearchButtonContentProps)
     : undefined;
 
   const generatedId = React.useId();

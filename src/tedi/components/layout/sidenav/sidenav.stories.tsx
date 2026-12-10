@@ -94,9 +94,9 @@ export const Default: Story = {
 
 const stateArray = ['Default', 'Hover', 'Focus', 'Active'];
 
-interface TemplateStateProps extends React.ComponentProps<typeof SideNavItem> {
+type TemplateStateProps = React.ComponentProps<typeof SideNavItem> & {
   states: typeof stateArray;
-}
+};
 
 const TemplateWithStates: StoryFn<TemplateStateProps> = (args) => {
   const { states, ...sideNavItemProps } = args;
