@@ -6,6 +6,12 @@ export interface LoaderObj {
   id: string;
   mountLabel?: string;
   unmountLabel?: string;
+  /**
+   * `assertive` for a loader the user just started on the focused element: a polite
+   * message can be dropped while the screen reader reads that element's own changes.
+   * @default polite
+   */
+  politeness?: 'polite' | 'assertive';
 }
 
 export interface IAccessibilityContext {
@@ -29,31 +35,40 @@ export interface AccessibilityProviderProps {
 export const AccessibilityProvider = (props: AccessibilityProviderProps): JSX.Element => {
   const { children } = props;
   useWhatInput(); // load what-input library only once when the component is mounted to avoid loading while SSR
-  const [activeLoaders, setActiveLoaders] = React.useState<LoaderObj[]>([]);
-  const [completedLoaders, setCompletedLoaders] = React.useState<LoaderObj[]>([]);
+  // One state so `removeLoader` queues against the same updates as `addLoader`: a loader removed before
+  // its add has committed is still found and moved to the completed list.
+  const [loaders, setLoaders] = React.useState<{ active: LoaderObj[]; completed: LoaderObj[] }>({
+    active: [],
+    completed: [],
+  });
+  const { active: activeLoaders, completed: completedLoaders } = loaders;
   const context = React.useContext(AccessibilityContext); // check if context already exists and prevent rendering provider again
 
   const addLoader = React.useCallback((loader: LoaderObj) => {
-    setActiveLoaders((prevState) => [...prevState, loader]);
+    setLoaders((prev) => ({ ...prev, active: [...prev.active, loader] }));
   }, []);
 
-  const removeLoader = React.useCallback(
-    (id: string) => {
-      const loader = activeLoaders.find((loader) => loader.id === id);
+  const removeLoader = React.useCallback((id: string) => {
+    setLoaders((prev) => {
+      const loader = prev.active.find((loader) => loader.id === id);
+      if (!loader) return prev;
 
-      if (loader) {
-        setActiveLoaders((prevState) => prevState.filter((loader) => loader.id !== id));
-        setCompletedLoaders((prevState) => [...prevState, loader]);
+      return {
+        active: prev.active.filter((loader) => loader.id !== id),
+        completed: [...prev.completed, loader],
+      };
+    });
 
-        // remove completed loader from array after it has been read.
-        // we don't have to wait until the message is fully read. As long as the message is rendered in the dom it will get added to the speech stack
-        setTimeout(() => {
-          setCompletedLoaders((prevState) => prevState.filter((loader) => loader.id !== id));
-        }, 1000);
-      }
-    },
-    [activeLoaders]
-  );
+    // remove completed loader from array after it has been read.
+    // we don't have to wait until the message is fully read. As long as the message is rendered in the dom it will get added to the speech stack
+    setTimeout(() => {
+      setLoaders((prev) =>
+        prev.completed.some((loader) => loader.id === id)
+          ? { ...prev, completed: prev.completed.filter((loader) => loader.id !== id) }
+          : prev
+      );
+    }, 1000);
+  }, []);
 
   return context ? (
     <>{children}</>
@@ -61,9 +76,18 @@ export const AccessibilityProvider = (props: AccessibilityProviderProps): JSX.El
     <AccessibilityContext.Provider value={{ addLoader, removeLoader }}>
       <div className="sr-only">
         <div role="status" aria-live="polite" aria-atomic={false} aria-relevant="additions">
-          {activeLoaders.map((loader) => (
-            <p key={loader.id}>{loader.mountLabel}</p>
-          ))}
+          {activeLoaders
+            .filter((loader) => loader.politeness !== 'assertive')
+            .map((loader) => (
+              <p key={loader.id}>{loader.mountLabel}</p>
+            ))}
+        </div>
+        <div aria-live="assertive" aria-atomic={false} aria-relevant="additions">
+          {activeLoaders
+            .filter((loader) => loader.politeness === 'assertive')
+            .map((loader) => (
+              <p key={loader.id}>{loader.mountLabel}</p>
+            ))}
         </div>
         <div role="status" aria-live="polite" aria-atomic={false} aria-relevant="additions">
           {completedLoaders.map((loader) => (
