@@ -1,10 +1,11 @@
-import cn from 'classnames';
-import { forwardRef } from 'react';
+import type { ReactNode } from 'react';
 
-import { Label, LabelModifierProps } from '../../content/label/label';
-import styles from './form-label.module.scss';
+import type { LabelModifierProps, LabelVisuallyHidden } from '../content/label/label';
 
-export interface FormLabelProps {
+/**
+ * Label props shared by the form fields that render their own `Label`.
+ */
+export interface FormFieldLabelProps {
   /**
    * The unique identifier for the input element that this label is associated with.
    * This ID should match the input element's `id` attribute to ensure accessibility.
@@ -13,11 +14,10 @@ export interface FormLabelProps {
   /**
    * The text content of the label that describes the input field.
    */
-  label: React.ReactNode;
+  label: ReactNode;
   /**
-   * Controls the visibility of the label.
-   * Use `true` to hide the label visually while maintaining its space in the layout,
-   * or use 'keep-space' to hide it without collapsing the space it occupies.
+   * Hides the label visually while keeping it available to screen readers.
+   * Use `'keep-space'` to also keep the line it takes in the layout.
    */
   hideLabel?: boolean | 'keep-space';
   /**
@@ -44,7 +44,7 @@ export interface FormLabelProps {
    * Tooltip content to display when hovering over the info button.
    * If provided, an info button with a tooltip will be rendered.
    */
-  tooltip?: React.ReactNode;
+  tooltip?: ReactNode;
   /**
    * Additional props forwarded to the underlying `Label` component.
    * Use `modifiers` to control how the label text wraps or breaks
@@ -55,38 +55,8 @@ export interface FormLabelProps {
   labelProps?: LabelModifierProps;
 }
 
-export const FormLabel = forwardRef<HTMLLabelElement, FormLabelProps>(
-  (
-    { label, hideLabel, required, id, renderWithoutLabel, size = 'default', className, tooltip, labelProps, ...rest },
-    ref
-  ) => {
-    const FormLabelBEM = cn(
-      styles['tedi-form-label'],
-      styles[`tedi-form-label--${size}`],
-      {
-        [styles[`tedi-form-label--hidden${hideLabel === 'keep-space' ? '-keep-space' : ''}`]]: hideLabel,
-      },
-      className
-    );
-
-    return (
-      <Label
-        as={renderWithoutLabel ? 'span' : 'label'}
-        ref={ref}
-        className={FormLabelBEM}
-        htmlFor={id}
-        required={required}
-        isSmall={size === 'small'}
-        tooltip={tooltip}
-        {...labelProps}
-        {...rest}
-      >
-        {label}
-      </Label>
-    );
-  }
-);
-
-FormLabel.displayName = 'FormLabel';
-
-export default FormLabel;
+/**
+ * Maps a form field's `hideLabel` onto `Label`'s `visuallyHidden`.
+ */
+export const toVisuallyHidden = (hideLabel?: boolean | 'keep-space'): LabelVisuallyHidden =>
+  hideLabel === 'keep-space' ? 'reserve-space' : !!hideLabel;

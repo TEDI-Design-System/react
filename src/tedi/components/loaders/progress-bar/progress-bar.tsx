@@ -2,8 +2,8 @@ import cn from 'classnames';
 import { useId } from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
+import { Label } from '../../content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../../form/feedback-text/feedback-text';
-import { FormLabel } from '../../form/form-label/form-label';
 import styles from './progress-bar.module.scss';
 
 export type ProgressBarLabelPosition = 'top' | 'horizontal';
@@ -100,13 +100,9 @@ export const ProgressBar = (props: ProgressBarProps): JSX.Element => {
   const displayValue = valueLabel ?? `${Math.round(safeValue)}%`;
 
   const renderLabel = label ? (
-    <FormLabel
-      id={resolvedId}
-      label={label}
-      required={required}
-      renderWithoutLabel
-      className={styles['tedi-progress-bar__label']}
-    />
+    <Label as="span" required={required} className={styles['tedi-progress-bar__label']}>
+      {label}
+    </Label>
   ) : null;
 
   const renderValue =

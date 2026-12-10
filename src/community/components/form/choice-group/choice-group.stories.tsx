@@ -7,7 +7,7 @@ import { ChoiceGroupItemProps } from './choice-group.types';
 
 /**
  * ChoiceGroup is created to handle state of input with role radio or checkbox.<br/>
- * It also has a possibility to show/hide FormLabel of `fieldset` and show FormHelper to whole `fieldset`.<br/>
+ * It also has a possibility to show/hide the Label of `fieldset` and show FormHelper to whole `fieldset`.<br/>
  * Possible visual variations are: Check/Radio/Filter/Selector.
  */
 const meta: Meta<typeof ChoiceGroup> = {

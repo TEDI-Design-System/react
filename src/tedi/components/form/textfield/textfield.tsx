@@ -5,10 +5,11 @@ import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
 import { Icon, IconWithoutBackgroundProps } from '../../base/icon/icon';
 import { ClosingButton } from '../../buttons/closing-button/closing-button';
+import { Label } from '../../content/label/label';
 import Separator from '../../misc/separator/separator';
 import { FeedbackText, FeedbackTextProps } from '../feedback-text/feedback-text';
 import { Field, FieldElement } from '../field/field';
-import FormLabel, { FormLabelProps } from '../form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import { useOptionalInputGroup } from '../input-group/input-group';
 import styles from './textfield.module.scss';
 
@@ -81,7 +82,7 @@ type TextFieldBreakpointProps = {
 
 export interface TextFieldProps
   extends BreakpointSupport<TextFieldBreakpointProps>,
-    Omit<FormLabelProps, 'size' | 'id' | 'label'> {
+    Omit<FormFieldLabelProps, 'size' | 'id' | 'label'> {
   /**
    * Unique identifier for the text field.
    *
@@ -515,14 +516,15 @@ export const TextField = forwardRef<TextFieldForwardRef, TextFieldProps>((props,
   return (
     <div data-name="textfield" {...rest} className={TextFieldBEM}>
       {!shouldHideLabel && (
-        <FormLabel
-          id={resolvedId}
-          label={label}
+        <Label
+          {...labelProps}
+          htmlFor={resolvedId}
           required={required}
-          hideLabel={hideLabel}
-          size={labelSize}
-          labelProps={labelProps}
-        />
+          visuallyHidden={toVisuallyHidden(hideLabel)}
+          isSmall={labelSize === 'small'}
+        >
+          {label}
+        </Label>
       )}
 
       <div
