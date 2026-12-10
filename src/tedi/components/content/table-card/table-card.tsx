@@ -280,7 +280,7 @@ export const TableCard = (props: TableCardProps): JSX.Element => {
   const hasActions = Boolean(actions);
   const hasSummary = Boolean(summary);
   const hasChildren = Boolean(children);
-  const headerHasSeparator = collapsible ? isOpen || hasActions : selectable;
+  const headerHasSeparator = collapsible && (isOpen || hasActions);
   const tightenHeaderBottom = isOpen && !headerHasSeparator;
   const bodyHasSeparator = hasSummary || hasActions || hasChildren;
   const summaryHasSeparator = hasActions;
