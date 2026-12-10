@@ -1,11 +1,11 @@
-import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
+import { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { FileUploadFile } from '../../../helpers';
 import Button from '../../buttons/button/button';
-import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
-import { Tag } from '../../tags/tag/tag';
+import { Select } from '../select/select';
+import { MobileFrame, PropertyTable } from './examples/property-table';
 import { SelectOnLoad } from './examples/select-on-load';
 import FileUpload, { FileUploadProps } from './file-upload';
 
@@ -19,7 +19,7 @@ const meta: Meta<typeof FileUpload> = {
   title: 'TEDI-Ready/Components/Form/FileUpload',
   args: {
     name: 'file',
-    label: 'Label',
+    label: 'Dokumendid',
   },
   argTypes: {
     hint: { control: 'text' },
@@ -59,130 +59,290 @@ const TAGS: FileUploadFile[] = [
   { id: '4', name: 'diplom_ulikool_2020.pdf' },
 ];
 
-const sizesArray: Array<'default' | 'small'> = ['default', 'small'];
-
-const TemplateSizes: StoryFn<FileUploadProps> = (args) => {
-  return (
-    <div className="example-list">
-      {sizesArray.map((size, key) => (
-        <Row
-          key={key}
-          alignItems="center"
-          className={`${key === sizesArray.length - 1 ? '' : 'border-bottom'} padding-14-16`}
-        >
-          <Col xs={12} sm={2}>
-            <Tag color="secondary">{size.charAt(0).toUpperCase() + size.slice(1)}</Tag>
-          </Col>
-          <Col xs={12} sm={10}>
-            <FileUpload {...args} size={size} id={`file-upload-${key}`} />
-          </Col>
-        </Row>
-      ))}
-    </div>
-  );
-};
-
 export const Default: Story = {
   args: {
     id: 'file-upload',
+    label: 'Manused',
   },
 };
 
 export const Size: Story = {
-  render: TemplateSizes,
-};
-
-export const WithHint: Story = {
-  name: 'With hint',
-  args: {
-    id: 'file-upload-hint',
-    accept: '.jpg,.png,.pdf',
-    maxSize: 10 * 1024 ** 2,
-    showRestrictions: false,
-    hint: 'JPG, PNG, PDF suuruses 10MB',
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileUpload id="documents" name="documents" label="Dokumendid" />
+<FileUpload id="documents-small" name="documents" label="Dokumendid" size="small" />`,
+      },
+    },
   },
-};
-
-export const SingleFile: Story = {
-  name: 'Single file',
-  args: {
-    id: 'file-upload-single',
-    defaultFiles: [{ id: '1', name: 'taotlus_scan_lk_2.pdf' }],
-  },
-};
-
-export const Multiple: Story = {
-  args: {
-    id: 'file-upload-multiple',
-    multiple: true,
-    error: 'Failiformaat ei vasta nõuetele',
-    defaultFiles: [...TAGS, { id: '5', name: 'taotlus_scan_lk_1.pdf', isValid: false }],
-  },
-};
-
-export const ReadOnly: Story = {
-  name: 'Read only',
-  args: {
-    id: 'file-upload-read-only',
-    multiple: true,
-    readOnly: true,
-    defaultFiles: ['1', '2', '3', '4'].map((id) => ({ id, name: 'taotlus_scan_lk_1.pdf' })),
-  },
-};
-
-const stateRows: Array<{ label: string; props?: Partial<FileUploadProps> }> = [
-  { label: 'Default' },
-  { label: 'Error', props: { error: 'Feedback text' } },
-  { label: 'Success', props: { success: 'Feedback text' } },
-  { label: 'Disabled', props: { disabled: true } },
-];
-
-export const States: Story = {
   render: (args) => (
-    <div className="example-list">
-      {stateRows.map(({ label, props }, index) => (
-        <Row
-          key={label}
-          alignItems="center"
-          className={`${index === stateRows.length - 1 ? '' : 'border-bottom'} padding-14-16`}
-        >
-          <Col xs={12} sm={2}>
-            <Tag color="secondary">{label}</Tag>
-          </Col>
-          <Col xs={12} sm={10}>
-            <FileUpload {...args} id={`file-upload-state-${label}`} {...props} />
-          </Col>
-        </Row>
-      ))}
-    </div>
+    <PropertyTable
+      property="Size"
+      rows={[
+        { value: 'Default', content: <FileUpload {...args} id="file-upload-size-default" /> },
+        { value: 'Small', content: <FileUpload {...args} id="file-upload-size-small" size="small" /> },
+      ]}
+    />
+  ),
+};
+
+export const Structure: Story = {
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileUpload id="documents" name="documents" label="Dokumendid" />
+<FileUpload id="documents-hint" name="documents" label="Dokumendid" hint="JPG, PNG, PDF suuruses 10MB" />`,
+      },
+    },
+  },
+  render: (args) => (
+    <PropertyTable
+      property="Structure"
+      rows={[
+        { value: 'Default', content: <FileUpload {...args} id="file-upload-structure-default" /> },
+        {
+          value: 'With hint',
+          content: <FileUpload {...args} id="file-upload-structure-hint" hint="JPG, PNG, PDF suuruses 10MB" />,
+        },
+      ]}
+    />
+  ),
+};
+
+export const ValueType: Story = {
+  name: 'Value type',
+  parameters: {
+    docs: {
+      source: {
+        code: `// No value
+<FileUpload id="documents" name="documents" label="Dokumendid" />
+
+// Single
+<FileUpload id="document" name="document" label="Dokumendid" defaultFiles={[{ id: '1', name: 'taotlus_scan_lk_2.pdf' }]} />
+
+// Tags
+<FileUpload
+  id="documents-tags"
+  name="documents"
+  label="Dokumendid"
+  multiple
+  error="Failiformaat ei vasta nõuetele"
+  defaultFiles={[
+    { id: '1', name: 'taotlus_scan_lk_1.pdf' },
+    { id: '2', name: 'koolitused_erialane.zip' },
+    { id: '3', name: 'taotlus_scan_lk_1.pdf', isValid: false },
+  ]}
+/>
+
+// Read-only
+<FileUpload
+  id="documents-read-only"
+  name="documents"
+  label="Dokumendid"
+  multiple
+  readOnly
+  defaultFiles={[
+    { id: '1', name: 'taotlus_scan_lk_1.pdf' },
+    { id: '2', name: 'taotlus_scan_lk_1.pdf' },
+  ]}
+/>`,
+      },
+    },
+  },
+  render: (args) => (
+    <PropertyTable
+      property="Value type"
+      rows={[
+        { value: 'No value', content: <FileUpload {...args} id="file-upload-value-none" /> },
+        {
+          value: 'Single',
+          content: (
+            <FileUpload
+              {...args}
+              id="file-upload-value-single"
+              defaultFiles={[{ id: '1', name: 'taotlus_scan_lk_2.pdf' }]}
+            />
+          ),
+        },
+        {
+          value: 'Tags',
+          content: (
+            <FileUpload
+              {...args}
+              id="file-upload-value-tags"
+              multiple
+              error="Failiformaat ei vasta nõuetele"
+              defaultFiles={[...TAGS, { id: '5', name: 'taotlus_scan_lk_1.pdf', isValid: false }]}
+            />
+          ),
+        },
+        {
+          value: 'Read-only',
+          content: (
+            <FileUpload
+              {...args}
+              id="file-upload-value-read-only"
+              multiple
+              readOnly
+              defaultFiles={['1', '2', '3', '4'].map((id) => ({ id, name: 'taotlus_scan_lk_1.pdf' }))}
+            />
+          ),
+        },
+      ]}
+    />
   ),
 };
 
 /**
- * `accept` and `maxSize` are summarised in the field's hint, and `hint` adds guidance of your own
- * after them. Turn `showRestrictions` off when the same information is shown elsewhere.
+ * Below the `md` breakpoint the field stacks on its own: its buttons move under the files and fill its width.
+ */
+export const Responsiveness: Story = {
+  // The phone frame is snapshotted as its own story, at a phone's width.
+  parameters: {
+    chromatic: { disableSnapshot: true },
+    docs: {
+      source: {
+        code: `// No prop needed: below the md breakpoint the field stacks on its own.
+<FileUpload id="documents" name="documents" label="Dokumendid" multiple />`,
+      },
+    },
+  },
+  render: (args) => (
+    <PropertyTable
+      property="Mode"
+      rows={[
+        {
+          value: 'Desktop',
+          content: <FileUpload {...args} id="file-upload-mode-desktop" />,
+          width: 'phone',
+          desktopOnly: true,
+        },
+        {
+          value: 'Mobile',
+          content: (
+            <MobileFrame
+              storyId="tedi-ready-components-form-fileupload--responsiveness-mobile"
+              title="FileUpload on a phone"
+            />
+          ),
+        },
+      ]}
+    />
+  ),
+};
+
+/** The Mobile row of Responsiveness, which shows it in a phone-wide frame. */
+export const ResponsivenessMobile: Story = {
+  name: 'Responsiveness – mobile',
+  tags: ['!dev', '!autodocs'],
+  parameters: { layout: 'fullscreen', chromatic: { viewports: [360] } },
+  render: (args) => (
+    <VerticalSpacing size={1}>
+      <FileUpload {...args} id="file-upload-mobile-empty" />
+      <FileUpload
+        {...args}
+        id="file-upload-mobile-files"
+        multiple
+        defaultFiles={['1', '2', '3', '4', '5'].map((id) => ({ id, name: 'taotlus_scan_lk_1.pdf' }))}
+      />
+    </VerticalSpacing>
+  ),
+};
+
+const stateRows: Array<{ label: string; props?: Partial<FileUploadProps> }> = [
+  { label: 'Default' },
+  { label: 'Error', props: { error: 'Failiformaat ei vasta nõuetele' } },
+  { label: 'Success', props: { success: 'Fail on üles laaditud' } },
+  { label: 'Disabled', props: { disabled: true } },
+];
+
+export const States: Story = {
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileUpload id="documents" name="documents" label="Dokumendid" />
+<FileUpload id="documents-error" name="documents" label="Dokumendid" error="Failiformaat ei vasta nõuetele" />
+<FileUpload id="documents-success" name="documents" label="Dokumendid" success="Fail on üles laaditud" />
+<FileUpload id="documents-disabled" name="documents" label="Dokumendid" disabled />`,
+      },
+    },
+  },
+  render: (args) => (
+    <PropertyTable
+      property="State"
+      rows={stateRows.map(({ label, props }) => ({
+        value: label,
+        content: <FileUpload {...args} id={`file-upload-state-${label}`} {...props} />,
+      }))}
+    />
+  ),
+};
+
+const applicationTypes = [
+  { value: 'benefit', label: 'Toetuse taotlus' },
+  { value: 'service', label: 'Teenuse taotlus' },
+];
+
+export const UsageExample: Story = {
+  name: 'Usage example',
+  render: () => (
+    <VerticalSpacing size={1}>
+      <Select id="usage-example-type" label="Taotluse tüüp" options={applicationTypes} />
+      <FileUpload id="usage-example-files" name="usage-example-files" label="Dokumendid" multiple />
+    </VerticalSpacing>
+  ),
+};
+
+/**
+ * `hint` is guidance of your own, added after the restrictions in the same line.
+ * `showRestrictions={false}` hides only the restrictions: `hint` and rejection errors still show.
  */
 export const WithRestrictions: Story = {
   name: 'With restrictions',
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileUpload id="documents" name="documents" label="Dokumendid" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} />
+<FileUpload id="documents" name="documents" label="Dokumendid" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} hint="Lisa allkirjastatud avalduse koopia." />
+<FileUpload id="documents" name="documents" label="Dokumendid" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} showRestrictions={false} hint="JPG, PNG, PDF suurusega kuni 1 MB." />`,
+      },
+    },
+  },
   render: (args) => (
-    <VerticalSpacing size={1}>
-      <FileUpload {...args} id="file-upload-hint-own" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} />
-      <FileUpload
-        {...args}
-        id="file-upload-hint-extra"
-        accept=".jpg,.png,.pdf"
-        maxSize={1024 ** 2}
-        hint="Lisa allkirjastatud avalduse koopia."
-      />
-      <FileUpload
-        {...args}
-        id="file-upload-hint-replaced"
-        accept=".jpg,.png,.pdf"
-        maxSize={1024 ** 2}
-        showRestrictions={false}
-        hint="JPG, PNG, PDF suurusega kuni 1 MB."
-      />
-    </VerticalSpacing>
+    <PropertyTable
+      property="Hint"
+      rows={[
+        {
+          value: 'Restrictions',
+          content: <FileUpload {...args} id="file-upload-hint-own" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} />,
+        },
+        {
+          value: 'Restrictions + hint',
+          content: (
+            <FileUpload
+              {...args}
+              id="file-upload-hint-extra"
+              accept=".jpg,.png,.pdf"
+              maxSize={1024 ** 2}
+              hint="Lisa allkirjastatud avalduse koopia."
+            />
+          ),
+        },
+        {
+          value: 'showRestrictions: false + hint',
+          content: (
+            <FileUpload
+              {...args}
+              id="file-upload-hint-replaced"
+              accept=".jpg,.png,.pdf"
+              maxSize={1024 ** 2}
+              showRestrictions={false}
+              hint="JPG, PNG, PDF suurusega kuni 1 MB."
+            />
+          ),
+        },
+      ]}
+    />
   ),
 };
 
@@ -260,8 +420,8 @@ export const WithValidator: Story = {
 };
 
 /**
- * Pass `files` and `onChange` when the parent changes the list itself — after a successful upload,
- * say.
+ * Pass `files` and `onChange` to control the file list from the parent component, for example to
+ * clear it after a successful upload.
  */
 export const ControlledClearing: Story = {
   name: 'Controlled clearing',

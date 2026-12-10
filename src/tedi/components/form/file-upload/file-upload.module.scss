@@ -19,9 +19,8 @@ $container-height-small: 2rem;
   gap: var(--layout-grid-gutters-04);
   align-items: center;
 
-  // Stacked, the clear button and the separator share the row with the add button as before.
   @include breakpoints.media-breakpoint-down(md) {
-    display: contents;
+    flex: 1;
   }
 }
 
@@ -37,6 +36,15 @@ $container-height-small: 2rem;
     word-break: break-word;
     overflow-wrap: break-word;
     list-style-type: none;
+  }
+}
+
+.tedi-file-upload__items--read-only {
+  padding-top: 0;
+  padding-bottom: 0;
+
+  & li {
+    display: flex;
   }
 }
 
@@ -82,11 +90,44 @@ $container-height-small: 2rem;
     }
   }
 
+  @include breakpoints.media-breakpoint-up(md) {
+    &--default {
+      padding-top: calc(var(--form-field-padding-y-md-has-button) - 1px);
+      padding-bottom: calc(var(--form-field-padding-y-md-has-button) - 1px);
+
+      .tedi-file-upload__button {
+        height: var(--form-field-button-height);
+      }
+
+      .tedi-file-upload__items {
+        padding-top: var(--layout-grid-gutters-04);
+        padding-bottom: var(--layout-grid-gutters-04);
+      }
+    }
+
+    &--small {
+      .tedi-file-upload__button {
+        margin-top: -1px;
+        margin-bottom: -1px;
+      }
+
+      .tedi-file-upload__items {
+        padding-top: calc(var(--layout-grid-gutters-04) - 1px);
+        padding-bottom: calc(var(--layout-grid-gutters-04) - 1px);
+      }
+    }
+  }
+
   .tedi-file-upload__button {
     padding-right: 0;
     padding-left: 0;
 
+    [class*='tedi-btn__text'] {
+      padding-right: 0;
+    }
+
     @include breakpoints.media-breakpoint-down(md) {
+      flex: 1;
       width: 100%;
       margin: 0 auto;
     }
@@ -107,6 +148,13 @@ $container-height-small: 2rem;
   &.tedi-file-upload--valid {
     border-color: var(--form-general-feedback-success-border);
   }
+}
+
+.tedi-file-upload__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-field-outer-spacing);
+  margin-top: var(--form-field-outer-spacing);
 }
 
 .tedi-file-upload__content {

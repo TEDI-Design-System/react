@@ -2,11 +2,14 @@ import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { FileUploadFile } from '../../../helpers';
+import { Text } from '../../base/typography/text/text';
 import Button from '../../buttons/button/button';
 import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
-import { Tag } from '../../tags/tag/tag';
+import { FieldWidth, PropertyTable } from '../file-upload/examples/property-table';
 import { SelectOnLoad } from '../file-upload/examples/select-on-load';
+import { Select } from '../select/select';
+import Textarea from '../textarea/textarea';
 import { FileDropzone, FileDropzoneProps } from './file-dropzone';
 import styles from './file-dropzone.module.scss';
 
@@ -50,11 +53,9 @@ export default meta;
 type Story = StoryObj<typeof FileDropzone>;
 
 const Template: StoryFn<FileDropzoneProps> = (args) => (
-  <Row>
-    <Col md={6}>
-      <FileDropzone {...args} />
-    </Col>
-  </Row>
+  <FieldWidth>
+    <FileDropzone {...args} />
+  </FieldWidth>
 );
 
 const MAX_SIZE = 30 * 1024 ** 2;
@@ -70,16 +71,211 @@ export const Default: Story = {
  * `label` names the dropzone and is read out before its `instructions`. A `required` dropzone needs
  * a visible label, which carries the asterisk.
  */
-export const WithLabel: Story = {
-  name: 'With label',
-  render: Template,
-  args: {
-    id: 'file-dropzone-label',
-    name: 'file-label',
-    label: 'Avalduse failid',
-    required: true,
-    maxSize: MAX_SIZE,
+export const Structure: Story = {
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileDropzone name="files" maxSize={30 * 1024 ** 2} />
+
+<FileDropzone name="files" maxSize={30 * 1024 ** 2} showRestrictions={false} />
+
+<FileDropzone
+  name="files"
+  maxSize={30 * 1024 ** 2}
+  multiple
+  defaultFiles={[
+    { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
+    { id: '2', name: 'Raport.pdf' },
+    { id: '3', name: 'Kokkuvõte.pdf' },
+  ]}
+/>
+
+<FileDropzone name="files" label="Avalduse failid" required maxSize={30 * 1024 ** 2} />`,
+      },
+    },
   },
+  render: (args) => (
+    <PropertyTable
+      property="Structure"
+      rows={[
+        {
+          value: 'Default',
+          content: <FileDropzone {...args} id="file-dropzone-structure-default" maxSize={MAX_SIZE} />,
+          width: 'field',
+        },
+        {
+          value: 'showRestrictions: false',
+          content: (
+            <FileDropzone {...args} id="file-dropzone-structure-no-hint" maxSize={MAX_SIZE} showRestrictions={false} />
+          ),
+          width: 'field',
+        },
+        {
+          value: 'Show attachments',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-structure-attachments"
+              maxSize={MAX_SIZE}
+              multiple
+              defaultFiles={[
+                { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
+                { id: '2', name: 'Raport.pdf' },
+                { id: '3', name: 'Kokkuvõte.pdf' },
+              ]}
+            />
+          ),
+          width: 'field',
+        },
+        {
+          value: 'Show label',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-structure-label"
+              label="Avalduse failid"
+              required
+              maxSize={MAX_SIZE}
+            />
+          ),
+          width: 'field',
+        },
+      ]}
+    />
+  ),
+};
+
+export const WithAttachment: Story = {
+  name: 'With attachment',
+  parameters: {
+    docs: {
+      source: {
+        code: `// With attachments
+<FileDropzone name="files" multiple accept=".jpg,.png,.pdf" maxSize={1024 ** 2} defaultFiles={files} />
+
+// Discard rejected (the default): a rejected file is named in the error under the dropzone
+<FileDropzone name="files" multiple accept=".pdf,.txt" maxSize={1024 ** 2} defaultFiles={files} />
+
+// Keep rejected: a rejected file stays listed with its reason under its row
+<FileDropzone name="files" multiple accept=".pdf,.txt" keepRejectedFiles defaultFiles={files} />
+
+// With file size
+<FileDropzone name="files" multiple showFileSize defaultFiles={files} />
+
+// Attachment props
+<FileDropzone
+  name="files"
+  multiple
+  showFileSize
+  maxSize={200 * 1024 ** 2}
+  defaultFiles={files}
+  attachmentProps={(file) => ({ icon: 'description', progress: progressByFile[file.id] })}
+/>`,
+      },
+    },
+  },
+  render: (args) => (
+    <PropertyTable
+      property="With attachment"
+      rows={[
+        {
+          value: 'With attachments',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-attachment-list"
+              multiple
+              accept=".jpg,.png,.pdf"
+              maxSize={1024 ** 2}
+              defaultFiles={[
+                { id: '1', name: 'report.pdf' },
+                { id: '2', name: 'report_1.pdf' },
+                { id: '3', name: 'report_2.pdf' },
+              ]}
+            />
+          ),
+          width: 'field',
+        },
+        {
+          value: 'Discard rejected',
+          content: (
+            <SelectOnLoad fileNames={['Kodukülastusakt_Triin.png']}>
+              <FileDropzone
+                {...args}
+                id="file-dropzone-attachment-discard"
+                multiple
+                accept=".pdf,.txt"
+                maxSize={1024 ** 2}
+                defaultFiles={[
+                  { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
+                  { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
+                ]}
+              />
+            </SelectOnLoad>
+          ),
+          width: 'field',
+        },
+        {
+          value: 'Keep rejected',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-attachment-keep"
+              multiple
+              accept=".pdf,.txt"
+              keepRejectedFiles
+              defaultFiles={[
+                { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
+                { id: '5', name: 'Kodukülastusakt_Triin_4.pdf', isValid: false, error: 'Fail on liiga suur' },
+                { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
+                { id: '3', name: 'Kodukülastusakt_Triin_3.pdf' },
+                { id: '4', name: 'Kodukülastusakt_Triin.png', isValid: false, error: 'Failiformaat ei ole lubatud' },
+              ]}
+            />
+          ),
+          width: 'field',
+        },
+        {
+          value: 'With file size',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-attachment-size"
+              multiple
+              showFileSize
+              defaultFiles={[
+                { id: '1', name: 'arve_2026_06.pdf', size: 1_200_000 },
+                { id: '2', name: 'aastaaruanne_2025.pdf', size: 5_400_000 },
+              ]}
+            />
+          ),
+          width: 'field',
+        },
+        {
+          value: 'Attachment props',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-attachment-props-row"
+              multiple
+              showFileSize
+              maxSize={200 * 1024 ** 2}
+              defaultFiles={[
+                { id: '1', name: 'arve_2026_06.pdf', size: 1_200_000 },
+                { id: '2', name: 'aastaaruanne_2025.pdf', size: 5_400_000 },
+                { id: '3', name: 'esitlus.mp4', size: 140_000_000, isLoading: true },
+              ]}
+              attachmentProps={(file) => ({
+                icon: 'description',
+                progress: file.id === '3' ? 64 : undefined,
+              })}
+            />
+          ),
+          width: 'field',
+        },
+      ]}
+    />
+  ),
 };
 
 const stateRows: Array<{ id: string; label: string; className?: string; props?: Partial<FileDropzoneProps> }> = [
@@ -98,22 +294,81 @@ const stateRows: Array<{ id: string; label: string; className?: string; props?: 
 
 export const States: Story = {
   render: () => (
-    <div className="example-list">
-      {stateRows.map(({ id, label, className, props }, index) => (
-        <Row key={id} className={`${index === stateRows.length - 1 ? '' : 'border-bottom'} padding-14-16`}>
-          <Col lg={2} xs={12} className="flex align-items-center gap-3">
-            <Tag color="secondary">{label}</Tag>
-          </Col>
-          <Col md={6}>
-            <FileDropzone id={`state-${id}`} name={`state-${id}`} maxSize={MAX_SIZE} className={className} {...props} />
-          </Col>
-        </Row>
-      ))}
-    </div>
+    <PropertyTable
+      property="State"
+      rows={stateRows.map(({ id, label, className, props }) => ({
+        value: label,
+        content: (
+          <FileDropzone id={`state-${id}`} name={`state-${id}`} maxSize={MAX_SIZE} className={className} {...props} />
+        ),
+        width: 'field',
+      }))}
+    />
   ),
   parameters: {
     pseudo: { hover: '.dz-hover', active: '.dz-active', focusVisible: '.dz-focus' },
+    docs: {
+      source: {
+        code: `<FileDropzone name="files" maxSize={30 * 1024 ** 2} />
+
+<FileDropzone name="files" maxSize={30 * 1024 ** 2} error="Fail on liiga suur. Valige mõni teine fail või vähendage suurust." />
+
+<FileDropzone name="files" maxSize={30 * 1024 ** 2} disabled />`,
+      },
+    },
   },
+};
+
+const services = [
+  { value: 'home-care', label: 'Koduteenus' },
+  { value: 'personal-assistant', label: 'Isikliku abistaja teenus' },
+];
+
+const usageFiles: FileUploadFile[] = [
+  {
+    id: '1',
+    name: 'Kodukülastusakt_21.07.2024.pdf',
+    isValid: false,
+    error: 'Fail ületab lubatud suuruse, üleslaadimine ebaõnnestus',
+  },
+  {
+    id: '2',
+    name: 'Kodukülastusakt_21.07.2024.pdf',
+    isValid: false,
+    error: 'Fail ületab lubatud suuruse, üleslaadimine ebaõnnestus',
+  },
+  { id: '3', name: 'Kodukülastusakt_21.08.2024.pdf' },
+  { id: '4', name: 'Kodukülastusakt_21.08.2024.pdf' },
+  { id: '5', name: 'Kodukülastusakt_21.08.2024.pdf' },
+];
+
+export const UsageExample: Story = {
+  name: 'Usage example',
+  render: () => (
+    <VerticalSpacing size={1}>
+      <Text modifiers="italic" color="secondary">
+        <Text element="span" color="danger">
+          *
+        </Text>
+        Tärniga märgitud väljad on kohustuslikud
+      </Text>
+      <Select id="usage-example-service" label="Teenus" options={services} required />
+      <Textarea id="usage-example-description" label="Lühikirjeldus" />
+      <Row gutterX={3}>
+        <Col md={6}>
+          <FileDropzone
+            id="usage-example-files"
+            name="usage-example-files"
+            label="Manused"
+            hideLabel
+            multiple
+            maxSize={MAX_SIZE}
+            defaultFiles={usageFiles}
+          />
+        </Col>
+      </Row>
+    </VerticalSpacing>
+  ),
 };
 
 const flowRows: Array<{ id: string; label: string; examples: Array<Partial<FileDropzoneProps>> }> = [
@@ -143,110 +398,108 @@ const flowRows: Array<{ id: string; label: string; examples: Array<Partial<FileD
 
 export const UploadFlow: Story = {
   name: 'Upload flow',
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileDropzone name="files" multiple maxSize={30 * 1024 ** 2} />
+
+// Files added: a rejected file stays listed with its reason (keepRejectedFiles), or is set as invalid by you
+<FileDropzone
+  name="files"
+  multiple
+  maxSize={30 * 1024 ** 2}
+  defaultFiles={[
+    { id: '1', name: 'Kodukülastusakt_Triin.pdf', isValid: false, error: 'Failiformaat ei ole lubatud' },
+    { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
+  ]}
+/>`,
+      },
+    },
+  },
   render: () => (
-    <div className="example-list">
-      {flowRows.map(({ id, label, examples }, index) => (
-        <Row key={id} className={`${index === flowRows.length - 1 ? '' : 'border-bottom'} padding-14-16`}>
-          <Col lg={2} xs={12} className="flex align-items-center gap-3">
-            <Tag color="secondary">{label}</Tag>
-          </Col>
-          <Col md={6}>
-            <VerticalSpacing size={1}>
-              {examples.map((props, exampleIndex) => (
-                <FileDropzone
-                  key={exampleIndex}
-                  id={`flow-${id}-${exampleIndex}`}
-                  name={`flow-${id}-${exampleIndex}`}
-                  multiple
-                  maxSize={MAX_SIZE}
-                  {...props}
-                />
-              ))}
-            </VerticalSpacing>
-          </Col>
-        </Row>
-      ))}
-    </div>
+    <PropertyTable
+      property="Step"
+      rows={flowRows.map(({ id, label, examples }) => ({
+        value: label,
+        content: (
+          <VerticalSpacing size={3}>
+            {examples.map((props, index) => (
+              <FileDropzone
+                key={index}
+                id={`flow-${id}-${index}`}
+                name={`flow-${id}-${index}`}
+                multiple
+                maxSize={MAX_SIZE}
+                {...props}
+              />
+            ))}
+          </VerticalSpacing>
+        ),
+        width: 'field',
+      }))}
+    />
   ),
 };
 
-export const WithHint: Story = {
-  name: 'With hint',
-  render: Template,
-  args: {
-    name: 'file',
-    accept: '.jpg,.png,.pdf',
-    maxSize: 1024 ** 2,
-    hint: 'Lisa allkirjastatud avalduse koopia.',
-  },
-};
-
-export const Multiple: Story = {
-  render: Template,
-  args: {
-    id: 'file-dropzone-multiple',
-    name: 'file-multiple',
-    multiple: true,
-    accept: '.jpg,.png,.pdf',
-    maxSize: 1024 ** 2,
-    defaultFiles: [{ name: 'report.pdf' }, { name: 'report_1.pdf' }, { name: 'report_2.pdf' }],
-  },
-};
-
 /**
- * The default: a file that fails `accept`, `maxSize` or `validator` is discarded, and only the
- * error under the dropzone remains.
+ * `hint` is guidance of your own, added after the restrictions in the same line.
+ * `showRestrictions={false}` hides only the restrictions: `hint` and rejection errors still show.
  */
-export const ValidationDiscardingRejectedFiles: Story = {
-  name: 'Validation: discarding rejected files',
-  args: {
-    id: 'file-dropzone-discarding-rejected-files',
-    name: 'file-discarding-rejected-files',
-    maxSize: 1024 ** 2,
-    accept: '.pdf,.txt',
-    multiple: true,
-    defaultFiles: [
-      { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
-      { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
-    ],
+export const WithRestrictions: Story = {
+  name: 'With restrictions',
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileDropzone name="files" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} />
+<FileDropzone name="files" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} hint="Lisa allkirjastatud avalduse koopia." />
+<FileDropzone name="files" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} showRestrictions={false} hint="JPG, PNG, PDF suurusega kuni 1 MB." />`,
+      },
+    },
   },
   render: (args) => (
-    <SelectOnLoad fileNames={['Kodukülastusakt_Triin.png']}>
-      <Row>
-        <Col md={6}>
-          <FileDropzone {...args} />
-        </Col>
-      </Row>
-    </SelectOnLoad>
+    <PropertyTable
+      property="Hint"
+      rows={[
+        {
+          value: 'Restrictions',
+          content: <FileDropzone {...args} id="file-dropzone-hint-own" accept=".jpg,.png,.pdf" maxSize={1024 ** 2} />,
+          width: 'field',
+        },
+        {
+          value: 'Restrictions + hint',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-hint-extra"
+              accept=".jpg,.png,.pdf"
+              maxSize={1024 ** 2}
+              hint="Lisa allkirjastatud avalduse koopia."
+            />
+          ),
+          width: 'field',
+        },
+        {
+          value: 'showRestrictions: false + hint',
+          content: (
+            <FileDropzone
+              {...args}
+              id="file-dropzone-hint-replaced"
+              accept=".jpg,.png,.pdf"
+              maxSize={1024 ** 2}
+              showRestrictions={false}
+              hint="JPG, PNG, PDF suurusega kuni 1 MB."
+            />
+          ),
+          width: 'field',
+        },
+      ]}
+    />
   ),
-};
-
-/**
- * With `keepRejectedFiles` a file that fails `accept`, `maxSize` or `validator` stays in the list
- * with its reason under its row, so the user can see which file failed and remove it.
- */
-export const ValidationKeepingRejectedFiles: Story = {
-  name: 'Validation: keeping rejected files',
-  render: Template,
-  args: {
-    id: 'file-dropzone-keeping-rejected-files',
-    name: 'file-keeping-rejected-files',
-    multiple: true,
-    accept: '.pdf,.txt',
-    keepRejectedFiles: true,
-    defaultFiles: [
-      { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
-      { id: '5', name: 'Kodukülastusakt_Triin_4.pdf', isValid: false, error: 'Fail on liiga suur' },
-      { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
-      { id: '3', name: 'Kodukülastusakt_Triin_3.pdf' },
-      { id: '4', name: 'Kodukülastusakt_Triin.png', isValid: false, error: 'Failiformaat ei ole lubatud' },
-    ],
-  },
 };
 
 /**
  * Describe the validator's rule in `hint`; the dropzone shows it after the allowed types and size.
- * When the story opens, it selects a `.png` with a space in its name, which breaks two rules.
+ * When the story opens, it adds a `.png` with a space in its name, which breaks two rules.
  */
 export const WithValidator: Story = {
   name: 'With validator',
@@ -262,68 +515,16 @@ export const WithValidator: Story = {
   },
   render: (args) => (
     <SelectOnLoad fileNames={['taotlus scan lk 1.png']}>
-      <Row>
-        <Col md={6}>
-          <FileDropzone {...args} />
-        </Col>
-      </Row>
+      <FieldWidth>
+        <FileDropzone {...args} />
+      </FieldWidth>
     </SelectOnLoad>
   ),
 };
 
-export const WithFileSize: Story = {
-  name: 'With file size',
-  render: Template,
-  args: {
-    id: 'file-dropzone-file-size',
-    name: 'file-file-size',
-    multiple: true,
-    showFileSize: true,
-    defaultFiles: [
-      { id: '1', name: 'arve_2026_06.pdf', size: 1_200_000 },
-      { id: '2', name: 'aastaaruanne_2025.pdf', size: 5_400_000 },
-    ],
-  },
-};
-
 /**
- * Pass a function to `attachmentProps` to give each file its own props, such as upload progress.
- */
-export const WithAttachmentProps: Story = {
-  name: 'With attachment props',
-  args: {
-    id: 'file-dropzone-attachment-props',
-    name: 'file-attachment-props',
-    multiple: true,
-    showFileSize: true,
-    maxSize: 200 * 1024 ** 2,
-    defaultFiles: [
-      { id: '1', name: 'arve_2026_06.pdf', size: 1_200_000 },
-      { id: '2', name: 'aastaaruanne_2025.pdf', size: 5_400_000 },
-      { id: '3', name: 'esitlus.mp4', size: 140_000_000, isLoading: true },
-    ],
-  },
-  render: (args) => {
-    const progressByFile: Record<string, number> = { '3': 64 };
-    return (
-      <Row>
-        <Col md={6}>
-          <FileDropzone
-            {...args}
-            attachmentProps={(file) => ({
-              icon: 'description',
-              progress: file.id ? progressByFile[file.id] : undefined,
-            })}
-          />
-        </Col>
-      </Row>
-    );
-  },
-};
-
-/**
- * Pass `files` and `onChange` when the parent changes the list itself — after a successful upload,
- * say.
+ * Pass `files` and `onChange` to control the file list from the parent component, for example to
+ * clear it after a successful upload.
  */
 export const ControlledClearing: Story = {
   name: 'Controlled clearing',
@@ -336,17 +537,15 @@ export const ControlledClearing: Story = {
     ]);
 
     return (
-      <Row>
-        <Col md={6}>
-          <VerticalSpacing size={1}>
-            <FileDropzone {...args} files={files} onChange={setFiles} />
-            <div>
-              <Button onClick={() => setFiles([])}>Clear files</Button>
-            </div>
-            <pre>{JSON.stringify({ files: files.map((file) => file.name) }, null, 2)}</pre>
-          </VerticalSpacing>
-        </Col>
-      </Row>
+      <FieldWidth>
+        <VerticalSpacing size={1}>
+          <FileDropzone {...args} files={files} onChange={setFiles} />
+          <div>
+            <Button onClick={() => setFiles([])}>Clear files</Button>
+          </div>
+          <pre>{JSON.stringify({ files: files.map((file) => file.name) }, null, 2)}</pre>
+        </VerticalSpacing>
+      </FieldWidth>
     );
   },
   args: {

@@ -100,8 +100,9 @@ export interface UseFileUploadProps {
    */
   announcementTimeout?: number;
   /**
-   * Whether the allowed types and maximum size are shown as a hint below the field. Turn it off
-   * when the same information is shown elsewhere; `hint` and rejection errors still render.
+   * Whether the restrictions (the allowed types and maximum size, written from `accept` and
+   * `maxSize`) are shown in the hint. Turn it off when they are shown elsewhere: `hint` and
+   * rejection errors still show.
    * @default true
    */
   showRestrictions?: boolean;
@@ -118,8 +119,8 @@ export interface UseFileUploadDuplicatesProps {
 
 export interface FileUploadFeedbackProps {
   /**
-   * Guidance of your own, such as what a `validator` checks. Shown after the automatic allowed
-   * types and size hint, in one hint.
+   * Guidance of your own, such as what a `validator` checks. Shown after the restrictions, in the
+   * same hint.
    */
   hint?: string;
   /**

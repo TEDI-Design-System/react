@@ -104,9 +104,9 @@ export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'>, F
    */
   keepRejectedFiles?: boolean;
   /**
-   * Whether to show the auto-generated restrictions hint (allowed types / max size)
-   * below the field. Turn it off when the same info is shown elsewhere to avoid a
-   * duplicate — rejection error messages still render.
+   * Whether the restrictions (the allowed types and maximum size, written from `accept` and
+   * `maxSize`) are shown in the hint. Turn it off when they are shown elsewhere: `hint` and
+   * rejection errors still show.
    * @default true
    */
   showRestrictions?: boolean;
@@ -252,7 +252,11 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
       if (!getFiles.length) return null;
 
       return (
-        <ul className={styles['tedi-file-upload__items']}>
+        <ul
+          className={cn(styles['tedi-file-upload__items'], {
+            [styles['tedi-file-upload__items--read-only']]: readOnly,
+          })}
+        >
           {getFiles.map((file, index) => getFileElement(file, index))}
         </ul>
       );
@@ -261,7 +265,11 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
       const isFailed = isInvalidFile(singleFile);
 
       return (
-        <Text className={cn(styles['tedi-file-upload__items'], styles['tedi-file-upload__items--truncate'])}>
+        <Text
+          className={cn(styles['tedi-file-upload__items'], styles['tedi-file-upload__items--truncate'], {
+            [styles['tedi-file-upload__items--read-only']]: readOnly,
+          })}
+        >
           {singleFile.name}
           {isFailed && <span className="sr-only"> ({getLabel('file-upload.failed')})</span>}
         </Text>
@@ -270,8 +278,9 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     return null;
   };
 
+  // One root, so a parent's spacing treats the field, its hint and its files as one item.
   return (
-    <>
+    <div data-name="file-upload">
       <div className={styles['tedi-file-upload__label-wrapper']}>
         {!shouldHideLabel && label && (
           <FormLabel
@@ -305,7 +314,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
           )}
         >
           <div className={styles['tedi-file-upload__content']}>
-            <Row>
+            <Row gutterX={2}>
               <Col className="flex">{showFiles()}</Col>
               <Col xs={12} md="auto">
                 <div className={fileUploadBEM}>
@@ -335,7 +344,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
                           {getLabel('remove')}
                         </Button>
                       ) : (
-                        <ClosingButton onClick={handleClearAndFocus} iconSize={18} title={getLabel('clear')} />
+                        <ClosingButton onClick={handleClearAndFocus} iconSize={18} title={getLabel('remove')} />
                       )}
                       <Separator axis="vertical" height={1.5} color="primary" />
                     </div>
@@ -362,8 +371,8 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
           </div>
         </div>
       )}
-      {!readOnly && (
-        <>
+      {!readOnly && (feedback.error || feedback.success || feedback.hint) && (
+        <div className={styles['tedi-file-upload__feedback']}>
           {feedback.error && (
             <FeedbackText {...feedback.helperProps.error} type="error" text={feedback.error} id={feedback.ids.error} />
           )}
@@ -376,9 +385,9 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
             />
           )}
           {feedback.hint && <FeedbackText {...feedback.helperProps.hint} text={feedback.hint} id={feedback.ids.hint} />}
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 };
 

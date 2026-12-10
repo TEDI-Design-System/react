@@ -38,7 +38,7 @@ describe('FileUpload clear button', () => {
     (useBreakpoint as jest.Mock).mockReturnValue('md');
     render(<FileUpload id="inline" name="inline" label="Files" defaultFiles={[{ id: '1', name: 'a.pdf' }]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+    fireEvent.click(screen.getByRole('button', { name: 'remove' }));
 
     expect(screen.queryByText('a.pdf')).not.toBeInTheDocument();
     expect(addButton()).toHaveFocus();

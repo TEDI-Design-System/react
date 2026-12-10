@@ -1,0 +1,88 @@
+@use '@tedi-design-system/core/bootstrap-utility/breakpoints';
+
+// The table answers to its own width, not the window's: Storybook's sidebar narrows it too.
+.property-table {
+  container-type: inline-size;
+}
+
+.property-table__grid {
+  display: grid;
+  grid-template-columns: minmax(6rem, 12.5rem) 1fr;
+  overflow: hidden;
+  background: var(--general-surface-primary);
+  border: var(--tedi-borders-01) solid var(--general-border-primary);
+  border-bottom: 0;
+  border-radius: var(--card-radius-rounded);
+
+  > * {
+    // Lets a field in the second column shrink instead of widening the table.
+    min-width: 0;
+    padding: var(--layout-grid-gutters-12) var(--layout-grid-gutters-16);
+    border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+  }
+}
+
+.property-table__head {
+  font-size: var(--body-regular-size);
+  color: var(--general-text-secondary);
+  border-bottom-width: var(--tedi-borders-02);
+}
+
+.property-table__value {
+  display: flex;
+  align-items: center;
+}
+
+// Too narrow for a field beside its value: each value goes above its component.
+@container (max-width: 36rem) {
+  .property-table__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .property-table__head--component {
+    display: none;
+  }
+
+  .property-table__value {
+    padding-bottom: 0;
+    border-bottom: 0;
+
+    // 16px between the value and its example, so the tag doesn't read as part of the component.
+    + * {
+      padding-top: var(--layout-grid-gutters-16);
+    }
+  }
+}
+
+// Figma's phone frame is 360px wide.
+.property-table__phone {
+  width: 360px;
+  max-width: 100%;
+}
+
+// Figma's form field examples are 400px wide.
+.property-table__field {
+  width: 400px;
+  max-width: 100%;
+}
+
+.property-table__frame {
+  display: block;
+  height: 0;
+  border: 0;
+}
+
+// Below md the window gives a field its mobile layout, so a desktop example would not be one.
+.property-table__desktop-note {
+  display: none;
+}
+
+@include breakpoints.media-breakpoint-down(md) {
+  .property-table__desktop-only {
+    display: none;
+  }
+
+  .property-table__desktop-note {
+    display: block;
+  }
+}

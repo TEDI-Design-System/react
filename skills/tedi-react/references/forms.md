@@ -467,7 +467,7 @@ import { FileUpload, FileDropzone } from '@tedi-design-system/react/tedi';
 
 **Required FileDropzone** — `required` needs a visible `label`: the asterisk sits on the label, as on every other field, and the dropzone adds "Required field" to its accessible name. Without a visible label (none, or `hideLabel`) no asterisk is shown and a warning is logged in development. An optional dropzone can go without a label.
 
-**Restrictions hint** — both components auto-render an "allowed types / max size" hint below the field. Hide it with `showRestrictions={false}` when the same info lives elsewhere (e.g. a `tooltip`); rejection error messages still render either way:
+**Restrictions hint** — both components auto-render an "allowed types / max size" hint below the field. Hide it with `showRestrictions={false}` when the same info lives elsewhere (e.g. a `tooltip`); your `hint` and rejection error messages still render either way:
 ```tsx
 <FileUpload id="docs" name="documents" label="Documents" accept=".pdf,.txt" maxSize={5 * 1024 ** 2} tooltip="PDF/TXT, max 5 MB" showRestrictions={false} />
 ```

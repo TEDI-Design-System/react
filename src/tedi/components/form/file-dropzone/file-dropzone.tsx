@@ -268,8 +268,9 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     className
   );
 
+  // One root, so a parent's spacing treats the field, its hint and its files as one item.
   return (
-    <>
+    <div data-name="file-dropzone">
       {label && (
         <div>
           <Label
@@ -394,7 +395,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
-    </>
+    </div>
   );
 };
 
