@@ -162,6 +162,7 @@ const SideNavItem = <C extends React.ElementType = 'a'>(props: SideNavItem<C>) =
             ...defaultIconProps,
             ...icon,
             className: cn(defaultIconProps.className, icon?.className),
+            backgroundColor: undefined,
             background: undefined,
           };
 
