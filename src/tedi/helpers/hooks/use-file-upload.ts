@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 
 import { FeedbackTextProps } from '../../components/form/feedback-text/feedback-text';
 import { ILabelContext, useLabels } from '../../providers/label-provider';
+import { TediLanguage } from '../../providers/label-provider/labels-map';
 
 export interface FileUploadFile extends Partial<File> {
   /**
@@ -9,13 +10,19 @@ export interface FileUploadFile extends Partial<File> {
    */
   id?: string;
   /**
-   * Indicates if the file is currently being uploaded.
+   * Indicates if the file is currently being uploaded. Clearing it announces the file as uploaded,
+   * or as failed if it is invalid by then.
    */
   isLoading?: boolean;
   /**
-   * Specifies whether the file passed validation checks (e.g., size, extension).
+   * Specifies whether the file passed validation checks (`accept`, `maxSize` and `validator`).
    */
   isValid?: boolean;
+  /**
+   * Why the file is invalid; `FileDropzone` shows it under the file's row. Set on files the
+   * component rejects and keeps (`keepRejectedFiles`), or set it yourself, for a server error say.
+   */
+  error?: string;
 }
 
 export type FileRejectionType = 'size' | 'extension';
@@ -31,6 +38,22 @@ export interface RejectedFile {
   file: File;
 }
 
+/**
+ * Validates a selected file. Returns the reason it is rejected, or nothing (`null`, `undefined`
+ * or `''`) to accept it.
+ */
+export type FileUploadValidator = (file: File) => string | null | undefined;
+
+/**
+ * What happens when a listed file is selected again. A single-file field always skips.
+ *
+ * - `skip` — leave the list alone. Matched on name, size, modification time and folder path, so
+ *   different files sharing a name are both kept.
+ * - `rename` — keep both, the newcomer as `scan (1).pdf`. Matched on the name alone.
+ * - `replace` — swap the listed file for the newcomer. Matched on the name alone.
+ */
+export type FileUploadDuplicates = 'skip' | 'rename' | 'replace';
+
 export interface UseFileUploadProps {
   /**
    * Specifies the allowed file types (e.g., "image/png, image/jpeg").
@@ -41,15 +64,16 @@ export interface UseFileUploadProps {
    */
   maxSize?: number;
   /**
+   * Your own rule for each selected file: return the reason it is rejected, or nothing to accept it.
+   */
+  validator?: FileUploadValidator;
+  /**
    * Determines if multiple files can be uploaded at once.
    * @default false
    */
   multiple?: boolean;
   /**
-   * When `true`, files that fail validation (wrong type or over `maxSize`) stay in the list marked
-   * invalid instead of being discarded, so the failing file is shown under the dropzone; when
-   * `false`, only valid files are added. Applies to both single and multiple uploads; files are
-   * validated individually either way.
+   * Keeps files that fail validation in the list, marked invalid, instead of discarding them.
    * @default false
    */
   keepRejectedFiles?: boolean;
@@ -62,14 +86,12 @@ export interface UseFileUploadProps {
    */
   onChange?: (files: FileUploadFile[]) => void;
   /**
-   * Callback function triggered when a file is removed.
+   * Called after `onChange` for each file that leaves the list, whether removed, cleared or replaced.
    */
   onDelete?: (file: FileUploadFile) => void;
   /**
-   * An optional array of files to be used in controlled mode.
-   When provided, the hook uses this array as the source of truth for the file list instead of its internal state. 
-   The parent component is responsible for updating this prop in response to the `onChange` callback. 
-   If not provided, the hook operates in uncontrolled mode, managing its own internal file state via `defaultFiles` and user interactions.
+   * The file list in controlled mode: the parent updates it in response to `onChange`. Without it
+   * the hook keeps its own list, starting from `defaultFiles`.
    */
   files?: FileUploadFile[];
   /**
@@ -78,44 +100,99 @@ export interface UseFileUploadProps {
    */
   announcementTimeout?: number;
   /**
-   * Whether to show the auto-generated restrictions hint (allowed types / max size)
-   * below the field. Turn it off when the same information is presented elsewhere
-   * (e.g. a `tooltip`) to avoid a visible duplicate — rejection error messages are
-   * unaffected and still render.
+   * Whether the restrictions (the allowed types and maximum size, written from `accept` and
+   * `maxSize`) are shown in the hint. Turn it off when they are shown elsewhere: `hint` and
+   * rejection errors still show.
    * @default true
    */
   showRestrictions?: boolean;
 }
 
+export interface UseFileUploadDuplicatesProps {
+  /**
+   * What happens when a listed file is selected again: `skip` it, `rename` the newcomer, or
+   * `replace` the listed file. A single-file field always skips.
+   * @default skip
+   */
+  duplicates?: FileUploadDuplicates;
+}
+
+export interface FileUploadFeedbackProps {
+  /**
+   * Guidance of your own, such as what a `validator` checks. Shown after the restrictions, in the
+   * same hint.
+   */
+  hint?: string;
+  /**
+   * An error of your own, such as one the server returned. Joins the component's own rejection
+   * message in one error above the hint, and marks the field invalid.
+   */
+  error?: string;
+  /**
+   * A success message, shown in the error's place, with a green border, while the field is not invalid.
+   */
+  success?: string;
+  /**
+   * Marks the field invalid without a message of its own: red border and `aria-invalid`.
+   * @default false
+   */
+  invalid?: boolean;
+  /**
+   * **Deprecated.** Use `hint`, `error` or `success` instead. Mapped onto them by its `type`:
+   * `error` → `error`, `valid` → `success`, anything else → `hint`.
+   *
+   * @deprecated Use `hint`, `error` or `success` instead.
+   */
+  helper?: FeedbackTextProps;
+}
+
+const BYTES_IN_KB = 1024;
+const SIZE_UNITS = ['kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+
 /**
- * Formats a byte count into a readable size (`512 KB`, `2.5 MB`, …). Uses 1024-based
- * units to stay consistent with the byte-based `maxSize` validation, and rolls
- * sub-1-unit values down so `0.5 MB` reads as `512 KB` rather than `0.5MB` (#888).
+ * Formats a byte count the way the language writes it: `1,5 MB` in Estonian, `1.5 MB` in English.
+ * Units are 1024-based, like `maxSize`, and a value below one unit rolls down: `512 kB`, not `0.5 MB`.
  */
-export const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
+export const formatFileSize = (bytes: number, language: TediLanguage = 'et'): string => {
+  if (!Number.isFinite(bytes) || bytes < 0) return '';
 
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
-  let unitIndex = 0;
+  let value = bytes;
+  let unit = 'byte';
 
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
+  for (let index = 0; value >= BYTES_IN_KB && index < SIZE_UNITS.length; index += 1) {
+    value /= BYTES_IN_KB;
+    unit = SIZE_UNITS[index];
   }
 
-  return `${Math.round(value * 10) / 10} ${units[unitIndex]}`;
+  const parts = new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit,
+    unitDisplay: unit === 'byte' ? 'narrow' : 'short',
+    maximumFractionDigits: 1,
+  }).formatToParts(value);
+
+  // Narrow English writes `512B`, without the space every larger unit has.
+  return parts
+    .map((part, index) =>
+      part.type === 'unit' && index > 0 && parts[index - 1].type !== 'literal' ? `\u00a0${part.value}` : part.value
+    )
+    .join('');
 };
+
+/** `null` and `NaN` slip past the types from loosely typed config; neither is a limit. */
+const isSizeLimit = (maxSize?: number | null): maxSize is number =>
+  typeof maxSize === 'number' && !Number.isNaN(maxSize);
 
 const getDefaultHelpers = (
   { accept, maxSize }: Partial<UseFileUploadProps>,
-  getLabel: ILabelContext['getLabel']
+  getLabel: ILabelContext['getLabel'],
+  language?: TediLanguage
 ): FeedbackTextProps | undefined => {
-  if (!accept && !maxSize) return undefined;
+  if (!accept && !isSizeLimit(maxSize)) return undefined;
 
   const text = [
     accept && `${getLabel('file-upload.accept')} ${accept.replaceAll(',', ', ')}`,
-    maxSize && `${getLabel('file-upload.max-size')} ${formatFileSize(maxSize)}`,
+    isSizeLimit(maxSize) && `${getLabel('file-upload.max-size')} ${formatFileSize(maxSize, language)}`,
   ]
     .filter(Boolean)
     .join('. ');
@@ -123,21 +200,205 @@ const getDefaultHelpers = (
   return text.length ? { text } : undefined;
 };
 
+const isPresent = (part: React.ReactNode): boolean =>
+  part !== undefined && part !== null && part !== false && part !== '';
+
+/** Joins feedback parts with `. `, keeping a non-string part (e.g. from a deprecated `helper`) as a node. */
+const joinFeedback = (parts: React.ReactNode[]): React.ReactNode => {
+  const present = parts.filter(isPresent);
+  if (!present.length) return undefined;
+  if (present.every((part) => typeof part === 'string')) return present.join('. ');
+
+  return present.map((part, index) => React.createElement(React.Fragment, { key: index }, index > 0 && '. ', part));
+};
+
+type HelperProps = Pick<FeedbackTextProps, 'className' | 'position'>;
+
+/**
+ * What a file field shows under itself: one validation message at most (an error, or a success
+ * while the field is not invalid) and one hint, each joining the component's text and the consumer's.
+ */
+export const getFileUploadFeedback = ({
+  id,
+  rejectionError,
+  restrictionsHint,
+  hint,
+  error,
+  success,
+  invalid = false,
+  helper,
+}: FileUploadFeedbackProps & {
+  /** The field's id, which the ids of its messages are built from. */
+  id: string;
+  rejectionError?: string;
+  restrictionsHint?: React.ReactNode;
+}): {
+  error?: React.ReactNode;
+  success?: React.ReactNode;
+  hint?: React.ReactNode;
+  invalid: boolean;
+  ids: { error?: string; success?: string; hint?: string };
+  helperProps: { error?: HelperProps; success?: HelperProps; hint?: HelperProps };
+  describedBy?: string;
+} => {
+  const helperError = helper?.type === 'error' ? helper.text : undefined;
+  const helperSuccess = helper?.type === 'valid' ? helper.text : undefined;
+  const helperHint = helper && helper.type !== 'error' && helper.type !== 'valid' ? helper.text : undefined;
+
+  const ownError = error ?? helperError;
+  const ownSuccess = success || helperSuccess || undefined;
+  const ownHint = hint ?? helperHint;
+
+  const errorText = joinFeedback([rejectionError, ownError]);
+  const isInvalid = invalid || !!errorText;
+  const successText = isInvalid ? undefined : ownSuccess;
+  const hintText = joinFeedback([restrictionsHint, ownHint]);
+
+  // A deprecated `helper` keeps its id, class and position on the message its text lands in.
+  const isHelpers = (own: React.ReactNode, helperText: React.ReactNode): boolean =>
+    isPresent(helperText) && own === helperText;
+  const idFor = (suffix: string, own: React.ReactNode, helperText: React.ReactNode): string =>
+    (isHelpers(own, helperText) && helper?.id) || `${id}-${suffix}`;
+  const propsFor = (own: React.ReactNode, helperText: React.ReactNode): HelperProps | undefined =>
+    isHelpers(own, helperText) ? { className: helper?.className, position: helper?.position } : undefined;
+  const ids = {
+    error: errorText ? idFor('error', ownError, helperError) : undefined,
+    success: successText ? idFor('success', ownSuccess, helperSuccess) : undefined,
+    hint: hintText ? idFor('helper', ownHint, helperHint) : undefined,
+  };
+
+  return {
+    error: errorText,
+    success: successText,
+    hint: hintText,
+    invalid: isInvalid,
+    ids,
+    helperProps: {
+      error: propsFor(ownError, helperError),
+      success: propsFor(ownSuccess, helperSuccess),
+      hint: propsFor(ownHint, helperHint),
+    },
+    describedBy: [ids.error, ids.success, ids.hint].filter(Boolean).join(' ') || undefined,
+  };
+};
+
 const generateId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-/** Two files are considered the same when name, size and lastModified all match (#888). */
+/** A file is invalid when it is marked so, or when it carries an error. */
+const isInvalidFile = (file: FileUploadFile): boolean => file.isValid === false || !!file.error;
+
+const countBy = <T>(items: T[]): Map<T, number> =>
+  items.reduce((counts, item) => counts.set(item, (counts.get(item) ?? 0) + 1), new Map<T, number>());
+
+// `/` cannot be part of a file name, so this never meets a real one.
+const toDetailKey = (file: FileUploadFile): string => `${file.name}/${file.size}/${file.lastModified}`;
+
+// A file is followed by its id. Without one it is followed by its name, so a copy still counts as
+// the same file, unless files share the name: those are told apart by size and mtime, or else
+// followed as objects. Never by their order, which a removal would shift.
+const uploadKeysOf = (files: FileUploadFile[]): unknown[] => {
+  const named = files.filter((file) => file.id === undefined && file.name !== undefined);
+  const names = countBy(named.map((file) => file.name));
+  const details = countBy(named.map(toDetailKey));
+
+  return files.map((file) => {
+    if (file.id !== undefined) return file.id;
+    if (file.name === undefined) return file;
+    if (names.get(file.name) === 1) return file.name;
+
+    return details.get(toDetailKey(file)) === 1 ? toDetailKey(file) : file;
+  });
+};
+
+/**
+ * Two files are considered the same when name, size and lastModified all match. The folder
+ * path joins them, which keeps two such files from one folder upload apart.
+ */
 const isSameFile = (a: FileUploadFile, b: FileUploadFile): boolean =>
-  a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+  a.name === b.name &&
+  a.size === b.size &&
+  a.lastModified === b.lastModified &&
+  (a.webkitRelativePath ?? '') === (b.webkitRelativePath ?? '');
+
+/**
+ * Copies a file, optionally under a new name. A folder upload's path is read-only, so it is
+ * redefined onto the copy, with its last segment following the name.
+ */
+const copyFile = (file: File, name: string = file.name): File => {
+  const copy = new File([file], name, { type: file.type, lastModified: file.lastModified });
+
+  if (file.webkitRelativePath) {
+    Object.defineProperty(copy, 'webkitRelativePath', {
+      value: file.webkitRelativePath.replace(/[^/]+$/, () => name),
+      configurable: true,
+    });
+  }
+
+  return copy;
+};
+
+const toNameKey = (file: FileUploadFile): string => (file.name ?? '').toLowerCase();
+
+const getAcceptedExtensions = (accept?: string): string[] =>
+  (accept ?? '')
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .filter((token) => token.startsWith('.'));
+
+/**
+ * A free name for each incoming file whose name is taken. The counter goes before the extension;
+ * a double extension listed in `accept`, such as `.tar.gz`, counts as one.
+ */
+const getFreeNames = (listed: FileUploadFile[], incoming: File[], extensions: string[]): Map<File, string> => {
+  const taken = new Set(listed.map(toNameKey));
+  const names = new Map<File, string>();
+
+  incoming.forEach((file) => {
+    if (!taken.has(toNameKey(file))) {
+      taken.add(toNameKey(file));
+      return;
+    }
+
+    const lower = file.name.toLowerCase();
+    const configured = extensions
+      .filter((candidate) => lower.endsWith(candidate))
+      .sort((a, b) => b.length - a.length)[0];
+    const dot = configured ? file.name.length - configured.length : file.name.lastIndexOf('.');
+    const stem = dot > 0 ? file.name.slice(0, dot) : file.name;
+    const extension = dot > 0 ? file.name.slice(dot) : '';
+
+    let counter = 1;
+    let name = `${stem} (${counter})${extension}`;
+
+    while (taken.has(name.toLowerCase())) {
+      counter += 1;
+      name = `${stem} (${counter})${extension}`;
+    }
+
+    taken.add(name.toLowerCase());
+    names.set(file, name);
+  });
+
+  return names;
+};
+
+interface FileRejection {
+  name: string;
+  reasons: FileRejectionType[];
+  message?: string;
+}
 
 const ANNOUNCEMENT_RESET_DELAY = 100;
 
-export const useFileUpload = (props: UseFileUploadProps) => {
-  const { getLabel } = useLabels();
+export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicatesProps) => {
+  const { getLabel, locale } = useLabels();
   const {
     accept,
     maxSize,
+    validator,
     multiple = false,
     keepRejectedFiles = false,
+    duplicates = 'skip',
     defaultFiles = [],
     onChange,
     onDelete,
@@ -150,10 +411,12 @@ export const useFileUpload = (props: UseFileUploadProps) => {
   const [innerFiles, setInnerFiles] = React.useState<FileUploadFile[]>(defaultFiles);
   const actualFiles = isControlled ? files : innerFiles;
 
-  const restrictionsHint = showRestrictions ? getDefaultHelpers({ accept, maxSize }, getLabel) : undefined;
+  const restrictionsHint = showRestrictions ? getDefaultHelpers({ accept, maxSize }, getLabel, locale) : undefined;
 
-  const [errorHelper, setErrorHelper] = React.useState<FeedbackTextProps | undefined>(undefined);
-  const uploadErrorHelper = errorHelper ?? restrictionsHint;
+  /** Reasons of the kept rejected files, by file id. */
+  const rejectionsById = React.useRef(new Map<string, FileRejection>());
+  /** Rejected files of the last selection that are not listed: nothing else shows their reason. */
+  const [unlistedRejections, setUnlistedRejections] = React.useState<FileRejection[]>([]);
 
   const [announcement, setAnnouncement] = React.useState<string>('');
   const isMounted = React.useRef(true);
@@ -161,6 +424,10 @@ export const useFileUpload = (props: UseFileUploadProps) => {
   const announceHideTimer = React.useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
+    // Set on every mount: StrictMode mounts twice in development, and the first cleanup must not
+    // silence the field for good.
+    isMounted.current = true;
+
     return () => {
       isMounted.current = false;
       if (announceShowTimer.current) clearTimeout(announceShowTimer.current);
@@ -168,15 +435,28 @@ export const useFileUpload = (props: UseFileUploadProps) => {
     };
   }, []);
 
+  /** The selection or removal message waiting to be shown; a newer one replaces it. */
+  const pendingMessage = React.useRef<string>();
+  /** Upload results waiting to be shown. They are queued apart, so a newer message keeps them. */
+  const pendingResults = React.useRef<string[]>([]);
+
   const announce = React.useCallback(
-    (message: string) => {
+    (message: string, isUploadResult = false) => {
       if (!message || !isMounted.current) return;
+
+      if (isUploadResult) pendingResults.current.push(message);
+      else pendingMessage.current = message;
+
       setAnnouncement('');
       if (announceShowTimer.current) clearTimeout(announceShowTimer.current);
       if (announceHideTimer.current) clearTimeout(announceHideTimer.current);
       announceShowTimer.current = setTimeout(() => {
+        const text = [pendingMessage.current, ...pendingResults.current].filter(Boolean).join('. ');
+
+        pendingMessage.current = undefined;
+        pendingResults.current = [];
         if (!isMounted.current) return;
-        setAnnouncement(message);
+        setAnnouncement(text);
         announceHideTimer.current = setTimeout(() => {
           if (isMounted.current) setAnnouncement('');
         }, announcementTimeout);
@@ -185,118 +465,245 @@ export const useFileUpload = (props: UseFileUploadProps) => {
     [announcementTimeout]
   );
 
+  /** How each listed file was doing when the list was last seen. */
+  const uploadStates = React.useRef(new Map<unknown, { loading: boolean; invalid: boolean }>());
+
+  // Announces an upload the consumer reports back through `isLoading` and `isValid`. A file new to
+  // the list is skipped: its selection announced it.
+  useEffect(() => {
+    const uploaded: string[] = [];
+    const failed: string[] = [];
+    const next = new Map<unknown, { loading: boolean; invalid: boolean }>();
+
+    const keys = uploadKeysOf(actualFiles);
+
+    actualFiles.forEach((file, index) => {
+      const key = keys[index];
+      const before = uploadStates.current.get(key);
+      const quoted = `'${file.name ?? ''}'`;
+      const invalid = isInvalidFile(file);
+
+      if (before && !before.invalid && invalid) {
+        failed.push(
+          [getLabel('file-upload.upload-failed', quoted), file.error?.replace(/[\s.]+$/, '')].filter(Boolean).join('. ')
+        );
+      } else if (before?.loading && !file.isLoading && !invalid) {
+        uploaded.push(quoted);
+      }
+
+      next.set(key, { loading: !!file.isLoading, invalid });
+    });
+    uploadStates.current = next;
+
+    const messages = [
+      ...failed,
+      uploaded.length > 0 && getLabel('file-upload.uploaded', uploaded.join(', '), uploaded.length.toString()),
+    ].filter(Boolean);
+
+    if (messages.length) announce(messages.join('. '), true);
+  }, [actualFiles, announce, getLabel]);
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const validFileType = (file: File) => {
     if (!accept) return true;
 
-    const fileTypes = accept.split(',').map((type) => type.trim().toLowerCase());
-    const fileExtension = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
+    const fileTypes = accept
+      .split(',')
+      .map((type) => type.trim().toLowerCase())
+      .filter(Boolean);
+    const fileName = file.name.toLowerCase();
     const fileMimeType = file.type.toLowerCase();
 
+    // Mirrors how the browser reads `accept`: an extension matches the end of the name, so a
+    // double extension such as `.tar.gz` is held to as a whole.
     return fileTypes.some((type) => {
       if (type === '*' || type === '*/*') return true;
+      if (type.startsWith('.')) return fileName.endsWith(type);
       if (type.endsWith('/*')) return fileMimeType.startsWith(type.slice(0, -1));
-      return type === fileExtension || type === fileMimeType;
+      return type === fileMimeType;
     });
   };
 
-  const getUploadErrorHelperText = (rejectedFiles: RejectedFile[]): string => {
-    const textMap = rejectedFiles.reduce(
-      (acc, { type, file }) => {
-        acc[type].push(file.name);
+  /**
+   * One message for every rejection: built-in reasons first, grouped by reason, then each
+   * validator reason followed by the files it rejected.
+   */
+  const getRejectionSummary = (rejections: FileRejection[]): string | undefined => {
+    const builtIn: Record<FileRejectionType, string[]> = { extension: [], size: [] };
+    const custom = new Map<string, string[]>();
+
+    rejections.forEach(({ name, reasons, message }) => {
+      const quoted = `'${name}'`;
+      reasons.forEach((reason) => builtIn[reason].push(quoted));
+      if (message) {
+        const names = custom.get(message);
+
+        if (names) names.push(quoted);
+        else custom.set(message, [quoted]);
+      }
+    });
+
+    return (
+      [
+        ...(Object.entries(builtIn) as [FileRejectionType, string[]][])
+          .filter(([, names]) => names.length)
+          .map(([reason, names]) =>
+            getLabel(`file-upload.${reason}-rejected`, names.join(', '), names.length.toString())
+          ),
+        ...Array.from(custom, ([message, names]) => `${message.replace(/[\s.]+$/, '')}: ${names.join(', ')}`),
+      ].join('. ') || undefined
+    );
+  };
+
+  const keptRejections = keepRejectedFiles
+    ? actualFiles
+        .filter((file) => file.isValid === false && file.id && rejectionsById.current.has(file.id))
+        .map((file) => rejectionsById.current.get(file.id as string) as FileRejection)
+    : [];
+  const selectionError = getRejectionSummary(unlistedRejections);
+  const rejectionError = [getRejectionSummary(keptRejections), selectionError].filter(Boolean).join('. ') || undefined;
+  const errorHelper: FeedbackTextProps | undefined = rejectionError
+    ? { type: 'error', text: rejectionError }
+    : undefined;
+  const uploadErrorHelper = errorHelper ?? restrictionsHint;
+
+  // A single-file field has no list to rename or replace in, so it skips the same file picked again.
+  const strategy = multiple ? duplicates : 'skip';
+
+  /**
+   * Splits off the repeats `skip` leaves out. It matches on more than the name, since two different
+   * files sharing one are common; `rename` and `replace` resolve the collision by name instead.
+   */
+  const resolveDuplicates = (selected: File[]): { skipped: File[]; fresh: File[] } => {
+    if (strategy !== 'skip') return { skipped: [], fresh: selected };
+
+    return selected.reduce<{ skipped: File[]; fresh: File[] }>(
+      (acc, file) => {
+        const isRepeat =
+          actualFiles.some((existing) => isSameFile(existing, file)) ||
+          acc.fresh.some((candidate) => isSameFile(candidate, file));
+        (isRepeat ? acc.skipped : acc.fresh).push(file);
         return acc;
       },
-      { extension: [] as string[], size: [] as string[] }
+      { skipped: [], fresh: [] }
     );
+  };
 
-    return Object.entries(textMap)
-      .filter(([_, names]) => names.length)
-      .map(([type, names]) => {
-        const joinedNames = names.map((name) => `'${name}'`).join(', ');
-        return getLabel(`file-upload.${type as FileRejectionType}-rejected`, joinedNames);
-      })
-      .join('. ');
+  /** The listed files a selection keeps: under `replace`, only a file that passed displaces its namesake. */
+  const getRetainedFiles = (kept: FileUploadFile[]): FileUploadFile[] => {
+    if (strategy !== 'replace') return actualFiles;
+
+    const displaced = new Set(kept.filter((file) => file.isValid).map(toNameKey));
+    return actualFiles.filter((file) => !displaced.has(toNameKey(file)));
+  };
+
+  // A controlled parent may keep the file, or list it later, so a reason is dropped only when the
+  // hook itself takes the file out.
+  const forgetReason = (file: FileUploadFile): void => {
+    if (!isControlled && file.id) rejectionsById.current.delete(file.id);
   };
 
   const onFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     if (event.target.files) {
-      const filesArray = Array.from(event.target.files);
-      const rejectedFiles: RejectedFile[] = [];
-      const uploadedFiles = filesArray.map((file) => {
-        const isValidExtension = validFileType(file);
-        const isValidSize = !maxSize || file.size <= maxSize;
+      const { skipped, fresh } = resolveDuplicates(Array.from(event.target.files));
 
-        if (!isValidExtension) rejectedFiles.push({ type: 'extension', file });
-        if (!isValidSize) rejectedFiles.push({ type: 'size', file });
+      // Every rule a file breaks is reported, not just the first.
+      const checked = fresh.map((file) => {
+        const reasons: FileRejectionType[] = [];
+        if (!validFileType(file)) reasons.push('extension');
+        // A limit of 0 is a limit and not "no limit".
+        if (isSizeLimit(maxSize) && file.size > maxSize) reasons.push('size');
+        const message = validator?.(file) || undefined;
 
-        const enhancedFile = new File([file], file.name, {
-          type: file.type,
-          lastModified: file.lastModified,
-        });
-
-        return Object.assign(enhancedFile, {
-          id: generateId(),
-          isLoading: false,
-          isValid: isValidExtension && isValidSize,
-        });
+        return { file, reasons, message, isValid: !reasons.length && !message };
       });
 
-      const dedupe = (candidates: FileUploadFile[]): FileUploadFile[] =>
-        candidates.filter(
-          (file, index) =>
-            !actualFiles.some((existing) => isSameFile(existing, file)) &&
-            candidates.findIndex((candidate) => isSameFile(candidate, file)) === index
-        );
-
-      const duplicateNames = multiple
-        ? Array.from(
-            new Set(
-              uploadedFiles
-                .filter((file) => actualFiles.some((existing) => isSameFile(existing, file)))
-                .map((file) => file.name ?? '')
+      // Only a listed file takes a free name, so a discarded one is reported under the name the user picked.
+      const freeNames =
+        strategy === 'rename'
+          ? getFreeNames(
+              actualFiles,
+              checked.filter((entry) => entry.isValid || keepRejectedFiles).map((entry) => entry.file),
+              getAcceptedExtensions(accept)
             )
-          )
-        : [];
+          : undefined;
 
-      let newFiles: FileUploadFile[];
+      const rejections = new Map<FileUploadFile, FileRejection>();
+      const candidates: FileUploadFile[] = checked.map(({ file, reasons, message, isValid }) => {
+        // A kept file carries its own reason, shown beside it in a list.
+        const error =
+          keepRejectedFiles && !isValid
+            ? [...reasons.map((reason) => getLabel(`file-dropzone.file-rejected-${reason}`)), message]
+                .filter(Boolean)
+                .join('. ')
+            : undefined;
 
-      if (!multiple) {
-        // Single upload replaces the current file. Keep an invalid pick (shown under the dropzone)
-        // only when `keepRejectedFiles` is set; otherwise drop it and leave the list unchanged.
-        const [picked] = uploadedFiles;
-        newFiles = picked && (picked.isValid || keepRejectedFiles) ? [picked] : actualFiles;
-      } else if (keepRejectedFiles) {
-        const addable = dedupe(uploadedFiles);
-        newFiles = addable.length > 0 ? [...actualFiles, ...addable] : actualFiles;
-      } else {
-        const validFiles = dedupe(uploadedFiles.filter((file) => file.isValid));
-        newFiles = validFiles.length > 0 ? [...actualFiles, ...validFiles] : actualFiles;
+        const candidate = Object.assign(
+          copyFile(file, freeNames?.get(file)),
+          { id: generateId(), isLoading: false, isValid },
+          error ? { error } : {}
+        );
+        if (!isValid) rejections.set(candidate, { name: candidate.name, reasons, message });
+
+        return candidate;
+      });
+
+      const kept = keepRejectedFiles ? candidates : candidates.filter((file) => file.isValid);
+
+      // A single-file field holds the first file that passed, not a rejected one picked alongside it.
+      const single = kept.find((file) => file.isValid) ?? kept[0];
+      // The file kept when a selection brought more valid files than a single-file field holds.
+      const trimmed = !multiple && kept.filter((file) => file.isValid).length > 1 ? single : undefined;
+
+      // A rejected newcomer never takes the place of a valid file.
+      const displaces = !!single?.isValid || actualFiles.every(isInvalidFile);
+
+      let newFiles = actualFiles;
+      if (kept.length && (multiple || displaces)) {
+        newFiles = multiple ? [...getRetainedFiles(kept), ...kept] : [single];
       }
 
-      const addedCount = newFiles.filter((file) => !actualFiles.includes(file)).length;
+      const unlisted: FileRejection[] = [];
+      rejections.forEach((rejection, file) => {
+        if (!newFiles.includes(file)) unlisted.push(rejection);
+        else if (file.id) rejectionsById.current.set(file.id, rejection);
+      });
 
-      if (addedCount > 0 && !isControlled) {
+      if (newFiles !== actualFiles && !isControlled) {
         setInnerFiles(newFiles);
       }
       onChange?.(newFiles);
 
-      if (rejectedFiles.length) {
-        const errorText = getUploadErrorHelperText(rejectedFiles);
-        setErrorHelper({ type: 'error', text: errorText });
-        announce(errorText);
-      } else {
-        setErrorHelper(undefined);
+      // A replaced file leaves the list too, so it is reported like a removed one.
+      actualFiles
+        .filter((file) => !newFiles.includes(file))
+        .forEach((file) => {
+          forgetReason(file);
+          onDelete?.(file);
+        });
 
-        const messages = [
-          addedCount > 0 && getLabel('file-upload.success-added', addedCount.toString()),
-          duplicateNames.length &&
-            getLabel('file-upload.duplicates-skipped', duplicateNames.map((name) => `'${name}'`).join(', ')),
-        ].filter(Boolean) as string[];
+      // Announced: everything this selection rejected. Shown under the field: only what is not listed.
+      const selectionSummary = getRejectionSummary(Array.from(rejections.values()));
+      setUnlistedRejections(unlisted);
 
-        if (messages.length) {
-          announce(messages.join('. '));
-        }
+      // The live region holds one message, so the results of a selection are announced together.
+      const addedCount = multiple ? kept.filter((file) => file.isValid).length : Number(!!single?.isValid);
+      const messages = [
+        selectionSummary,
+        skipped.length &&
+          getLabel(
+            'file-upload.duplicates-skipped',
+            skipped.map((file) => `'${file.name}'`).join(', '),
+            skipped.length.toString()
+          ),
+        trimmed
+          ? getLabel('file-dropzone.single-file-kept', trimmed.name ?? '')
+          : addedCount > 0 && getLabel('file-upload.added', addedCount.toString()),
+      ].filter(Boolean) as string[];
+
+      if (messages.length) {
+        announce(messages.join('. '));
       }
 
       event.target.value = '';
@@ -312,11 +719,12 @@ export const useFileUpload = (props: UseFileUploadProps) => {
     if (!isControlled) {
       setInnerFiles(newFiles);
     }
-    onDelete?.(file);
+    forgetReason(file);
     onChange?.(newFiles);
+    onDelete?.(file);
 
-    if (newFiles.length === 0 || (file.isValid === false && !newFiles.some((f) => f.isValid === false))) {
-      setErrorHelper(undefined);
+    if (newFiles.length === 0 || (isInvalidFile(file) && !newFiles.some(isInvalidFile))) {
+      setUnlistedRejections([]);
     }
 
     announce(getLabel('file-upload.removed', file.name ?? ''));
@@ -328,13 +736,16 @@ export const useFileUpload = (props: UseFileUploadProps) => {
 
   const handleClear = (): FileUploadFile[] => {
     const deletedFiles = [...actualFiles];
-    deletedFiles.forEach((file) => onDelete?.(file));
 
     if (!isControlled) {
       setInnerFiles([]);
     }
     onChange?.([]);
-    setErrorHelper(undefined);
+    deletedFiles.forEach((file) => {
+      forgetReason(file);
+      onDelete?.(file);
+    });
+    setUnlistedRejections([]);
 
     announce(getLabel('file-upload.cleared'));
 
@@ -345,14 +756,22 @@ export const useFileUpload = (props: UseFileUploadProps) => {
     return deletedFiles;
   };
 
+  /** Drops the summary of the discarded files, for a field that decides itself when it is resolved. */
+  const clearSelectionError = React.useCallback(() => setUnlistedRejections([]), []);
+
   return {
     innerFiles: actualFiles,
     uploadErrorHelper,
     errorHelper,
+    /** Every rejected file the field reports: the listed ones, then the last selection's unlisted ones. */
+    rejectionError,
+    /** The rejected files of the last selection that are not listed, with their reasons. */
+    unlistedRejectionError: selectionError,
     restrictionsHint,
     onFileChange,
     onFileRemove,
     handleClear,
+    clearSelectionError,
     fileInputRef,
     announcement,
   };
