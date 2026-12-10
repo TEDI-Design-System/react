@@ -1,3 +1,10 @@
+# [21.1.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.3...react-21.1.0-rc.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **tag:** show spinner in place of close button while loading [#1117](https://github.com/TEDI-Design-System/react/issues/1117) ([#1245](https://github.com/TEDI-Design-System/react/issues/1245)) ([5c27a00](https://github.com/TEDI-Design-System/react/commit/5c27a00c561a43f63315fd1c2f794de7d2e515e2))
+
 # [21.1.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.2...react-21.1.0-rc.3) (2026-12-10)
 
 
