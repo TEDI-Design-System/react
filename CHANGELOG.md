@@ -1,3 +1,10 @@
+# [21.1.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.2...react-21.1.0-rc.3) (2026-12-10)
+
+
+### Features
+
+* **card,icon,pagination,horizontal-stepper:** deprecate background prop [#1178](https://github.com/TEDI-Design-System/react/issues/1178)  ([#1201](https://github.com/TEDI-Design-System/react/issues/1201)) ([a4ed2bb](https://github.com/TEDI-Design-System/react/commit/a4ed2bb966ccd006f9bfc4f03e373ce49c3a1daa))
+
 # [21.1.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.1...react-21.1.0-rc.2) (2026-12-09)
 
 
