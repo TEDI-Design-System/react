@@ -9,6 +9,18 @@ export type SpinnerSize = IconSize | 10;
 export type SpinnerColor = 'primary' | 'secondary';
 export type SpinnerPosition = 'absolute';
 
+const VIEWBOX_SIZE = 44;
+const STROKE_WIDTH_PX: Record<SpinnerSize, number> = {
+  8: 1,
+  10: 1,
+  12: 1.5,
+  16: 2,
+  18: 2,
+  24: 2.5,
+  36: 3,
+  48: 4,
+};
+
 type SpinnerBreakpointProps = {
   /**
    * Defines the size of the spinner.
@@ -62,6 +74,8 @@ export const Spinner = (props: SpinnerProps): JSX.Element => {
     decorative = false,
   } = getCurrentBreakpointProps<SpinnerProps>(props);
 
+  const strokeWidth = (STROKE_WIDTH_PX[size] * VIEWBOX_SIZE) / size;
+
   const spinnerBEM = cn(
     styles['tedi-spinner'],
     className,
@@ -78,8 +92,15 @@ export const Spinner = (props: SpinnerProps): JSX.Element => {
       aria-hidden={decorative || undefined}
       data-testid="tedi-spinner"
     >
-      <svg viewBox="22 22 44 44" aria-hidden="true">
-        <circle className={styles['tedi-spinner__inner']} cx="44" cy="44" r="20" fill="none"></circle>
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <circle
+          className={styles['tedi-spinner__inner']}
+          cx="22"
+          cy="22"
+          r={(VIEWBOX_SIZE - strokeWidth) / 2}
+          strokeWidth={strokeWidth}
+          fill="none"
+        ></circle>
       </svg>
       {!decorative && <span className="sr-only">{label}</span>}
     </span>
