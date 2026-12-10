@@ -196,6 +196,9 @@ jobs:
 
   build-and-deploy:
     needs: [lint, test]
+    concurrency:
+      group: react-release-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -211,13 +214,13 @@ jobs:
           node-version: 'lts/*'
       - name: Build and publish npm package
         run: |
-          HUSKY=0
+          git pull
           npm ci
           npm run build
           ls -la dist
-          git pull
           npm run release
         env:
+          HUSKY: 0
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # TEDI-Design-System/claude-design-system builds its Claude Design System artifact from
       # each release; this tells it which tag to build. semantic-release leaves HEAD on the
