@@ -1502,6 +1502,20 @@ export const labelsMap = validateDefaultLabels({
     en: (count: string | number, suffix?: string) => (suffix ? `${count} ${suffix}` : `${count}`),
     ru: (count: string | number, suffix?: string) => (suffix ? `${count} ${suffix}` : `${count}`),
   },
+  'sidenav.collapse': {
+    description: 'Label for the desktop sidenav collapse/expand button',
+    components: ['Sidenav'],
+    et: (isCollapsed: boolean) => (isCollapsed ? 'Laienda menüü' : 'Ahenda menüü'),
+    en: (isCollapsed: boolean) => (isCollapsed ? 'Expand menu' : 'Collapse menu'),
+    ru: (isCollapsed: boolean) => (isCollapsed ? 'Развернуть меню' : 'Свернуть меню'),
+  },
+  'sidenav.back': {
+    description: 'Visually hidden text before the parent name on the side navigation back-to-parent button',
+    components: ['Sidenav'],
+    et: 'Tagasi',
+    en: 'Back',
+    ru: 'Назад',
+  },
   'sidenav.backToMainMenu': {
     description: 'Side navigation label',
     components: ['Sidenav'],
@@ -1510,11 +1524,18 @@ export const labelsMap = validateDefaultLabels({
     ru: 'Назад в главное меню',
   },
   'sidenav.backtoMenu': {
-    description: 'Side navigation label',
+    description: 'Deprecated, no longer used: pass `backToParentMenuLabel` to `SideNav` instead',
     components: ['Sidenav'],
     et: 'menüüsse',
     en: 'menu',
     ru: 'меню',
+  },
+  'sidenav.toggle': {
+    description: 'Label of the button that opens and closes the mobile menu',
+    components: ['Sidenav', 'TopNav'],
+    et: 'Menüü',
+    en: 'Menu',
+    ru: 'Меню',
   },
   'sidenav.toggleSubmenuChildren': {
     description: 'Side navigation label for toggling submenu',

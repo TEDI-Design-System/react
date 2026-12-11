@@ -1233,7 +1233,10 @@
       "keyProps": [
         "ariaLabel",
         "navItems",
-        "collapsible",
+        "isCollapsible",
+        "divided",
+        "header",
+        "footer",
         "mobileBreakpoint"
       ]
     },

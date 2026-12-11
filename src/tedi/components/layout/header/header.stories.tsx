@@ -202,17 +202,17 @@ const loggedInNavItems = [
     href: '#',
   },
   {
-    children: 'Vastuvõtud ja saatekirjad',
+    children: 'Saatekirjad',
     icon: 'calendar_today',
     href: '#',
   },
   {
-    children: 'Retseptid ja meditsiiniseadmed',
+    children: 'Retseptid',
     icon: 'medication',
     href: '#',
   },
   {
-    children: 'Minu tervise ajalugu',
+    children: 'Tervise ajalugu',
     icon: 'history',
     href: '#',
   },

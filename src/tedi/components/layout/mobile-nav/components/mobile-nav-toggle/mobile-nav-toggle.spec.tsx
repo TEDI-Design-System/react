@@ -6,7 +6,7 @@ import MobileNavToggle from './mobile-nav-toggle';
 jest.mock('../../../../../../tedi/providers/label-provider', () => ({
   useLabels: () => ({
     getLabel: jest.fn((key: string) => {
-      if (key === 'header.toggle') return 'Toggle Menu';
+      if (key === 'sidenav.toggle') return 'Toggle Menu';
       return '';
     }),
   }),
@@ -106,6 +106,11 @@ describe('MobileNavToggle', () => {
     render(<MobileNavToggle {...defaultProps} menuOpen />);
     const button = screen.getByRole('button');
     expect(button.className).toContain('tedi-mobile-nav-toggle--open');
+  });
+
+  test('falls back to the i18n label for a blank `label`', () => {
+    render(<MobileNavToggle {...defaultProps} label="  " />);
+    expect(screen.getByRole('button', { name: 'Toggle Menu' })).toBeInTheDocument();
   });
 
   test('overrides the i18n label when a string `label` prop is passed', () => {
