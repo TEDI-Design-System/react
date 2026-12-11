@@ -1056,7 +1056,7 @@
       "category": "overlays",
       "sourcePath": "src/tedi/components/overlays/sheet",
       "status": [],
-      "description": "Bottom sheet dialog that slides up from the screen edge, with drag-to-dismiss, snap points, and a collapsible peek state, composed from Sheet.Trigger, Sheet.Content, Sheet.Header, Sheet.Body, Sheet.Footer, and Sheet.Closer.",
+      "description": "Bottom sheet dialog with drag-to-dismiss, snap points, a collapsible peek state, and optional navigation between open sheets through Sheet.Group.",
       "keyProps": [
         "open",
         "defaultOpen",

@@ -1,12 +1,15 @@
 import cn from 'classnames';
-import { ReactNode, useLayoutEffect } from 'react';
+import { ReactNode, useLayoutEffect, useRef } from 'react';
 
 import { useLabels } from '../../../../../providers/label-provider';
 import { Heading } from '../../../../base/typography/heading/heading';
+import { Text } from '../../../../base/typography/text/text';
+import { Button } from '../../../../buttons/button/button';
 import ClosingButton, { ClosingButtonProps } from '../../../../buttons/closing-button/closing-button';
 import { CollapseButton } from '../../../../buttons/collapse-button/collapse-button';
 import styles from '../../sheet.module.scss';
 import { useSheetContext } from '../../sheet-context';
+import type { SheetDirection } from '../sheet-group/sheet-group';
 
 export type SheetHeaderVariant = 'brand' | 'default';
 export type SheetHeaderTitlePosition = 'start' | 'center';
@@ -58,10 +61,16 @@ export interface SheetHeaderProps {
    */
   actions?: ReactNode;
   /**
-   * Show the close button.
+   * Show the close button. While the sheet is docked in a group it is hidden unless `dockedCloseButton` is set.
    * @default false
    */
   closeButton?: boolean;
+  /**
+   * Keep the close button while the sheet is docked in a group. Hidden by default, so the user expands the
+   * sheet and sees its content before closing it. Only applies with `closeButton`.
+   * @default false
+   */
+  dockedCloseButton?: boolean;
   /**
    * Props forwarded to the close button (except `onClick`, which is managed).
    */
@@ -87,12 +96,30 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
     endSlot,
     actions,
     closeButton = false,
+    dockedCloseButton = false,
     closeButtonProps,
     children,
     className,
   } = props;
   const { getLabel } = useLabels();
-  const { onOpenChange, titleId, setHasTitle, collapsed, onCollapsedChange } = useSheetContext();
+  const { onOpenChange, titleId, setHasTitle, collapsed, onCollapsedChange, group, groupId } = useSheetContext();
+  const position = group ? group.openIds.indexOf(groupId) + 1 : 0;
+  const showNavigation = Boolean(group && group.openIds.length > 1 && position > 0);
+  const positionId = `${titleId}-position`;
+  const focusNavigation = group?.activeId === groupId ? group.direction : undefined;
+  const navigationFocusRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (!focusNavigation) return;
+
+    const button = navigationFocusRef.current;
+    const ownerWindow = button?.ownerDocument.defaultView;
+    const frame = ownerWindow?.requestAnimationFrame(() => button?.focus({ preventScroll: true }));
+
+    return () => {
+      if (frame !== undefined) ownerWindow?.cancelAnimationFrame(frame);
+    };
+  }, [focusNavigation]);
 
   // Explicit checks rather than truthiness, so a numeric title such as `0` still renders as the heading.
   const hasTitle = title !== undefined && title !== null && title !== false && title !== '';
@@ -104,45 +131,175 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
     return () => setHasTitle(false);
   }, [hasTitle, children, setHasTitle]);
 
+  const isCustom = children !== undefined && children !== null;
+  // Docked in a group, the header is a single row laid out by `titlePosition`, with the arrows on the outside.
+  const docked = showNavigation && collapsed && !isCustom;
+  const headerRef = useRef<HTMLDivElement>(null);
+  const refocusCollapseToggle = useRef(false);
+
+  // Docking switches the header layout, which remounts the collapse button; keep focus on it.
+  useLayoutEffect(() => {
+    if (!refocusCollapseToggle.current) return;
+    refocusCollapseToggle.current = false;
+    headerRef.current
+      ?.querySelector<HTMLElement>(`.${styles['tedi-sheet__collapse-toggle']}`)
+      ?.focus({ preventScroll: true });
+  }, [docked]);
+
+  const navigationButton = (direction: SheetDirection) =>
+    group && (
+      <Button
+        ref={group.direction === direction ? navigationFocusRef : undefined}
+        visualType="neutral"
+        color={variant === 'brand' ? 'inverted' : 'default'}
+        icon={direction === 'previous' ? 'arrow_back' : 'arrow_forward'}
+        aria-describedby={positionId}
+        onClick={() => group.move(direction)}
+      >
+        {getLabel(direction === 'previous' ? 'sheet.previous' : 'sheet.next')}
+      </Button>
+    );
+
+  const positionIndicator = group && (
+    <span className={styles['tedi-sheet__position']}>
+      <Text
+        element="span"
+        modifiers={docked ? 'extra-small' : 'small'}
+        color={variant === 'brand' ? 'white' : 'secondary'}
+      >
+        <span aria-hidden="true">
+          {position} / {group.openIds.length}
+        </span>
+      </Text>
+      <span id={positionId} className="visually-hidden">
+        {getLabel('sheet.position', position, group.openIds.length)}
+      </span>
+    </span>
+  );
+
+  const navigation = (
+    <>
+      {navigationButton('previous')}
+      {positionIndicator}
+      {navigationButton('next')}
+    </>
+  );
+
+  const startContent = startSlot && <div className={styles['tedi-sheet__header-start']}>{startSlot}</div>;
+  const heading = hasTitle && (
+    <Heading element={headingLevel} modifiers="h6" id={titleId} className={styles['tedi-sheet__title']}>
+      {title}
+    </Heading>
+  );
+
+  const showCloseButton = closeButton && (!docked || dockedCloseButton);
+  const hasActions = collapsible || Boolean(actions) || showCloseButton;
+  const actionButtons = (
+    <>
+      {collapsible && (
+        <CollapseButton
+          className={styles['tedi-sheet__collapse-toggle']}
+          hideText
+          open={!collapsed}
+          onOpenChange={(next) => {
+            // Only a grouped header switches layout.
+            refocusCollapseToggle.current = showNavigation && !isCustom;
+            onCollapsedChange(!next);
+          }}
+          inverted={variant === 'brand'}
+          aria-label={getLabel(collapsed ? 'sheet.expand' : 'sheet.collapse')}
+        />
+      )}
+      {actions}
+      {showCloseButton && (
+        <ClosingButton
+          {...closeButtonProps}
+          color={variant === 'brand' ? 'white' : 'primary'}
+          onClick={() => onOpenChange(false)}
+        />
+      )}
+    </>
+  );
+
+  if (docked) {
+    const endContent = endSlot && <div className={styles['tedi-sheet__header-end']}>{endSlot}</div>;
+    const actionGroup = hasActions && <div className={styles['tedi-sheet__header-actions']}>{actionButtons}</div>;
+
+    return (
+      <div
+        ref={headerRef}
+        className={cn(
+          styles['tedi-sheet__header'],
+          styles[`tedi-sheet__header--${variant}`],
+          styles['tedi-sheet__header--docked'],
+          styles[`tedi-sheet__header--docked-${titlePosition}`],
+          className
+        )}
+      >
+        {titlePosition === 'center' ? (
+          <>
+            <div className={styles['tedi-sheet__header-edge']}>{navigationButton('previous')}</div>
+            <div className={styles['tedi-sheet__header-center']}>
+              <div className={styles['tedi-sheet__header-row']}>
+                {startContent}
+                {heading}
+                {endContent}
+              </div>
+              {positionIndicator}
+            </div>
+            <div className={styles['tedi-sheet__header-edge']}>
+              {actionGroup}
+              {navigationButton('next')}
+            </div>
+          </>
+        ) : (
+          <>
+            {startContent}
+            {heading}
+            {endContent}
+            {actionGroup}
+            <div className={styles['tedi-sheet__navigation-group']}>{navigation}</div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const content = children ?? (
+    <>
+      {startContent}
+      {heading}
+      <div className={styles['tedi-sheet__header-actions']}>
+        {endSlot}
+        {actionButtons}
+      </div>
+    </>
+  );
+
   return (
     <div
+      ref={headerRef}
       className={cn(
         styles['tedi-sheet__header'],
         styles[`tedi-sheet__header--${variant}`],
-        { [styles['tedi-sheet__header--center']]: titlePosition === 'center' },
+        {
+          [styles['tedi-sheet__header--center']]: !group && titlePosition === 'center',
+          [styles['tedi-sheet__header--multiple']]: showNavigation,
+        },
         className
       )}
     >
-      {children ?? (
-        <>
-          {startSlot && <div className={styles['tedi-sheet__header-start']}>{startSlot}</div>}
-          {hasTitle && (
-            <Heading element={headingLevel} modifiers="h6" id={titleId} className={styles['tedi-sheet__title']}>
-              {title}
-            </Heading>
-          )}
-          <div className={styles['tedi-sheet__header-actions']}>
-            {endSlot}
-            {collapsible && (
-              <CollapseButton
-                className={styles['tedi-sheet__collapse-toggle']}
-                hideText
-                open={!collapsed}
-                onOpenChange={(next) => onCollapsedChange(!next)}
-                inverted={variant === 'brand'}
-                aria-label={getLabel(collapsed ? 'sheet.expand' : 'sheet.collapse')}
-              />
-            )}
-            {actions}
-            {closeButton && (
-              <ClosingButton
-                {...closeButtonProps}
-                color={variant === 'brand' ? 'white' : 'primary'}
-                onClick={() => onOpenChange(false)}
-              />
-            )}
-          </div>
-        </>
+      {showNavigation && <div className={styles['tedi-sheet__navigation']}>{navigation}</div>}
+      {group ? (
+        <div
+          className={cn(styles['tedi-sheet__header-row'], {
+            [styles['tedi-sheet__header--center']]: titlePosition === 'center',
+          })}
+        >
+          {content}
+        </div>
+      ) : (
+        content
       )}
     </div>
   );
