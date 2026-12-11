@@ -4,14 +4,14 @@ import { SideNavItemProps } from './components/sidenav-item/sidenav-item';
 
 const leadingItems: SideNavItemProps[] = [
   { href: '#', children: 'Minu töölaud', icon: 'dashboard' },
-  { href: '#', children: 'Vastuvõtud ja saatekirjad', icon: 'event' },
-  { href: '#', children: 'Retseptid ja meditsiiniseadmed', icon: 'medication' },
+  { href: '#', children: 'Saatekirjad', icon: 'event' },
+  { href: '#', children: 'Retseptid', icon: 'medication' },
 ];
 
 const trailingItems: SideNavItemProps[] = [
   { href: '#', children: 'Hammaste tervis', icon: 'dentistry' },
   { href: '#', children: 'Vaktsineerimine', icon: 'vaccines' },
-  { href: '#', children: 'Tervisetõendid ja -\u2060deklaratsioonid', icon: 'content_paste' },
+  { href: '#', children: 'Tervisetõendid', icon: 'content_paste' },
   { href: '#', children: 'Töövõime', icon: 'business_center' },
   { href: '#', children: 'Raviarved', icon: 'credit_card' },
   { href: '#', children: 'Minu seaded', icon: 'settings' },
@@ -19,7 +19,7 @@ const trailingItems: SideNavItemProps[] = [
 
 const healthMenu = (healthHistory: Partial<SideNavItemProps>): SideNavItemProps[] => [
   ...leadingItems,
-  { children: 'Minu tervise ajalugu', icon: 'account_circle', ...healthHistory },
+  { children: 'Tervise ajalugu', icon: 'account_circle', ...healthHistory },
   ...trailingItems,
 ];
 
@@ -54,9 +54,8 @@ export const exampleThirdLevelMenuItemsLinks = healthMenu({
   ],
 });
 
-// The parent has its own page; "Haiguslugu" is a group title.
+// The parents are group titles, the common case.
 export const exampleNavItems = healthMenu({
-  href: '#',
   collapsedLabel: 'Ajalugu',
   subItems: [
     { href: '#', children: 'Eelmised retseptid' },
@@ -66,7 +65,7 @@ export const exampleNavItems = healthMenu({
 
 const groupTitleItems: SideNavItemProps[] = [
   { href: '#', children: 'Minu töölaud', icon: 'dashboard' },
-  { href: '#', children: 'Vastuvõtud ja saatekirjad', icon: 'event' },
+  { href: '#', children: 'Saatekirjad', icon: 'event' },
 ];
 
 const withGroupTitle = (title: Partial<SideNavItemProps>, index = 0): SideNavItemProps[] =>
@@ -83,16 +82,16 @@ export const exampleGroupTitleInfoButton = withGroupTitle({
   ),
 });
 
-export const exampleGroupTitleIcon = withGroupTitle({ subHeading: 'Tervis', subHeadingIcon: 'dashboard' });
+export const exampleGroupTitleIcon = withGroupTitle({ subHeading: 'Tervis', subHeadingIcon: 'health_and_safety' });
 
 export const exampleHasGroups: SideNavItemProps[] = [
   { href: '#', children: 'Minu töölaud', subHeading: 'Tervis', icon: 'dashboard' },
   { href: '#', children: 'Minu andmed', icon: 'account_circle' },
-  { href: '#', children: 'Vastuvõtud ja saatekirjad', icon: 'event' },
-  { href: '#', children: 'Retseptid ja meditsiiniseadmed', icon: 'medication' },
+  { href: '#', children: 'Saatekirjad', icon: 'event' },
+  { href: '#', children: 'Retseptid', icon: 'medication' },
   { href: '#', children: 'Hammaste tervis', icon: 'dentistry' },
   { href: '#', children: 'Vaktsineerimine', icon: 'vaccines' },
-  { href: '#', children: 'Tervisetõendid ja -\u2060deklaratsioonid', icon: 'content_paste' },
+  { href: '#', children: 'Tervisetõendid', icon: 'content_paste' },
   { href: '#', children: 'Töövõime', icon: 'business_center' },
   { href: '#', children: 'Raviarved', subHeading: 'Üldine', icon: 'credit_card' },
   { href: '#', children: 'Minu seaded', icon: 'settings' },
@@ -102,12 +101,10 @@ export const exampleHeaderFooterMenuItems = healthMenu({ href: '#' });
 
 const collapsedLabels: Record<string, string> = {
   'Minu töölaud': 'Töölaud',
-  'Vastuvõtud ja saatekirjad': 'Visiidid',
-  'Retseptid ja meditsiiniseadmed': 'Retseptid',
-  'Minu tervise ajalugu': 'Ajalugu',
+  'Tervise ajalugu': 'Ajalugu',
   'Hammaste tervis': 'Hambad',
   Vaktsineerimine: 'Vaktsiinid',
-  'Tervisetõendid ja -\u2060deklaratsioonid': 'Tõendid',
+  Tervisetõendid: 'Tõendid',
   'Minu seaded': 'Seaded',
 };
 
@@ -118,7 +115,7 @@ export const exampleShortLabelMenuItems: SideNavItemProps[] = exampleHeaderFoote
 }));
 
 export const exampleLogInMenuItems: SideNavItemProps[] = [
-  { href: '#', children: 'Vastuvõtu aja broneerimine', icon: 'event' },
+  { href: '#', children: 'Broneeringud', icon: 'event' },
   { href: '#', children: 'Kõik teenused', icon: 'medication' },
   { href: '#', children: 'Töövõime', icon: 'business_center' },
 ];

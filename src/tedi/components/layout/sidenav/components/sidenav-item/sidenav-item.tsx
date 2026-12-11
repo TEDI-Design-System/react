@@ -57,6 +57,12 @@ export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> &
    */
   subItemsDivided?: boolean;
   /**
+   * Show this item's name as the title of the secondary sidenav its sub-items show in, whether
+   * or not the item has its own page.
+   * @default true
+   */
+  subItemsShowTitle?: boolean;
+  /**
    * Shorter label shown in place of `children` while the sidenav is collapsed. Falls back to
    * `children` when omitted; the full `children` text is always kept in the hover tooltip.
    */
@@ -81,6 +87,13 @@ export type SideNavItemProps<C extends React.ElementType = 'a'> = LinkProps<C> &
    * @default default
    */
   textSize?: SideNavTextSize;
+};
+
+/** Whether `text` has `word` as a whole word, ignoring case. */
+const includesWord = (text: string, word: string) => {
+  const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  return !!escaped && new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'iu').test(text);
 };
 
 /**
@@ -115,6 +128,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     subHeadingIcon,
     subItemsTextSize,
     subItemsDivided,
+    subItemsShowTitle = true,
     collapsedLabel,
     level = 1,
     isCollapsed = false,
@@ -141,10 +155,12 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const collapseId = useSafeId('sidenav-collapse');
   const displayTitle = isCollapsed && collapsedLabel ? collapsedLabel : children;
+  // The full text alone when it already says the short label; otherwise the name starts with the
+  // short label, which is what is visible (WCAG 2.5.3).
   const collapsedName =
     typeof children !== 'string'
       ? undefined
-      : collapsedLabel && collapsedLabel !== children
+      : collapsedLabel && !includesWord(children, collapsedLabel)
       ? `${collapsedLabel}, ${children}`
       : children;
 
@@ -248,7 +264,8 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     <SideNavSecondary
       id={secondaryId}
       triggerRef={secondaryTriggerRef}
-      title={isLink ? undefined : children}
+      title={children}
+      showTitle={subItemsShowTitle}
       label={typeof children === 'string' ? children : undefined}
       textSize={subItemsTextSize}
       divided={subItemsDivided}

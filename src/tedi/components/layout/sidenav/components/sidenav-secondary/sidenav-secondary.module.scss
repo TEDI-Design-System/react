@@ -6,6 +6,8 @@
 // selected hover is not the hover background.
 :global(.tedi-theme--dark) .tedi-sidenav-secondary {
   --_selected-hover: var(--tedi-primary-600);
+  --_arrow-hover: var(--tedi-neutral-800);
+  --_arrow-active: var(--tedi-neutral-750);
 }
 
 .tedi-sidenav-secondary {
@@ -14,6 +16,10 @@
   // TODO(core#189): the secondary `selected-hover` token; in the default theme the hover background
   // has the same value.
   --_selected-hover: var(--navigation-vertical-item-background-hover);
+
+  // TODO(core#189): the secondary arrow button's `hover` and `active` background tokens.
+  --_arrow-hover: var(--dropdown-item-hover-background);
+  --_arrow-active: var(--tedi-primary-200);
 
   position: fixed;
   bottom: 0;
@@ -103,7 +109,9 @@
 
 .tedi-sidenav-secondary__row {
   display: flex;
-  gap: var(--layout-grid-gutters-08);
+
+  // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
+  gap: var(--layout-grid-gutters-04);
   align-items: center;
   min-height: var(--navigation-vertical-item-min-height-small);
   padding: var(--layout-grid-gutters-04) var(--navigation-vertical-item-padding-right) var(--layout-grid-gutters-04)
@@ -113,6 +121,9 @@
     flex: 1 0 0;
     min-height: 0;
     padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
+
+    // TODO(core#189): --navigation-vertical-item-radius once core has it.
+    border-radius: var(--button-radius-sm);
 
     &:hover {
       text-decoration: underline;
@@ -145,8 +156,10 @@
     .tedi-sidenav-secondary__toggle {
       color: inherit;
 
-      &:hover {
-        color: var(--dropdown-item-hover-text);
+      &:hover,
+      &:active {
+        color: inherit;
+        background: var(--_selected-hover);
       }
 
       &:focus-visible {
@@ -234,12 +247,12 @@
 
   &:hover {
     color: var(--dropdown-item-hover-text);
-    background: var(--button-main-neutral-icon-only-background-active);
+    background: var(--_arrow-hover);
   }
 
   &:active {
-    color: var(--dropdown-item-active-text);
-    background: var(--dropdown-item-active-background);
+    color: var(--dropdown-item-hover-text);
+    background: var(--_arrow-active);
   }
 
   &:focus-visible {

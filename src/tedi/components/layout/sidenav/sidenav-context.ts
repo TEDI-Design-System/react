@@ -36,6 +36,10 @@ export interface SideNavContextValue {
    */
   tooltipDelay?: OverlayDelay;
   /**
+   * The open secondary sidenav dims the page behind it; on unless set to `false`
+   */
+  showSecondaryOverlay?: boolean;
+  /**
    * Tells SideNav its header renders the collapse toggle, so the floating one is left out
    */
   setHasHeaderToggle?: (hasToggle: boolean) => void;
@@ -71,6 +75,7 @@ const itemOnlyProps = new Set([
   'subHeadingIcon',
   'subItemsTextSize',
   'subItemsDivided',
+  'subItemsShowTitle',
   'collapsedLabel',
   'isCollapsed',
   'isDefaultOpen',

@@ -29,7 +29,18 @@ describe('hasActiveItem', () => {
 
 describe('linkAttributes', () => {
   it('keeps the link\u2019s attributes and drops the ones only the item reads', () => {
-    expect(linkAttributes({ href: '#a', target: '_blank', children: 'A', icon: 'home', isActive: true })).toEqual({
+    expect(
+      linkAttributes({
+        href: '#a',
+        target: '_blank',
+        children: 'A',
+        icon: 'home',
+        isActive: true,
+        subItemsTextSize: 'small',
+        subItemsDivided: true,
+        subItemsShowTitle: false,
+      })
+    ).toEqual({
       href: '#a',
       target: '_blank',
     });

@@ -154,6 +154,12 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
    */
   tooltipDelay?: OverlayDelay;
   /**
+   * Dims the page behind an open secondary sidenav; without it, a click on the page closes the
+   * secondary sidenav only if it moves focus there.
+   * @default true
+   */
+  showSecondaryOverlay?: boolean;
+  /**
    * Content above the menu, usually a `SideNav.Header`. Hidden on the collapsed rail.
    */
   header?: React.ReactNode;
@@ -189,6 +195,7 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
     backToParentMenuLabel,
     showMobileHeadingIcon = false,
     tooltipDelay = 300,
+    showSecondaryOverlay = true,
     header,
     footer,
     ...rest
@@ -302,8 +309,9 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
       setOpenSecondaryId,
       setHasHeaderToggle,
       tooltipDelay,
+      showSecondaryOverlay,
     }),
-    [isCollapsed, isCollapsible, isMobileView, toggleCollapse, nav, openSecondaryId, tooltipDelay]
+    [isCollapsed, isCollapsible, isMobileView, toggleCollapse, nav, openSecondaryId, tooltipDelay, showSecondaryOverlay]
   );
 
   if (isMobileView) {

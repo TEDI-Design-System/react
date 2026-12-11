@@ -116,6 +116,7 @@ its whole row, and a parent's own page opens from its view.
 | `divided`               | `boolean`                        | `true`      | Dividers between items (on mobile, between the main menu's items)    |
 | `showMobileHeadingIcon` | `boolean`                        | `false`     | Item's icon in its mobile view's heading, or on its leading link     |
 | `tooltipDelay`          | `0 \| 100 \| 200 \| 300`         | `300`       | Ms the pointer stays on a collapsed item before its tooltip opens    |
+| `showSecondaryOverlay`  | `boolean`                        | `true`      | Dim the page behind an open secondary sidenav                        |
 | `backToMainMenuLabel`   | `string`                         | —           | Overrides the mobile "back to main menu" text                        |
 | `backToParentMenuLabel` | `string`                         | —           | Text after the parent's name on the mobile per-level back button     |
 | `header`                | `ReactNode`                      | —           | Content above the menu, usually `SideNav.Header`                     |
@@ -141,6 +142,7 @@ Link props (`href`, `to`, `isActive`, …) plus:
 | `isDefaultOpen`   | `boolean`                                 | —           | Whether a parent starts open; by default, when it holds the active page |
 | `subItemsTextSize`    | `'default' \| 'small'`                    | `'default'` | Text size of the sub-items in a secondary sidenav (16px or 14px). A nested list takes its sidenav's size when unset  |
 | `subItemsDivided` | `boolean`                                 | `false`     | Lines between the sub-items in a secondary sidenav                |
+| `subItemsShowTitle` | `boolean` | `true` | The item's name as the title of the secondary sidenav, whether or not the item has its own page |
 ```
 
 ---

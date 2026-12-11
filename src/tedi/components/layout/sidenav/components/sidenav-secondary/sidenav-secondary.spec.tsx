@@ -197,6 +197,51 @@ describe('SideNav secondary sidenav', () => {
       expect(secondary.getByRole('link', { name: '2025' })).toBeInTheDocument();
     });
 
+    it('titles a link item’s panel above its link, named by the title', () => {
+      renderNav({ navItems: linkItems, isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      const secondary = within(panel() as HTMLElement);
+
+      expect(secondary.getByText('Minu tervise ajalugu', { selector: 'span' })).toBeInTheDocument();
+      expect(secondary.getAllByRole('link')[0]).toHaveAttribute('href', '#parent');
+      expect(screen.getByRole('group', { name: 'Minu tervise ajalugu' })).toBe(panel());
+    });
+
+    it('hides the title with subItemsShowTitle false, still naming the panel by it', () => {
+      const untitled = groupTitleItems.map((item) => (item.subItems ? { ...item, subItemsShowTitle: false } : item));
+      renderNav({ navItems: untitled, isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+
+      expect(within(panel() as HTMLElement).getByText('Minu tervise ajalugu')).not.toBeVisible();
+      expect(screen.getByRole('group', { name: 'Minu tervise ajalugu' })).toBe(panel());
+    });
+
+    it('hides a link item\u2019s title too, still naming the panel by it', () => {
+      const untitled = linkItems.map((item) => (item.subItems ? { ...item, subItemsShowTitle: false } : item));
+      renderNav({ navItems: untitled, isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));
+      const secondary = within(panel() as HTMLElement);
+
+      expect(secondary.getByText('Minu tervise ajalugu', { selector: 'span' })).not.toBeVisible();
+      expect(secondary.getAllByRole('link')[0]).toHaveAttribute('href', '#parent');
+      expect(screen.getByRole('group', { name: 'Minu tervise ajalugu' })).toBe(panel());
+    });
+
+    it('names a panel with a JSX label and no shown title', () => {
+      const items: SideNavItemProps[] = [
+        {
+          children: <>Ajalugu</>,
+          icon: 'account_circle',
+          subItemsShowTitle: false,
+          subItems: [{ href: '#', children: 'Eelmised retseptid' }],
+        },
+      ];
+      renderNav({ navItems: items, isCollapsible: true, defaultCollapsed: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajalugu' }));
+
+      expect(screen.getByRole('group', { name: 'Ajalugu' })).toBe(panel());
+    });
+
     it('keeps one secondary sidenav open at a time', () => {
       renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
 
@@ -584,6 +629,46 @@ describe('SideNav secondary sidenav', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ajalugu/ }));
 
     expect(within(panel() as HTMLElement).getByText('Raha')).toHaveAttribute('role', 'presentation');
+  });
+
+  describe('without the overlay', () => {
+    const overlay = () => document.querySelector('[class*="tedi-sidenav-secondary__overlay"]');
+    const open = (showSecondaryOverlay?: boolean) => {
+      renderNav({ navItems: groupTitleItems, showSecondaryOverlay });
+      const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
+      fireEvent.click(trigger);
+      return trigger;
+    };
+
+    it('dims the page by default', () => {
+      open();
+
+      expect(overlay()).not.toBeNull();
+    });
+
+    it('leaves the page undimmed and stays open when the page is clicked', () => {
+      open(false);
+      expect(panel()).not.toBeNull();
+      expect(overlay()).toBeNull();
+
+      fireEvent.click(document.body);
+
+      expect(panel()).not.toBeNull();
+    });
+
+    it('still closes from its trigger, from another nav control and on Escape', () => {
+      const trigger = open(false);
+      fireEvent.click(trigger);
+      expect(panel()).toBeNull();
+
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole('link', { name: 'Töölaud' }));
+      expect(panel()).toBeNull();
+
+      fireEvent.click(trigger);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(panel()).toBeNull();
+    });
   });
 
   describe('SideNavSecondaryItem', () => {

@@ -17,9 +17,14 @@ export interface SideNavSecondaryProps {
    */
   id: string;
   /**
-   * Title in the panel header, for a parent that is a group title
+   * Title in the panel header, the parent's name; it names the panel even when hidden
    */
   title?: React.ReactNode;
+  /**
+   * Show the title in the panel header
+   * @default true
+   */
+  showTitle?: boolean;
   /**
    * First row of the panel, for a parent that has its own page (its link)
    */
@@ -71,12 +76,14 @@ const fixedOrigin = (nav: HTMLElement) => {
 
 /**
  * Desktop secondary sidenav: a white panel beside the nav, from the nav top to the nav bottom (or
- * the viewport bottom, if the nav runs past it), with an overlay over the rest of the page.
+ * the viewport bottom, if the nav runs past it), with an overlay over the rest of the page unless
+ * the nav turns it off.
  * Renders only while open.
  */
 export const SideNavSecondary = ({
   id,
   title,
+  showTitle = true,
   parentLink,
   label,
   textSize = 'default',
@@ -84,7 +91,7 @@ export const SideNavSecondary = ({
   triggerRef,
   children,
 }: SideNavSecondaryProps) => {
-  const { nav, openSecondaryId, setOpenSecondaryId } = useSideNavContext();
+  const { nav, openSecondaryId, setOpenSecondaryId, showSecondaryOverlay = true } = useSideNavContext();
   const panelRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const isOpen = !!nav && openSecondaryId === id;
@@ -171,6 +178,11 @@ export const SideNavSecondary = ({
     const handleClick = (event: MouseEvent) => {
       const target = event.target as Node;
 
+      // Without the overlay the page stays in use beside the panel, so a click on it changes nothing.
+      if (!showSecondaryOverlay && !nav?.contains(target)) {
+        return;
+      }
+
       if (!panelRef.current?.contains(target) && !triggerRef.current?.contains(target)) {
         closeThis();
       }
@@ -187,7 +199,7 @@ export const SideNavSecondary = ({
       root.removeEventListener('keydown', onKeyDown);
       root.removeEventListener('click', onClick);
     };
-  }, [id, isOpen, nav, setOpenSecondaryId, triggerRef]);
+  }, [id, isOpen, nav, setOpenSecondaryId, showSecondaryOverlay, triggerRef]);
 
   if (!isOpen || !nav) {
     return null;
@@ -249,7 +261,9 @@ export const SideNavSecondary = ({
 
   return createPortal(
     <>
-      <div ref={overlayRef} className={styles['tedi-sidenav-secondary__overlay']} aria-hidden="true" />
+      {showSecondaryOverlay && (
+        <div ref={overlayRef} className={styles['tedi-sidenav-secondary__overlay']} aria-hidden="true" />
+      )}
       <div
         ref={panelRef}
         id={id}
@@ -266,8 +280,8 @@ export const SideNavSecondary = ({
         onBlur={handleBlur}
       >
         <div className={styles['tedi-sidenav-secondary__header']}>
-          {title && !parentLink && (
-            <span id={labelId} className={styles['tedi-sidenav-secondary__title']}>
+          {title && (
+            <span id={labelId} className={styles['tedi-sidenav-secondary__title']} hidden={!showTitle}>
               {title}
             </span>
           )}
@@ -276,7 +290,7 @@ export const SideNavSecondary = ({
         <ul className={styles['tedi-sidenav-secondary__list']}>
           {parentLink && (
             <li
-              id={labelId}
+              id={title ? undefined : labelId}
               className={cn(styles['tedi-sidenav-secondary__item'], styles['tedi-sidenav-secondary__item--parent'])}
             >
               {parentLink}

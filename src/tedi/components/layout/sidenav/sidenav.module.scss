@@ -186,6 +186,13 @@
   @include mixins.visually-hidden;
 }
 
+/* Icons only: the arrow is smaller and level with the icon, which is centred in the row. */
+.tedi-sidenav--collapsed.tedi-sidenav--icons-only .tedi-sidenav__item--has-children .tedi-sidenav__toggle-icon {
+  top: 50%;
+  left: calc(50% + var(--navigation-vertical-item-icon) / 2 + 2px);
+  font-size: var(--icon-02);
+}
+
 .tedi-sidenav__overlay .tedi-sidenav--mobile {
   max-width: 100%;
   height: auto;
@@ -308,11 +315,21 @@
   min-height: var(--sidenav-link-min-height);
   padding: var(--sidenav-link-padding-y) var(--sidenav-link-padding-right) var(--sidenav-link-padding-y)
     var(--layout-grid-gutters-08);
-  margin: var(--layout-grid-gutters-04) calc(var(--sidenav-split-padding-right) + var(--sidenav-caret-button-size))
+
+  /* The right margin holds the arrow button and the gap before it.
+     TODO(core#189): --navigation-vertical-item-link-inner-spacing for the gap once core has it. */
+  margin: var(--layout-grid-gutters-04)
+    calc(var(--sidenav-split-padding-right) + var(--sidenav-caret-button-size) + var(--layout-grid-gutters-04))
     var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
   border-radius: var(--button-radius-sm);
 
+  /* TODO(core#189): --navigation-vertical-item-primary-background-link-hover once core has it;
+     it has the arrow button's hover colour. */
   @media (hover: hover) {
+    &:hover {
+      background-color: var(--navigation-vertical-item-background-arrow-button-hover);
+    }
+
     &:hover .tedi-sidenav__title {
       text-decoration: underline;
     }
@@ -743,7 +760,11 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   justify-content: center;
   width: var(--sidenav-caret-button-size);
   padding: 0;
-  margin: var(--layout-grid-gutters-04) var(--sidenav-split-padding-right) var(--layout-grid-gutters-04) 0;
+
+  /* The left margin is the gap after the link.
+     TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it. */
+  margin: var(--layout-grid-gutters-04) var(--sidenav-split-padding-right) var(--layout-grid-gutters-04)
+    var(--layout-grid-gutters-04);
   color: var(--navigation-vertical-item-text-default);
   cursor: pointer;
   background: transparent;

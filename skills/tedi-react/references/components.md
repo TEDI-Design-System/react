@@ -201,8 +201,8 @@ files. This is the part of this document worth maintaining by hand.
 - **`SideNav`'s secondary sidenav exists only in the desktop layout.** On the collapsed rail an
   item's sub-items, and on the expanded nav a second-level item's third level, open in a panel
   beside the nav. Below `mobileBreakpoint` the nav is the drill-in mobile menu, which has no
-  secondary sidenav and no collapse toggle, so `subItemsTextSize` and `subItemsDivided` have no effect
-  there.
+  secondary sidenav and no collapse toggle, so `subItemsTextSize`, `subItemsDivided` and
+  `subItemsShowTitle` have no effect there.
 - **Wide `Table`s already scroll.** The Table wraps itself in an `overflow-x: auto` container, so
   horizontal scrolling needs no props. There is deliberately **no** `responsive` prop, so compose a
   stacked layout at the call site if you want one.
@@ -258,8 +258,9 @@ autoComplete: 'current-password' }}`. There is no `PasswordField`; a password fi
   render as `<th scope="row">`, so screen readers announce that value as row context. Give row
   action buttons the same context, e.g. `Muuda<span className="sr-only"> {row.original.name}</span>`.
 - **Keep a `SideNav` item's `collapsedLabel` a recognisable part of its `children`.** On the
-  collapsed rail the accessible name is the short label followed by the full text ("Ajalugu, Minu
-  tervise ajalugu"), so voice control matches what shows. That holds for string `children` only:
+  collapsed rail the accessible name is the full text when it already has the short label as a
+  whole word ("Tervise ajalugu" for "Ajalugu"), and otherwise the short label followed by the full
+  text ("Tõendid, Tervisetõendid"), so voice control matches what shows. That holds for string `children` only:
   with JSX `children` the name is whatever the rail shows. Give `SideNav.FooterCollapsedItem` an
   `aria-label` that starts with its visible text for the same reason.
 - **Give the page an element with `id="main-content"`** when using the default `SkipLinks` link.

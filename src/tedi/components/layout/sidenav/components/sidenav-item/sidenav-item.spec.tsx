@@ -174,6 +174,20 @@ describe('SideNavItem', () => {
       expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Lühem, Test Item');
     });
 
+    test('names the item by its full text alone when that already says the collapsedLabel', () => {
+      renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed collapsedLabel="item" />);
+      expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Test Item');
+    });
+
+    test('keeps the collapsedLabel in the name when the full text has it only inside a word', () => {
+      renderWithProviders(
+        <SideNavItem {...defaultProps} href="/test" isCollapsed collapsedLabel="Tõendid">
+          Tervisetõendid
+        </SideNavItem>
+      );
+      expect(screen.getByRole('link')).toHaveAttribute('aria-label', 'Tõendid, Tervisetõendid');
+    });
+
     test('falls back to full text when collapsedLabel is omitted', () => {
       renderWithProviders(<SideNavItem {...defaultProps} href="/test" isCollapsed />);
       expect(screen.getByText('Test Item')).toBeInTheDocument();

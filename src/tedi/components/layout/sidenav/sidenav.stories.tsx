@@ -1,6 +1,6 @@
 import { Decorator, Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import cn from 'classnames';
-import { Fragment, ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   getPrimaryComponentProps,
@@ -16,6 +16,7 @@ import Toggle from '../../form/toggle/toggle';
 import { Tag } from '../../tags/tag/tag';
 import { HideAt } from '../hide-at/hide-at';
 import { SideNavFooterCollapsedItemProps, SideNavFooterProps } from './components/sidenav-footer/sidenav-footer';
+import { SideNavHeaderProps } from './components/sidenav-header/sidenav-header';
 import { SideNavItemProps } from './components/sidenav-item/sidenav-item';
 import { secondaryStyles, SideNavSecondaryItem } from './components/sidenav-secondary/sidenav-secondary';
 import {
@@ -42,7 +43,7 @@ import { SideNav, SideNavDensity, SideNavTextSize } from './sidenav';
 import sidenavStyles from './sidenav.module.scss';
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.8.9--work-in-progress-?node-id=6367-171750&m=dev" target="_BLANK">Figma ↗</a><br/>
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=6380-61718&m=dev" target="_BLANK">Figma ↗</a><br/>
  * <a href="https://www.tedi.ee/1ee8444b7/p/136091-side-navigation" target="_BLANK">Zeroheight ↗</a>
  *
  * To test the mobile layout, either resize your browser window or use Storybook's built-in viewport tools.
@@ -78,7 +79,7 @@ const meta: Meta<typeof SideNav> = {
     },
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.8.9--work-in-progress-?node-id=6367-171750&m=dev',
+      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=6380-61718&m=dev',
     },
   },
 };
@@ -177,14 +178,14 @@ const stateProps = (state: StateName): Partial<SideNavItemProps> => ({
   className: `tedi-sidenav-state--${state.toLowerCase()}`,
 });
 
-const stateSubItems: SideNavItemProps[] = [{ href: '#', children: 'Eelmised retseptid' }];
+const stateSubItems: SideNavItemProps[] = [{ href: '#', children: 'Minu tervis' }];
 
 // `isDefaultOpen: false` keeps a selected parent closed here; it would open for the current page.
 const stateItems = (state: StateName): SideNavItemProps[] => [
-  { href: '#', icon: 'event', children: 'Vastuvõtud ja saatekirjad', ...stateProps(state) },
+  { href: '#', icon: 'event', children: 'Minu tervis', ...stateProps(state) },
   {
     icon: 'event',
-    children: 'Minu tervise ajalugu',
+    children: 'Minu tervis',
     subItems: stateSubItems,
     isDefaultOpen: false,
     ...stateProps(state),
@@ -192,7 +193,7 @@ const stateItems = (state: StateName): SideNavItemProps[] => [
   {
     href: '#',
     icon: 'event',
-    children: 'Minu tervise ajalugu',
+    children: 'Minu tervis',
     subItems: stateSubItems,
     isDefaultOpen: false,
     ...stateProps(state),
@@ -201,11 +202,11 @@ const stateItems = (state: StateName): SideNavItemProps[] => [
 
 const stateSubItem = (state: StateName, target: number): SideNavItemProps => ({
   icon: 'account_circle',
-  children: 'Minu tervise ajalugu',
+  children: 'Minu tervis',
   isDefaultOpen: true,
   subItems: [
-    { href: '#', children: 'Eelmised retseptid', ...(target === 0 && stateProps(state)) },
-    { children: 'Haiguslugu', subItems: [{ href: '#', children: '2026' }], ...(target === 1 && stateProps(state)) },
+    { href: '#', children: 'Minu tervis', ...(target === 0 && stateProps(state)) },
+    { children: 'Minu tervis', subItems: [{ href: '#', children: '2026' }], ...(target === 1 && stateProps(state)) },
   ],
 });
 
@@ -247,18 +248,15 @@ const stateStyles = `
     justify-content: center;
   }
 
-  .tedi-sidenav-states--sizes {
+  .tedi-sidenav-states--sizes,
+  .tedi-sidenav-states--collapsed {
     grid-template-columns: minmax(6rem, 9.5rem) repeat(2, minmax(max-content, 1fr));
     overflow-x: auto;
   }
 
-  /* A secondary item fills its cell. */
-  .tedi-sidenav-states--sizes .tedi-sidenav-states__examples {
-    align-items: stretch;
-  }
-
+  /* A secondary item is as wide as an item of the nav. */
   .tedi-sidenav-states--sizes .tedi-sidenav-states__secondary {
-    width: 100%;
+    width: 15rem;
   }
 
   /* The arrow button alone, in a piece of the nav or of the secondary sidenav. */
@@ -349,12 +347,14 @@ const StateNav = ({
   label,
   item,
   collapsed = false,
+  collapsedIconsOnly,
   density,
   textSize,
 }: {
   label: string;
   item: SideNavItemProps;
   collapsed?: boolean;
+  collapsedIconsOnly?: boolean;
   density?: SideNavDensity;
   textSize?: SideNavTextSize;
 }) => (
@@ -364,6 +364,7 @@ const StateNav = ({
     divided={false}
     isCollapsible={false}
     isCollapsed={collapsed}
+    collapsedIconsOnly={collapsedIconsOnly}
     density={density}
     textSize={textSize}
   />
@@ -422,8 +423,6 @@ const DensityStateTable = ({ title, rows, type }: { title: string; rows: StateRo
                   label={`${title}, ${row.label}, ${density}, ${textSize} text`}
                   item={{
                     ...stateItems('Default')[type],
-                    ...(type === 0 && { children: 'Minu töölaud' }),
-                    ...(type === 2 && density === 'default' && { children: 'Ajalugu' }),
                     isActive: row.selected,
                     className: row.className,
                   }}
@@ -462,12 +461,12 @@ const subitemSplitRows: StateRow[] = [
 
 const splitSubItem = (row: StateRow): SideNavItemProps => ({
   icon: 'account_circle',
-  children: 'Minu tervise ajalugu',
+  children: 'Minu tervis',
   isDefaultOpen: true,
   subItems: [
     {
       href: '#',
-      children: 'Haiguslugu',
+      children: 'Minu tervis',
       subItems: [{ href: '#', children: '2026' }],
       isActive: row.selected,
       className: row.className,
@@ -477,9 +476,9 @@ const splitSubItem = (row: StateRow): SideNavItemProps => ({
 
 // The secondary sidenav's items by type: a link, a parent, and a parent with its own page.
 const secondaryStateItems: SideNavItemProps[] = [
-  { href: '#', children: 'Eelmised retseptid' },
-  { children: 'Haiguslugu', subItems: [{ href: '#', children: '2026' }], isDefaultOpen: false },
-  { href: '#', children: 'Haiguslugu', subItems: [{ href: '#', children: '2026' }], isDefaultOpen: false },
+  { href: '#', children: 'Minu tervis' },
+  { children: 'Minu tervis', subItems: [{ href: '#', children: '2026' }], isDefaultOpen: false },
+  { href: '#', children: 'Minu tervis', subItems: [{ href: '#', children: '2026' }], isDefaultOpen: false },
 ];
 
 const secondaryItemRows: StateRow[] = [
@@ -603,6 +602,35 @@ const ArrowStateTable = () => (
   </>
 );
 
+const toggleStates: readonly StateName[] = ['Default', 'Hover', 'Active', 'Focus', 'Selected'];
+
+const ToggleStateTable = () => (
+  <>
+    <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
+      Side navigation toggle
+    </Heading>
+    <div className="tedi-sidenav-states tedi-sidenav-states--sizes">
+      <div className="tedi-sidenav-states__head">State</div>
+      <div className="tedi-sidenav-states__head">Show text = False</div>
+      <div className="tedi-sidenav-states__head">Show text = True</div>
+      {toggleStates.map((state) => (
+        <Fragment key={state}>
+          <div className="tedi-sidenav-states__state">
+            <StateTags label={state} />
+          </div>
+          {[false, true].map((showLabel) => (
+            <div className="tedi-sidenav-states__examples" key={String(showLabel)}>
+              <div className={`tedi-sidenav-toggle-state--${state.toLowerCase()}`}>
+                <SideNav.Toggle menuOpen={state === 'Selected'} toggleMenu={() => undefined} showLabel={showLabel} />
+              </div>
+            </div>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  </>
+);
+
 const StateTable = ({
   title,
   examples,
@@ -636,6 +664,36 @@ const StateTable = ({
             <StateTags label={label} />
           </div>
           <div className="tedi-sidenav-states__examples">{example}</div>
+        </Fragment>
+      ))}
+    </div>
+  </>
+);
+
+const CollapsedStateTable = () => (
+  <>
+    <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
+      Collapsed item
+    </Heading>
+    <div className="tedi-sidenav-states tedi-sidenav-states--collapsed">
+      <div className="tedi-sidenav-states__head">State</div>
+      <div className="tedi-sidenav-states__head">With text</div>
+      <div className="tedi-sidenav-states__head">Icon only</div>
+      {stateNames.map((state) => (
+        <Fragment key={state}>
+          <div className="tedi-sidenav-states__state">
+            <StateTags label={state} />
+          </div>
+          {[false, true].map((iconOnly) => (
+            <div className="tedi-sidenav-states__examples" key={String(iconOnly)}>
+              <StateNav
+                label={`Collapsed ${state}${iconOnly ? ', icon only' : ''}`}
+                item={{ ...stateItems(state)[0], children: 'Minu tervis' }}
+                collapsed
+                collapsedIconsOnly={iconOnly}
+              />
+            </div>
+          ))}
         </Fragment>
       ))}
     </div>
@@ -937,12 +995,18 @@ const footerUserMenuCollapsed = (
 
 export const Default: StoryObj = {
   argTypes: {
+    showHeader: {
+      description: 'Story only: render a `SideNav.Header` with a logo; the `SideNav.Header` control applies to it.',
+      control: 'boolean',
+      table: { category: 'story-only', type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
     showFooter: {
       description:
         'Story only: render a `SideNav.Footer`; the `SideNav.Footer` and `SideNav.FooterCollapsedItem` controls apply to it.',
       control: 'boolean',
       table: { category: 'story-only', type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
+    ...subcomponentArgTypes(SideNav.Header, { category: 'SideNav.Header', prefix: 'header', include: ['separator'] }),
     ...subcomponentArgTypes(SideNav.Footer, { category: 'SideNav.Footer', prefix: 'footer', include: ['sticky'] }),
     ...subcomponentArgTypes(SideNav.FooterCollapsedItem, {
       category: 'SideNav.FooterCollapsedItem',
@@ -951,7 +1015,12 @@ export const Default: StoryObj = {
     }),
   },
   render: (args) => {
-    const { showFooter, ...props } = getPrimaryComponentProps<DemoNavProps & { showFooter?: boolean }>(args);
+    const { showHeader, showFooter, ...props } = getPrimaryComponentProps<
+      DemoNavProps & { showHeader?: boolean; showFooter?: boolean }
+    >(args);
+    const header = showHeader ? (
+      <SideNav.Header logo={headerLogo} {...getSubcomponentProps<Partial<SideNavHeaderProps>>(args, 'header')} />
+    ) : undefined;
     const footer = showFooter ? (
       <SideNav.Footer
         {...getSubcomponentProps<SideNavFooterProps>(args, 'footer')}
@@ -969,11 +1038,13 @@ export const Default: StoryObj = {
       </SideNav.Footer>
     ) : undefined;
 
-    return <DemoNav {...props} footer={footer} />;
+    return <DemoNav {...props} header={header} footer={footer} />;
   },
   args: {
     navItems: exampleNavItems,
     ariaLabel: 'Peamenüü',
+    showHeader: false,
+    header__separator: true,
     showFooter: false,
     footer__sticky: true,
     footerCollapsed__icon: 'account_circle',
@@ -988,7 +1059,7 @@ export const SecondLevelParentIsAGroupTitle: Story = {
     docs: {
       description: {
         story:
-          'The 2nd level\'s parent ("Minu tervise ajalugu") is a group title. On desktop the whole row expands its subitems inline; on mobile it drills into its own view, with the parent as the view\'s heading.',
+          'The 2nd level\'s parent ("Tervise ajalugu") is a group title. On desktop the whole row expands its subitems inline; on mobile it drills into its own view, with the parent as the view\'s heading.',
       },
     },
   },
@@ -1006,7 +1077,7 @@ export const SecondLevelParentHasItsOwnPage: Story = {
     docs: {
       description: {
         story:
-          'The 2nd level\'s parent ("Minu tervise ajalugu") has its own page. On desktop it stays a link and a separate arrow button expands its subitems inline; on mobile it drills into its own view, with the parent link as the first row.',
+          'The 2nd level\'s parent ("Tervise ajalugu") has its own page. On desktop it stays a link and a separate arrow button expands its subitems inline; on mobile it drills into its own view, with the parent link as the first row.',
       },
     },
   },
@@ -1024,7 +1095,7 @@ export const ThirdLevelParentIsAGroupTitle: Story = {
     docs: {
       description: {
         story:
-          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") is a group title; it decides how the 3rd level opens. On desktop the whole row opens it in a secondary sidenav beside the nav; on mobile it drills into its own view.',
+          'The 3rd level\'s parent ("Tervise ajalugu" → "Haiguslugu") is a group title; it decides how the 3rd level opens. On desktop the whole row opens it in a secondary sidenav beside the nav; on mobile it drills into its own view.',
       },
     },
   },
@@ -1042,7 +1113,7 @@ export const ThirdLevelParentHasItsOwnPage: Story = {
     docs: {
       description: {
         story:
-          'The 3rd level\'s parent ("Minu tervise ajalugu" → "Haiguslugu") has its own page; it decides how the 3rd level opens. On desktop it stays a link and a separate › button opens the 3rd level in a secondary sidenav without a title; on mobile the whole row drills into its own view, with the parent link as the first row.',
+          'The 3rd level\'s parent ("Tervise ajalugu" → "Haiguslugu") has its own page; it decides how the 3rd level opens. On desktop it stays a link and a separate › button opens the 3rd level in a secondary sidenav; on mobile the whole row drills into its own view, with the parent link as the first row.',
       },
     },
   },
@@ -1213,8 +1284,8 @@ export const CollapsedParentIsAGroupTitle: Story = {
 };
 
 /**
- * The parents have their own page. The secondary sidenav leads with the item's link, and
- * "Haiguslugu" stays a link with a separate toggle for its children.
+ * The parents have their own page. The secondary sidenav's first row, under its title, is the
+ * item's link, and "Haiguslugu" stays a link with a separate toggle for its children.
  */
 export const CollapsedParentHasItsOwnPage: Story = {
   name: 'Collapsed: parent has its own page',
@@ -1228,10 +1299,12 @@ export const CollapsedParentHasItsOwnPage: Story = {
   decorators: [mobileViewportDecorator],
 };
 
+// Short labels, so the items read well when a reader collapses an example.
 const headerExample = {
   density: 'medium',
   divided: false,
   collapsible: true,
+  navItems: exampleShortLabelMenuItems,
   footer: <div>{footerUserMenu}</div>,
   footerCollapsedItem: footerUserMenuCollapsed,
 } as const;
@@ -1577,14 +1650,22 @@ const mobileDemoStyles = `
   .tedi-sidenav-mobile-demo > nav {
     width: 100%;
   }
+
+  .tedi-sidenav-mobile-demo__title {
+    margin-bottom: var(--layout-grid-gutters-08);
+  }
+
+  .tedi-sidenav-mobile-demo__table + .tedi-sidenav-mobile-demo__table {
+    margin-top: var(--layout-grid-gutters-24);
+  }
 `;
 
 /**
  * In the mobile menu an item's sub-items open in a view of their own, headed by the item's name.
  * `showMobileHeadingIcon` adds the item's icon to that heading, or to the item's link when it has
- * its own page and leads the view. The mobile menus are laid out in place, side by side: open
- * "Minu tervise ajalugu" on each to compare. It is a group title in the first row and has its own
- * page in the second.
+ * its own page and leads the view. The mobile menus are laid out in place: without the icon on
+ * the left and with it on the right. Open "Tervise ajalugu" on each to compare. It is a group
+ * title in the first table and has its own page in the second.
  */
 export const MobileHeadingIcon: Story = {
   parameters: { layout: 'padded' },
@@ -1592,14 +1673,18 @@ export const MobileHeadingIcon: Story = {
   render: () => (
     <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
       <style>{mobileDemoStyles}</style>
-      {mobileHeadingRows.map(({ parent, navItems }, row) => (
-        <div className={row > 0 ? 'tedi-sidenav-variations-next' : undefined} key={parent}>
+      {mobileHeadingRows.map(({ parent, navItems }) => (
+        <div className="tedi-sidenav-mobile-demo__table" key={parent}>
+          <Heading element="h4" modifiers="h4" className="tedi-sidenav-mobile-demo__title">
+            {parent}
+          </Heading>
           <Variations>
             {[false, true].map((showIcon) => {
-              const label = `${parent} – ${showIcon ? 'True' : 'False'}`;
+              const value = showIcon ? 'With icon' : 'Without icon';
+              const label = `${parent}, ${value}`;
               return (
                 <div className="tedi-sidenav-variations__cell" key={label}>
-                  <div className="tedi-sidenav-variations__label">{label}</div>
+                  <div className="tedi-sidenav-variations__label">{value}</div>
                   <div className="tedi-sidenav-variations__body">
                     {/* `SideNav` switches to this menu on small screens and passes `showMobileHeadingIcon` on to it. */}
                     <MobileTokens className="tedi-sidenav-mobile-demo">
@@ -1625,7 +1710,7 @@ export const MobileHeadingIcon: Story = {
 
 /**
  * Text size of the items in a secondary sidenav comes from the parent item's `subItemsTextSize`:
- * `default` (16px) or `small` (14px). Open "Minu tervise ajalugu" on each rail to compare.
+ * `default` (16px) or `small` (14px). Open "Tervise ajalugu" on each rail to compare.
  * The mobile nav has no secondary sidenav, so the story needs a screen at least 992px wide.
  */
 export const SecondaryItemTextSize: Story = {
@@ -1637,6 +1722,168 @@ export const SecondaryItemTextSize: Story = {
         <VariationNav label="Default" height="auto" navItems={exampleThirdLevelMenuItems} collapsible collapsed />
         <VariationNav label="Small" height="auto" navItems={exampleThirdLevelMenuItemsSmall} collapsible collapsed />
       </Variations>
+    </DesktopOnly>
+  ),
+};
+
+const secondaryExampleStyles = `
+  /* A column fits the rail and its secondary sidenav. */
+  .tedi-sidenav-variations--secondary .tedi-sidenav-variations {
+    --tedi-sidenav-variation-min: calc(
+      var(--navigation-vertical-item-width-default) + 6rem + 2 * var(--layout-grid-gutters-16)
+    );
+  }
+
+  .tedi-sidenav-variation.tedi-sidenav-secondary-example {
+    height: 22.5rem;
+  }
+
+  /* The examples show the secondary sidenav, so the rail stays collapsed. */
+  .tedi-sidenav-secondary-example [data-sidenav-collapse] {
+    display: none;
+  }
+`;
+
+const secondaryExampleRows: SideNavItemProps[] = [
+  { href: '#', children: 'Eelmised retseptid' },
+  { href: '#', children: 'Haiguslugu' },
+];
+
+// With `parentLink`, "Haiguslugu" has its own page too.
+const secondaryExampleNestedRows = (parentLink = false): SideNavItemProps[] => [
+  { href: '#', children: 'Eelmised retseptid' },
+  {
+    children: 'Haiguslugu',
+    ...(parentLink && { href: '#' }),
+    isDefaultOpen: true,
+    subItems: [
+      { href: '#', children: '2026' },
+      { href: '#', children: '2025' },
+    ],
+  },
+];
+
+// A collapsed nav with one item, whose secondary sidenav the story opens. Without the overlay a
+// click on the page leaves it open, so the examples stay open side by side.
+const SecondaryNavExample = ({
+  label,
+  rows,
+  parentLink = false,
+  showTitle = true,
+}: {
+  label: string;
+  rows: SideNavItemProps[];
+  parentLink?: boolean;
+  showTitle?: boolean;
+}) => (
+  <div className="tedi-sidenav-variations__cell">
+    <div className="tedi-sidenav-variations__label">{label}</div>
+    <div className="tedi-sidenav-variations__body">
+      <div className="tedi-sidenav-variation tedi-sidenav-secondary-example">
+        <SideNav
+          ariaLabel={label}
+          isCollapsible
+          defaultCollapsed
+          showSecondaryOverlay={false}
+          navItems={[
+            {
+              children: 'Tervise ajalugu',
+              icon: 'account_circle',
+              ...(parentLink && { href: '#' }),
+              subItemsShowTitle: showTitle,
+              subItems: rows,
+            },
+          ]}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+// Opens each example's secondary sidenav once, as a click on its item would. The items open a
+// secondary sidenav only once the nav knows it is on a desktop screen, so this waits for them. An
+// open secondary sidenav takes focus, and closes when focus leaves it for another one, so they open
+// one at a time, each giving focus back before the next; the scroll position goes back at the end.
+const OpenSecondaryOnLoad = ({ children }: { children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = ref.current;
+
+    if (!root) {
+      return;
+    }
+
+    const { scrollX, scrollY } = window;
+    let timeout = 0;
+    const triggers = () =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('[data-name="sidenav-item"] button[aria-controls]'));
+    const openFrom = (index: number) => {
+      const trigger = triggers()[index];
+
+      if (!trigger) {
+        window.scrollTo(scrollX, scrollY);
+        return;
+      }
+
+      trigger.click();
+      timeout = window.setTimeout(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        openFrom(index + 1);
+      });
+    };
+    const start = () => {
+      if (triggers().length) {
+        observer.disconnect();
+        openFrom(0);
+      }
+    };
+    const observer = new MutationObserver(start);
+
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-controls'] });
+    start();
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timeout);
+    };
+  }, []);
+
+  return <div ref={ref}>{children}</div>;
+};
+
+/**
+ * On the collapsed rail a parent with its own page leads its panel with its link, and the parent's
+ * `subItemsShowTitle: false` leaves out the title either way. Each example is a collapsed nav with
+ * its secondary sidenav open; close it and open it again from the rail.
+ */
+export const SecondarySidenav: Story = {
+  name: 'Secondary sidenav',
+  parameters: { layout: 'padded' },
+  render: () => (
+    <DesktopOnly>
+      <style>{secondaryExampleStyles}</style>
+      <OpenSecondaryOnLoad>
+        <Heading element="h3" modifiers="h4">
+          Subitems
+        </Heading>
+        <div className="tedi-sidenav-variations--secondary">
+          <Variations>
+            <SecondaryNavExample label="Without subitems" rows={secondaryExampleRows} />
+            <SecondaryNavExample label="With subitems" rows={secondaryExampleNestedRows()} />
+            <SecondaryNavExample label="Parent is clickable" rows={secondaryExampleNestedRows(true)} parentLink />
+          </Variations>
+        </div>
+        <div className="tedi-sidenav-variations-next tedi-sidenav-variations--secondary">
+          <Heading element="h3" modifiers="h4">
+            Show title
+          </Heading>
+          <Variations>
+            <SecondaryNavExample label="True" rows={secondaryExampleRows} />
+            <SecondaryNavExample label="False" rows={secondaryExampleRows} showTitle={false} />
+          </Variations>
+        </div>
+      </OpenSecondaryOnLoad>
     </DesktopOnly>
   ),
 };
@@ -1670,16 +1917,7 @@ export const ItemStates: Story = {
             example: <StateNav label={`Subitem ${row.label}`} item={splitSubItem(row)} />,
           }))}
         />
-        <StateTable
-          title="Collapsed item"
-          examples={(state) => (
-            <StateNav
-              label={`Collapsed ${state}`}
-              item={{ ...stateItems(state)[0], children: 'Saatekirjad' }}
-              collapsed
-            />
-          )}
-        />
+        <CollapsedStateTable />
         <Heading element="h3" modifiers="h4" className="tedi-sidenav-states__title">
           Side navigation item secondary
         </Heading>
@@ -1688,15 +1926,7 @@ export const ItemStates: Story = {
         <SecondaryStateTable title="Has child items and is separate page" rows={secondarySplitRows} type={2} />
         <ArrowStateTable />
       </DesktopOnly>
-      <StateTable
-        title="Side navigation toggle"
-        states={['Default', 'Hover', 'Active', 'Focus', 'Selected']}
-        examples={(state) => (
-          <div className={`tedi-sidenav-toggle-state--${state.toLowerCase()}`}>
-            <SideNav.Toggle menuOpen={state === 'Selected'} toggleMenu={() => undefined} />
-          </div>
-        )}
-      />
+      <ToggleStateTable />
     </>
   ),
   parameters: {
