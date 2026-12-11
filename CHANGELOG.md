@@ -1,3 +1,17 @@
+# [22.0.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.4...react-22.0.0-rc.1) (2026-12-11)
+
+
+### Features
+
+* **category-search:** Add Filter Validation And Search On Open [#1237](https://github.com/TEDI-Design-System/react/issues/1237) ([#1238](https://github.com/TEDI-Design-System/react/issues/1238)) ([1d78eba](https://github.com/TEDI-Design-System/react/commit/1d78ebac9fb0b1257c4eb849d7d81272f9fa0b77))
+
+
+### BREAKING CHANGES
+
+* **category-search:** maxPanelHeight no longer accepts CSS keywords such as 'none'
+
+Co-authored-by: Katre Juganson <katre.juganson@industry62.com>
+
 # [21.1.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.3...react-21.1.0-rc.4) (2026-12-10)
 
 
