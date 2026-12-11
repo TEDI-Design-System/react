@@ -16,7 +16,12 @@ import { Dropdown } from '../../../../tedi/components/overlays/dropdown/dropdown
 import { CategorySearch } from './category-search';
 import styles from './category-search.stories.module.scss';
 import storySource from './category-search.stories.tsx?raw';
-import type { CategorySearchFilterContext, CategorySearchProps, CategorySearchSize } from './category-search.types';
+import type {
+  CategorySearchFilterContext,
+  CategorySearchFilterDefinition,
+  CategorySearchProps,
+  CategorySearchSize,
+} from './category-search.types';
 import { defineCategorySearchCategory } from './define-category-search-category';
 
 // Address example start
@@ -385,6 +390,169 @@ function ExternalControlSearchExample(props: Partial<CategorySearchProps> = {}) 
 }
 // External control example end
 
+// Search on open example start
+const allOrganisationsSearch = defineCategorySearchCategory<OrganisationFilters, Organisation[]>({
+  id: 'organisations',
+  label: 'Organisations',
+  mode: 'category',
+  searchOnOpen: true,
+  initialFilters: () => ({ name: '', city: '' }),
+  renderFilters: (context) => <OrganisationFields {...context} />,
+  onSearch: async ({ name, city }, { signal }) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (signal.aborted) return [];
+    return organisations.filter(
+      (organisation) =>
+        organisation.name.toLowerCase().includes(name.trim().toLowerCase()) &&
+        organisation.city.toLowerCase().includes(city.trim().toLowerCase())
+    );
+  },
+  renderResults: ({ result }) => (
+    <div>
+      {result.map((organisation) => (
+        <div key={organisation.name}>
+          {organisation.name} — {organisation.city}
+        </div>
+      ))}
+    </div>
+  ),
+});
+
+function SearchOnOpenExample(props: Partial<CategorySearchProps> = {}) {
+  const id = useId();
+  const [categoryId, setCategoryId] = useState('organisations');
+  const [open, setOpen] = useState(false);
+  const [hideSearchBar, setHideSearchBar] = useState(false);
+
+  return (
+    <VerticalSpacing>
+      <Toggle
+        id={`${id}-hide-search-bar`}
+        label="Hide search bar"
+        checked={hideSearchBar}
+        onChange={setHideSearchBar}
+      />
+      <Row gutter={2}>
+        <Col width="auto">
+          <Button
+            size="small"
+            visualType="secondary"
+            disabled={props.disabled}
+            onClick={() => {
+              setCategoryId('organisations');
+              setOpen(true);
+            }}
+          >
+            Show organisations
+          </Button>
+        </Col>
+        <Col width="auto">
+          <Button size="small" visualType="secondary" disabled={!open} onClick={() => setOpen(false)}>
+            Close search
+          </Button>
+        </Col>
+      </Row>
+      <CategorySearch
+        searchBarWidth="30rem"
+        {...props}
+        hideSearchBar={hideSearchBar}
+        categoryId={categoryId}
+        onCategoryChange={setCategoryId}
+        open={open}
+        onOpenChange={setOpen}
+        categories={[citySearch, allOrganisationsSearch]}
+      />
+    </VerticalSpacing>
+  );
+}
+// Search on open example end
+
+// Validate filters example start
+const validatedPeople: CategorySearchFilterDefinition<PeopleFilters, Person[]> = {
+  id: 'people',
+  label: 'People registered as residents',
+  mode: 'category',
+  initialFilters: () => ({ name: '', activeOnly: false }),
+  renderFilters: (context) => <PeopleFields {...context} />,
+  validateFilters: ({ name }) =>
+    name.trim() ? undefined : <Alert type="danger">Enter a name to search for people.</Alert>,
+  onSearch: ({ name, activeOnly }) =>
+    people.filter(
+      (person) => person.name.toLowerCase().includes(name.trim().toLowerCase()) && (!activeOnly || person.active)
+    ),
+  renderResults: ({ result }) => (
+    <div>
+      {result.map((person) => (
+        <div key={person.name}>
+          {person.name} — {person.active ? 'Active' : 'Inactive'}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+const validatedPeopleSearch = defineCategorySearchCategory(validatedPeople);
+
+function ValidateFiltersExample(props: Partial<CategorySearchProps> = {}) {
+  return <CategorySearch searchBarWidth="30rem" {...props} categories={[validatedPeopleSearch, citySearch]} />;
+}
+// Validate filters example end
+
+// Asynchronous validate filters example start
+const checkPeopleName = async ({ name }: PeopleFilters) => {
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  return name.trim() ? undefined : <Alert type="danger">Enter a name to search for people.</Alert>;
+};
+
+const asyncValidatedPeopleSearch = defineCategorySearchCategory({
+  ...validatedPeople,
+  validateFilters: checkPeopleName,
+});
+
+function AsyncValidateFiltersExample(props: Partial<CategorySearchProps> = {}) {
+  return <CategorySearch searchBarWidth="30rem" {...props} categories={[asyncValidatedPeopleSearch, citySearch]} />;
+}
+// Asynchronous validate filters example end
+
+// Validation and response messages example start
+function ValidationAndResponseMessagesExample(props: Partial<CategorySearchProps> = {}) {
+  const [message, setMessage] = useState<ReactNode>();
+
+  const peopleSearch = defineCategorySearchCategory({
+    ...validatedPeople,
+    validateFilters: checkPeopleName,
+    validationMessage: message,
+    onSearch: async ({ name, activeOnly }, { signal }) => {
+      setMessage(undefined);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (signal.aborted) return [];
+      const matches = people.filter(
+        (person) => person.name.toLowerCase().includes(name.trim().toLowerCase()) && (!activeOnly || person.active)
+      );
+      if (matches.length > 1) {
+        setMessage(
+          <Alert type="warning" onClose={() => setMessage(undefined)}>
+            {matches.length} people match. Enter more of the name.
+          </Alert>
+        );
+        return [];
+      }
+      return matches;
+    },
+  });
+
+  return <CategorySearch searchBarWidth="30rem" {...props} categories={[peopleSearch, citySearch]} />;
+}
+// Validation and response messages example end
+
+// Header button example start
+function HeaderButtonExample(props: Partial<CategorySearchProps> = {}) {
+  return (
+    <CategorySearch {...props} mobile mobileOpener="header-button" categories={[citySearch, allOrganisationsSearch]} />
+  );
+}
+// Header button example end
+
 function exampleSource(name: string, imports: string) {
   const start = `// ${name} example start`;
   const end = `// ${name} example end`;
@@ -405,13 +573,14 @@ each category's filters and results typed, even when different types share one a
 | Mode | Application provides |
 | --- | --- |
 | \`search\` | \`onSearch(query, context)\`, \`renderResults({ query, result, selectResult })\`, and optional \`initialQuery\`, \`placeholder\`, \`showSearchButton\` and \`minQueryLength\`. |
-| \`category\` | \`initialFilters()\`, \`renderFilters({ values, onChange, disabled, size })\`, \`onSearch(filters, context)\`, and \`renderResults({ filters, result })\`. |
+| \`category\` | \`initialFilters()\`, \`renderFilters({ values, onChange, disabled, size })\`, \`onSearch(filters, context)\`, \`renderResults({ filters, result })\`, and optional \`validateFilters\` and \`searchOnOpen\`. |
 
 Return fields only from \`renderFilters\`: CategorySearch supplies the form and action buttons.
 Apply its \`size\` and \`disabled\` values to your TEDI fields. Call \`onChange\` with a fresh object,
 including fresh nested objects when editing them; do not mutate the supplied values.
 
-\`onSearch\` may return a result or a promise. Its second argument contains an \`AbortSignal\` for fetch.
+\`onSearch\` may return a result or a promise. A result returned synchronously, such as data the application
+already holds, is shown at once without the spinner. Its second argument contains an \`AbortSignal\` for fetch.
 A newer search, selecting a text result, Clear, deleting all text, validation or unmounting cancels that
 category's pending request; outdated responses are ignored. Closing and minimizing leave requests running
 without reopening the panel.
@@ -435,17 +604,29 @@ Each category retains its draft, last submitted values and successful results wh
 Closing, switching category or changing presentation preserves them. Clear and deleting all text remove
 the active text category's query and saved results. Filter Clear resets only that category to its initial
 filters. \`initialQuery\`, \`defaultCategoryId\` and \`defaultOpen\` apply only on mount.
-Keep category IDs stable while mounted; definitions and callbacks may change.
+Definitions and callbacks may change. Categories may be added or removed while mounted: an added category
+starts empty, a removed one loses its draft and results (its pending request is cancelled), and the others keep
+theirs. If the selected category is removed, the first category is selected. Change the React \`key\` to reset all of them.
 
 During a pending search, the category dropdown is disabled; closing and minimizing remain available.
 Use \`categoryId\` with \`onCategoryChange\` to control selection. External changes wait until the request
 finishes or is cancelled, then the latest supplied ID applies. Changing \`categoryId\` does not open the
-panel or submit a search.
+panel, and searches only as described for \`searchOnOpen\`.
 
 Use \`open\` with \`onOpenChange\` to control visibility independently of category selection. Interactions,
 the mobile Modal and \`minimizeCounter\` request changes through \`onOpenChange\`; the parent applies \`open\`.
-An external menu can set \`categoryId\` and \`open\` together. Opening never submits a search; desktop text
-results still need a non-empty query and a pending/completed search or error.
+An external menu can set \`categoryId\` and \`open\` together; the new category is shown from the first
+frame. Opening always shows saved results rather than the filters, as the Filter button does. Opening submits a search only for a
+\`searchOnOpen\` category; desktop text results still need a non-empty query and a pending/completed search or error.
+
+### Searching on open
+
+Set \`searchOnOpen: true\` on a filter category whose empty filters already describe a useful list, such as
+everything the user owns. Opening the panel or modal with that category, or selecting it while open, submits
+its current draft like the Filter button, unless it already has results, a pending request, an error, or a
+\`validationMessage\`. This applies to \`open\`, \`defaultOpen\`, \`categoryId\` and user interaction alike.
+It runs once per category per opening and waits while \`disabled\`; after Clear, nothing is searched until
+the next opening. Focus follows \`focusOnOpen\` below.
 
 Use \`hideSearchBar\` with an external trigger to omit the standalone controls while keeping those inside the mobile Modal.
 It does not change visibility or saved state. Hidden desktop bars leave panels anchored at the component's position.
@@ -460,7 +641,14 @@ values still leaves the notice until another search. A failed replacement search
 
 ### Application validation
 
-Supply a TEDI Alert through a filter category's \`validationMessage\`. The application owns the content,
+Return a TEDI Alert from a filter category's \`validateFilters(filters, context)\` to check submitted filters
+before \`onSearch\`. A returned message is shown like \`validationMessage\`, discards saved results and skips
+\`onSearch\`; returning nothing searches. While a returned promise is pending, the filter form stays mounted and
+busy, with a spinner on Search, so state kept inside the fields survives a failed validation. Submitting again
+waits for it; editing the filters cancels it like a request. The message clears when the filters change, Clear is pressed or a later validation passes.
+\`searchOnOpen\` searches are validated too.
+
+For messages that depend on the search response, supply a TEDI Alert through a filter category's \`validationMessage\`. The application owns the content,
 severity and lifetime; CategorySearch reads the latest definition without copying messages into state.
 For the selected category, a message cancels its pending request and discards saved results while
 preserving entered filters. An open panel shows the form and Alert; a closed panel stays closed.
@@ -472,12 +660,20 @@ the start of \`onSearch\`, then validate the submitted filters again. The applic
 supply another message or return matching results; CategorySearch requires no validation response format.
 Before setting an asynchronous message, check \`signal.aborted\` so a cancelled request cannot restore it.
 
+Both can be used together: \`validateFilters\` for what the filters alone decide, and \`validationMessage\` for
+what the response decides. A message from the response stays until \`onSearch\` clears it, even while a later
+\`validateFilters\` promise is pending.
+
 ### Presentation and controls
 
 \`mobile\` uses TEDI's below-md breakpoint when omitted; \`true\` and \`false\` override it.
-The mobile launcher opens without searching. The modal header contains its title and Close control;
+\`mobileOpener="header-button"\` replaces the mobile read-only search field with a TEDI Header mobile button
+labelled \`labels.searchInput\`, for placing the opener in the Header. The mobile launcher opens without searching, except for a \`searchOnOpen\` category. The modal header contains its title and Close control;
 its body contains the category dropdown, search bar, then filters or results.
-Normal closing restores focus to the search control. Text searches leave focus in place; replacing a
+When \`open\` becomes true from outside the component, such as an external menu, desktop focus moves to the
+text input of a text category, otherwise to the panel, so keyboard and screen reader users reach what opened.
+Set \`focusOnOpen={false}\` to leave focus in place. Openings from the component's own controls keep focus on
+them; the mobile Modal always moves focus into itself. Normal closing restores focus to the search control. Text searches leave focus in place; replacing a
 focused filter form with results recovers focus to the panel.
 
 \`searchBarWidth\` sets the whole bar's width, including the category dropdown, within its parent.
@@ -485,7 +681,9 @@ The desktop dropdown keeps the width of its widest label without wrapping; the i
 
 Desktop text results use \`textResultsPanelWidth\`, constrained to available viewport space. Filter panels match the
 bar's left action area by default. Set \`fullWidthFilterPanel\` to include the category selector in the
-width of filter forms and their results. \`maxPanelHeight\` limits desktop panel height.
+width of filter forms and their results. \`maxPanelHeight\` limits desktop panel height; the panel is also
+kept within the space below the bar inside its clipping ancestors, or inside \`panelBoundary\` when given,
+but never shorter than 12rem (or \`maxPanelHeight\` when lower), so it stays usable near the bottom edge.
 \`textResultsPanelWidth\` and \`maxPanelHeight\` accept CSS lengths or pixel numbers; neither changes the full-screen mobile modal.
 
 Every later change to \`minimizeCounter\` requests closing without restoring focus or discarding state.
@@ -600,6 +798,21 @@ const meta = {
       description: 'Hide the standalone controls. Try the Hide search bar switch in External control.',
       table: { category: 'Optional props', subcategory: 'Layout', defaultValue: { summary: 'false' } },
     },
+    mobileOpener: {
+      control: false,
+      description: 'Mobile opener: a read-only search field or a TEDI Header mobile button. See Header button opener.',
+      table: { category: 'Optional props', subcategory: 'Layout', defaultValue: { summary: 'search' } },
+    },
+    panelBoundary: {
+      control: false,
+      description: 'Element whose visible area limits the desktop panel height, such as a map container.',
+      table: {
+        category: 'Optional props',
+        subcategory: 'Layout',
+        type: { summary: 'Element | null' },
+        defaultValue: { summary: 'Clipping ancestors' },
+      },
+    },
     validationPosition: {
       control: false,
       description: 'Place application-provided validation content before or after filter fields.',
@@ -622,7 +835,7 @@ const meta = {
     },
     open: {
       control: false,
-      description: 'Controlled visibility. Opening does not submit a search.',
+      description: 'Controlled visibility. Opening submits a search only for a searchOnOpen category.',
       table: { category: 'Optional props', subcategory: 'State' },
     },
     onOpenChange: {
@@ -635,6 +848,12 @@ const meta = {
       control: false,
       description: 'Initial visibility when open is omitted. Desktop text results also need a search.',
       table: { category: 'Optional props', subcategory: 'State', defaultValue: { summary: 'false' } },
+    },
+    focusOnOpen: {
+      control: false,
+      description:
+        'Move desktop focus to the text input or panel when open becomes true from outside the component. Try External control.',
+      table: { category: 'Optional props', subcategory: 'State', defaultValue: { summary: 'true' } },
     },
     minimizeCounter: {
       control: false,
@@ -679,7 +898,8 @@ const meta = {
     },
     maxPanelHeight: {
       control: 'text',
-      description: 'Maximum desktop panel height; longer content scrolls inside it.',
+      description:
+        'Maximum desktop panel height; longer content scrolls inside it. Also limited by the space below the bar.',
       table: { category: 'Optional props', subcategory: 'Layout', defaultValue: { summary: 'min(32rem, 70dvh)' } },
     },
     id: {
@@ -870,6 +1090,203 @@ import {
       description: {
         story:
           'Choose People, Organisations or Cities from Open search to select a category and open it. On desktop, choose another menu item while the panel is open. Close search hides it without clearing values or results. Cities needs a search before desktop results appear. Turn on Hide search bar and choose Mobile to open from the external menu while keeping the controls inside the Modal. On mobile, close the Modal before using the external controls again.',
+      },
+    },
+  },
+};
+
+export const SearchOnOpen: Story = {
+  ...CategoryFilters,
+  name: 'Search on open',
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<CategorySearchProps>();
+    return (
+      <CategorySearchExample args={args} Example={SearchOnOpenExample} onSizeChange={(size) => updateArgs({ size })} />
+    );
+  },
+  parameters: {
+    docs: {
+      source: {
+        language: 'tsx',
+        type: 'code',
+        code:
+          exampleSource(
+            'People and cities',
+            `import { type ReactNode, useId, useState } from 'react';
+import { Alert, Button, Checkbox, Col, Row, TextField, Toggle, VerticalSpacing } from '@tedi-design-system/react/tedi';
+import {
+  CategorySearch,
+  defineCategorySearchCategory,
+  type CategorySearchFilterContext,
+  type CategorySearchProps,
+} from '@tedi-design-system/react/community';`
+          ) + exampleSource('Search on open', ''),
+      },
+      description: {
+        story:
+          'Organisations sets searchOnOpen, and the parent controls categoryId and open. Show organisations opens the panel or mobile modal from outside the component and lists every organisation after a one-second spinner, without pressing Filter. Close search and reopen to see the saved list without another request. Clear filter resets the form; the next opening searches again. Turn on Hide search bar to use only the external controls.',
+      },
+    },
+  },
+};
+
+export const ValidateFilters: Story = {
+  ...CategoryFilters,
+  name: 'Category search with validateFilters',
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<CategorySearchProps>();
+    return (
+      <CategorySearchExample
+        args={args}
+        Example={ValidateFiltersExample}
+        onSizeChange={(size) => updateArgs({ size })}
+      />
+    );
+  },
+  parameters: {
+    docs: {
+      source: {
+        language: 'tsx',
+        type: 'code',
+        code:
+          exampleSource(
+            'People and cities',
+            `import { type ReactNode, useId, useState } from 'react';
+import { Alert, Button, Checkbox, Col, Row, TextField, Toggle, VerticalSpacing } from '@tedi-design-system/react/tedi';
+import {
+  CategorySearch,
+  defineCategorySearchCategory,
+  type CategorySearchFilterContext,
+  type CategorySearchFilterDefinition,
+  type CategorySearchProps,
+} from '@tedi-design-system/react/community';`
+          ) + exampleSource('Validate filters', ''),
+      },
+      description: {
+        story:
+          'Submitting an empty Name shows the Alert without searching, and typing removes it; Anna shows rows at once, as the search is synchronous.',
+      },
+    },
+  },
+};
+
+export const AsyncValidateFilters: Story = {
+  ...CategoryFilters,
+  name: 'Category search with asynchronous validateFilters',
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<CategorySearchProps>();
+    return (
+      <CategorySearchExample
+        args={args}
+        Example={AsyncValidateFiltersExample}
+        onSizeChange={(size) => updateArgs({ size })}
+      />
+    );
+  },
+  parameters: {
+    docs: {
+      source: {
+        language: 'tsx',
+        type: 'code',
+        code:
+          exampleSource(
+            'People and cities',
+            `import { type ReactNode, useId, useState } from 'react';
+import { Alert, Button, Checkbox, Col, Row, TextField, Toggle, VerticalSpacing } from '@tedi-design-system/react/tedi';
+import {
+  CategorySearch,
+  defineCategorySearchCategory,
+  type CategorySearchFilterContext,
+  type CategorySearchFilterDefinition,
+  type CategorySearchProps,
+} from '@tedi-design-system/react/community';`
+          ) +
+          exampleSource('Validate filters', '') +
+          exampleSource('Asynchronous validate filters', ''),
+      },
+      description: {
+        story:
+          'Validation takes one second. The filter form stays visible meanwhile, with a spinner on Search. An empty Name then shows the Alert in the same form; Anna shows rows. Editing a field while validation runs cancels it.',
+      },
+    },
+  },
+};
+
+export const ValidationAndResponseMessages: Story = {
+  ...CategoryFilters,
+  name: 'Category search with validateFilters and response messages',
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<CategorySearchProps>();
+    return (
+      <CategorySearchExample
+        args={args}
+        Example={ValidationAndResponseMessagesExample}
+        onSizeChange={(size) => updateArgs({ size })}
+      />
+    );
+  },
+  parameters: {
+    docs: {
+      source: {
+        language: 'tsx',
+        type: 'code',
+        code:
+          exampleSource(
+            'People and cities',
+            `import { type ReactNode, useId, useState } from 'react';
+import { Alert, Button, Checkbox, Col, Row, TextField, Toggle, VerticalSpacing } from '@tedi-design-system/react/tedi';
+import {
+  CategorySearch,
+  defineCategorySearchCategory,
+  type CategorySearchFilterContext,
+  type CategorySearchFilterDefinition,
+  type CategorySearchProps,
+} from '@tedi-design-system/react/community';`
+          ) +
+          exampleSource('Validate filters', '') +
+          exampleSource('Asynchronous validate filters', '') +
+          exampleSource('Validation and response messages', ''),
+      },
+      description: {
+        story:
+          'validateFilters rejects an empty Name before searching; the response warns when more than one person matches. Search for a to get the warning, then for Anna: the warning stays during the one-second validation and clears when onSearch starts, followed by the row after another second.',
+      },
+    },
+  },
+};
+
+export const HeaderButtonOpener: Story = {
+  ...CategoryFilters,
+  name: 'Header button opener',
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<CategorySearchProps>();
+    return (
+      <CategorySearchExample args={args} Example={HeaderButtonExample} onSizeChange={(size) => updateArgs({ size })} />
+    );
+  },
+  parameters: {
+    docs: {
+      source: {
+        language: 'tsx',
+        type: 'code',
+        code:
+          exampleSource(
+            'People and cities',
+            `import { type ReactNode, useId, useState } from 'react';
+import { Alert, Button, Checkbox, Col, Row, TextField, Toggle, VerticalSpacing } from '@tedi-design-system/react/tedi';
+import {
+  CategorySearch,
+  defineCategorySearchCategory,
+  type CategorySearchFilterContext,
+  type CategorySearchProps,
+} from '@tedi-design-system/react/community';`
+          ) +
+          exampleSource('Search on open', '') +
+          exampleSource('Header button', ''),
+      },
+      description: {
+        story:
+          'mobileOpener="header-button" renders the mobile opener as a TEDI Header mobile button. It opens the full-screen modal; Organisations searches on opening.',
       },
     },
   },
