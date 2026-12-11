@@ -171,10 +171,18 @@
   border-top: var(--tedi-borders-01) solid var(--card-border-primary);
   border-top-left-radius: var(--card-radius-rounded);
   border-top-right-radius: var(--card-radius-rounded);
-  transition: transform 0.25s ease;
+
+  // The opacity delay matches the sheet's close animation, so the bar fades in after the sheet has left.
+  transition: transform 0.25s ease, opacity 0.15s ease 0.3s;
 
   &--static {
     position: static;
+  }
+
+  &--covered {
+    visibility: hidden;
+    opacity: 0;
+    transition: none;
   }
 
   &--hidden {
@@ -194,17 +202,4 @@
 
 .tedi-table-of-contents__bar-title {
   margin: 0;
-}
-
-.tedi-table-of-contents__sheet {
-  --modal-body-padding: 0;
-  --modal-body-padding-sm: 0;
-}
-
-.tedi-table-of-contents__sheet-header {
-  display: flex;
-  flex: 1 1 auto;
-  gap: var(--layout-grid-gutters-08);
-  align-items: center;
-  justify-content: space-between;
 }

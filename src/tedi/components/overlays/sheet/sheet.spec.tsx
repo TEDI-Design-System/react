@@ -248,6 +248,24 @@ describe('Sheet', () => {
     );
   });
 
+  it('uses the upward chevron for the collapse toggle', () => {
+    render(
+      <Sheet defaultOpen>
+        <Sheet.Content>
+          <Sheet.Header title="Layers" collapsible />
+          <Sheet.Body>Body content</Sheet.Body>
+        </Sheet.Content>
+      </Sheet>
+    );
+
+    const toggle = () => screen.getByRole('button', { name: /sheet\.(collapse|expand)/ });
+    const icon = () => toggle().querySelector('[data-name="icon"]')?.textContent;
+
+    expect(icon()).toBe('expand_less');
+    fireEvent.click(toggle());
+    expect(icon()).toBe('expand_less');
+  });
+
   it('starts collapsed with defaultCollapsed and returns to it on reopen', async () => {
     render(
       <Sheet defaultCollapsed>

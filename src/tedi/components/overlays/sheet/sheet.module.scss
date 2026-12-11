@@ -171,6 +171,9 @@ $sheet-fade-duration: 200ms;
   display: flex;
   flex-shrink: 0;
   align-items: center;
+
+  // Stays at the end edge when the header has no title to push it there.
+  margin-inline-start: auto;
 }
 
 .tedi-sheet__panel--draggable .tedi-sheet__header {
@@ -183,10 +186,6 @@ $sheet-fade-duration: 200ms;
 .tedi-sheet__panel--grabbing,
 .tedi-sheet__panel.tedi-sheet__panel--grabbing * {
   cursor: grabbing;
-}
-
-.tedi-sheet__collapse-toggle > * {
-  scale: 1 -1;
 }
 
 .tedi-sheet__body {

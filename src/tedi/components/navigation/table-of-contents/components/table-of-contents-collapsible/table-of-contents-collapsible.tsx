@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLabels } from '../../../../../providers/label-provider';
 import { Text } from '../../../../base/typography/text/text';
 import { CollapseButton } from '../../../../buttons/collapse-button/collapse-button';
-import { SheetModal } from '../../../../overlays/sheet/components/sheet-modal/sheet-modal';
+import { Sheet } from '../../../../overlays/sheet/sheet';
 import {
   buildActiveTrail,
   childrenToNodes,
@@ -115,6 +115,7 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
           {
             [styles['tedi-table-of-contents__bar--static']]: !sticky,
             [styles['tedi-table-of-contents__bar--hidden']]: hidden && !open,
+            [styles['tedi-table-of-contents__bar--covered']]: open,
           },
           className
         )}
@@ -122,32 +123,35 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
         <Text modifiers="bold" className={styles['tedi-table-of-contents__bar-title']}>
           {title}
         </Text>
-        <CollapseButton open={open} onOpenChange={setOpen} underline={false} aria-haspopup="dialog" />
+        <CollapseButton
+          open={open}
+          onOpenChange={setOpen}
+          expandDirection="up"
+          underline={false}
+          aria-haspopup="dialog"
+        />
       </div>
 
-      <SheetModal
-        open={open}
-        onToggle={setOpen}
-        ariaLabel={title}
-        className={styles['tedi-table-of-contents__sheet']}
-        header={
-          <div className={styles['tedi-table-of-contents__sheet-header']}>
-            <Text modifiers="bold" className={styles['tedi-table-of-contents__bar-title']}>
-              {title}
-            </Text>
-            <CollapseButton open={open} onOpenChange={setOpen} underline={false} />
-          </div>
-        }
-      >
-        <div
-          ref={setListElement}
-          className={cn(styles['tedi-table-of-contents'], {
-            [styles['tedi-table-of-contents--divided']]: divided,
-          })}
-        >
-          <TableOfContentsList nodes={nodes} heading={null} />
-        </div>
-      </SheetModal>
+      <Sheet open={open} onToggle={setOpen}>
+        <Sheet.Content>
+          <Sheet.Header
+            title={title}
+            variant="default"
+            closeButton={false}
+            actions={<CollapseButton open={open} onOpenChange={setOpen} expandDirection="up" underline={false} />}
+          />
+          <Sheet.Body padding="none">
+            <div
+              ref={setListElement}
+              className={cn(styles['tedi-table-of-contents'], {
+                [styles['tedi-table-of-contents--divided']]: divided,
+              })}
+            >
+              <TableOfContentsList nodes={nodes} heading={null} />
+            </div>
+          </Sheet.Body>
+        </Sheet.Content>
+      </Sheet>
     </TableOfContentsContext.Provider>
   );
 };
