@@ -2,6 +2,7 @@ import { useMergeRefs } from '@floating-ui/react';
 import cn from 'classnames';
 import { Children, cloneElement, Fragment, isValidElement, ReactNode, useLayoutEffect, useRef } from 'react';
 
+import { warnDeprecated } from '../../../../helpers/warn-deprecated/warn-deprecated';
 import { Checkbox } from '../../../form/checkbox/checkbox';
 import { Radio } from '../../../form/radio/radio';
 import { OptionContent, OptionContentProps } from '../../../misc/option-content/option-content';
@@ -71,6 +72,7 @@ export type DropdownItemProps = {
    * In a `tree` dropdown, draws a bullet on the connector line and starts the line here; give it
    * the same `indent` as its children.
    * @default false
+   * @deprecated Give the parent no `indent` instead, since only indented items get the connector line.
    */
   isParent?: boolean;
   /**
@@ -104,7 +106,7 @@ const retarget =
   (event: E) => {
     if (typeof handler !== 'function') return;
     const control = (event.currentTarget as HTMLElement).querySelector(CONTROL_SELECTOR);
-    handler(control ? { ...event, currentTarget: control } : event);
+    handler({ ...event, currentTarget: control });
   };
 
 export const DropdownItem = ({
@@ -121,6 +123,13 @@ export const DropdownItem = ({
   role,
   ...aria
 }: DropdownItemProps) => {
+  if (isParent) {
+    warnDeprecated(
+      'Dropdown.Item `isParent`',
+      'Give the parent no `indent` instead, since only indented items get the connector line.'
+    );
+  }
+
   const { getItemProps, listItemsRef, setOpen, activeIndex, divided, variant, navigation } = useDropdownContext();
 
   const Component = asChild ? 'div' : 'button';
@@ -157,8 +166,8 @@ export const DropdownItem = ({
 
   useLayoutEffect(() => {
     if (!controlOwnsItem) return;
-    const control = rowRef.current?.querySelector<HTMLInputElement>(CONTROL_SELECTOR);
-    if (!control) return;
+    // Checkbox and Radio always render their input.
+    const control = (rowRef.current as HTMLDivElement).querySelector(CONTROL_SELECTOR) as HTMLInputElement;
 
     control.setAttribute('role', controlRole);
     control.tabIndex = activeIndex === index ? 0 : -1;

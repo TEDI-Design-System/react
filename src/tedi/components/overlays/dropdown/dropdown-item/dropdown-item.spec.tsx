@@ -623,6 +623,54 @@ describe('DropdownItem', () => {
       expect(listItemsRef.current[0]).toBeNull();
     });
 
+    it('skips undefined ARIA props and removes ones no longer passed', () => {
+      const { rerender } = render(
+        <DropdownItem index={0} aria-describedby="hint" aria-label={undefined}>
+          <Checkbox id="a" label="Tallinn" value="tallinn" name="" onChange={jest.fn()} />
+        </DropdownItem>
+      );
+      const input = screen.getByRole('menuitemcheckbox', { name: 'Tallinn' });
+      expect(input).toHaveAttribute('aria-describedby', 'hint');
+      expect(input).not.toHaveAttribute('aria-label');
+
+      rerender(
+        <DropdownItem index={0}>
+          <Checkbox id="a" label="Tallinn" value="tallinn" name="" onChange={jest.fn()} />
+        </DropdownItem>
+      );
+      expect(input).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('keeps an aria-disabled passed as a prop on an enabled item', () => {
+      const { rerender } = render(
+        <DropdownItem index={0} aria-disabled="true">
+          <Checkbox id="a" label="Tallinn" value="tallinn" name="" onChange={jest.fn()} />
+        </DropdownItem>
+      );
+      rerender(
+        <DropdownItem index={0} aria-disabled="true">
+          <Checkbox id="a" label="Tallinn" value="tallinn" name="" onChange={jest.fn()} />
+        </DropdownItem>
+      );
+
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Tallinn' })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('leaves its slot alone on unmount once another item has taken it', () => {
+      const listItemsRef = { current: [] as (HTMLElement | null)[] };
+      mockContextOverrides = { listItemsRef };
+      const { unmount } = render(
+        <DropdownItem index={0}>
+          <Checkbox id="a" label="Tallinn" value="tallinn" name="" onChange={jest.fn()} />
+        </DropdownItem>
+      );
+      const other = document.createElement('button');
+      listItemsRef.current[0] = other;
+
+      unmount();
+      expect(listItemsRef.current[0]).toBe(other);
+    });
+
     it('uses the role prop on the input when given', () => {
       render(
         <DropdownItem index={0} role="option">

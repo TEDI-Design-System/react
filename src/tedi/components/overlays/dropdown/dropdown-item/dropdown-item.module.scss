@@ -126,9 +126,8 @@
   }
 
   &--indent {
-    // TODO: remove this definition once @tedi-design-system/core adds `--dropdown-item-indent` (32px).
-    --dropdown-item-indent: 2rem;
-    --_tedi-dropdown-indent-step: var(--dropdown-item-indent);
+    // TODO: replace with `var(--dropdown-item-indent)` once core PR #189 is released.
+    --_tedi-dropdown-indent-step: var(--tedi-dimensions-14);
     --dropdown-indent: calc(var(--dropdown-indent-level) * var(--_tedi-dropdown-indent-step));
 
     padding-left: calc(var(--dropdown-indent) + var(--dropdown-item-padding-x));

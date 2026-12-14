@@ -26,12 +26,11 @@ import { DropdownContext, DropdownContextValue } from './dropdown-context';
 import { DropdownFooter } from './dropdown-footer/dropdown-footer';
 import { DropdownGroup } from './dropdown-group/dropdown-group';
 import { DropdownHeader, OWN_ARROW_KEYS } from './dropdown-header/dropdown-header';
-import { resolveDropdownWidth } from './dropdown-helpers';
+import { getDropdownGutter, resolveDropdownWidth } from './dropdown-helpers';
 import { DropdownItem } from './dropdown-item/dropdown-item';
 import { DropdownSeparator } from './dropdown-separator/dropdown-separator';
 import { DropdownTrigger } from './dropdown-trigger/dropdown-trigger';
 
-const DROPDOWN_OFFSET = 4;
 const HEADER_FOCUSABLE =
   'input:not([disabled]):not([type="hidden"]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -60,12 +59,18 @@ type DropdownBreakpointProps = {
    */
   placement?: Placement;
   /**
+   * Moves the panel to the opposite side, or shifts it along its side, when it would overflow
+   * the screen. Turn off to keep the panel exactly at `placement`.
+   * @default true
+   */
+  preventOverflow?: boolean;
+  /**
    * Controls the visual and structural variant of the dropdown.
    * - `'default'` – standard flat list of items
    * - `'tree'` – hierarchical (tree-style) list with indented items and connector lines
    * Tree visuals are only applied when this prop is set to `'tree'`.
    * Ignored by default.
-   * @default 'default'
+   * @default default
    */
   variant?: 'default' | 'tree';
   /**
@@ -95,11 +100,11 @@ export interface DropdownProps extends BreakpointSupport<DropdownBreakpointProps
    */
   modal?: boolean;
   /**
-   * Controlled open state
+   * Controlled open state. A non-modal dropdown open from the first render doesn't take focus.
    */
   open?: boolean;
   /**
-   * Uncontrolled default state
+   * Uncontrolled default state. A non-modal dropdown open from the first render doesn't take focus.
    */
   defaultOpen?: boolean;
   /**
@@ -144,6 +149,7 @@ export const Dropdown = (props: DropdownProps) => {
     onOpenChange,
     defaultActiveIndex,
     placement = 'bottom-start',
+    preventOverflow = true,
     maxHeight,
     navigation = false,
     hideOnScroll = false,
@@ -160,6 +166,10 @@ export const Dropdown = (props: DropdownProps) => {
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
 
   const open = controlledOpen ?? uncontrolledOpen;
+  // A dropdown open from the first render wasn't opened by anyone, so it doesn't take focus. Later opens do,
+  // and so does a modal one, which hides everything outside it.
+  const [openFromStart, setOpenFromStart] = React.useState(open);
+  const focusOnOpen = modal || !openFromStart;
 
   const isType = (type: React.ElementType) => (node: React.ReactNode) =>
     React.isValidElement(node) && node.type === type;
@@ -183,6 +193,10 @@ export const Dropdown = (props: DropdownProps) => {
     if (!open) setActiveIndex(defaultActiveIndex ?? null);
   }, [open, defaultActiveIndex]);
 
+  React.useEffect(() => {
+    if (!open) setOpenFromStart(false);
+  }, [open]);
+
   const setOpen = React.useCallback(
     (next: boolean) => {
       if (controlledOpen === undefined) {
@@ -193,29 +207,44 @@ export const Dropdown = (props: DropdownProps) => {
     [controlledOpen, onOpenChange]
   );
 
+  const widthRef = React.useRef(width);
+
   const floating = useFloating({
     nodeId,
     open,
     placement,
     onOpenChange: setOpen,
     middleware: [
-      offset(DROPDOWN_OFFSET),
-      // On a narrow screen neither side may fit, so a side dropdown falls back below or above.
-      flip({ fallbackAxisSideDirection: /^(left|right)/.test(placement) ? 'end' : 'none' }),
-      shift(),
+      offset(({ elements }) => getDropdownGutter(elements.floating)),
+      ...(preventOverflow
+        ? [
+            // On a narrow screen neither side may fit, so a side dropdown falls back below or above.
+            flip({ fallbackAxisSideDirection: /^(left|right)/.test(placement) ? 'end' : 'none' }),
+            shift(),
+          ]
+        : []),
       size({
         // Re-measured on every position update, so it follows the trigger when it resizes.
         apply({ rects, elements }) {
+          const width = widthRef.current;
           const { style } = elements.floating;
           if (width === 'auto') style.setProperty('--_tedi-dropdown-trigger-width', `${rects.reference.width}px`);
           else style.removeProperty('--_tedi-dropdown-trigger-width');
+          if (width === 'trigger') style.width = `${rects.reference.width}px`;
+          else if (width === 'auto') style.removeProperty('width');
         },
       }),
     ],
     whileElementsMounted: autoUpdate,
   });
 
-  const { context, refs, x, y, strategy } = floating;
+  const { context, refs, x, y, strategy, update } = floating;
+
+  // Re-runs `apply` when the width changes, e.g. at a breakpoint while the panel is open.
+  React.useLayoutEffect(() => {
+    widthRef.current = width;
+    update();
+  }, [width, update]);
 
   const interactions = useInteractions([
     useClick(context),
@@ -229,7 +258,7 @@ export const Dropdown = (props: DropdownProps) => {
       onNavigate: setActiveIndex,
       loop: true,
       selectedIndex: defaultActiveIndex ?? null,
-      focusItemOnOpen: defaultActiveIndex !== undefined || !header.length,
+      focusItemOnOpen: focusOnOpen && (defaultActiveIndex !== undefined || !header.length),
       focusItemOnHover: false,
       enabled: !navigation,
     }),
@@ -254,7 +283,6 @@ export const Dropdown = (props: DropdownProps) => {
   };
 
   const reference = refs.reference.current as HTMLElement | null;
-  const triggerWidth = width === 'trigger' ? reference?.getBoundingClientRect().width : undefined;
   const containerWidth =
     width === 'full'
       ? (reference?.offsetParent as HTMLElement | null | undefined)?.getBoundingClientRect().width
@@ -286,7 +314,7 @@ export const Dropdown = (props: DropdownProps) => {
       position: strategy,
       left: x,
       top: y,
-      width: resolveDropdownWidth(width, triggerWidth, containerWidth),
+      width: resolveDropdownWidth(width, containerWidth),
     },
     ...(hasChrome ? {} : menuProps),
   });
@@ -338,6 +366,7 @@ export const Dropdown = (props: DropdownProps) => {
           <FloatingFocusManager
             context={context}
             modal={modal}
+            initialFocus={focusOnOpen ? undefined : -1}
             visuallyHiddenDismiss={modal ? getLabel('close') : false}
           >
             <div {...panelProps} onKeyDownCapture={handleHeaderKeys} data-placement={placement} data-state="open">

@@ -1,5 +1,5 @@
 import * as FloatingUI from '@floating-ui/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React, { ComponentProps } from 'react';
 
 import { StyleProvider } from '../../../providers/style-provider/style-provider';
@@ -9,7 +9,7 @@ import styles from './dropdown.module.scss';
 
 jest.mock('@floating-ui/react', () => {
   const actual = jest.requireActual('@floating-ui/react');
-  return { ...actual, flip: jest.fn(actual.flip) };
+  return { ...actual, flip: jest.fn(actual.flip), useInteractions: jest.fn(actual.useInteractions) };
 });
 
 jest.mock('../../../providers/label-provider', () => ({
@@ -138,6 +138,93 @@ describe('Dropdown component', () => {
     expect(screen.queryByText('Item')).not.toBeInTheDocument();
   });
 
+  it.each([[{ open: true }], [{ defaultOpen: true }]])('does not take focus when opened with %p', async (props) => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+
+    renderDropdown(
+      { children: <span>Trigger</span> },
+      <>
+        <Dropdown.Item index={0}>Item A</Dropdown.Item>
+        <Dropdown.Item index={1}>Item B</Dropdown.Item>
+      </>,
+      props
+    );
+
+    expect(screen.getByText('Item A')).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it('takes focus when a modal dropdown is open from the first render', async () => {
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+
+    renderDropdown({ children: <span>Trigger</span> }, <Dropdown.Item index={0}>Item A</Dropdown.Item>, {
+      defaultOpen: true,
+      modal: true,
+    });
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Item A' })));
+    outside.remove();
+  });
+
+  it.each([[[false, true]], [[true, false, true]]])(
+    'takes focus when the parent opens it after the first render (%p)',
+    async ([first, ...rest]) => {
+      const ui = (open: boolean) => (
+        <Dropdown open={open}>
+          <Dropdown.Trigger>
+            <button>Trigger</button>
+          </Dropdown.Trigger>
+          <Dropdown.Content>
+            <Dropdown.Item index={0}>Item A</Dropdown.Item>
+          </Dropdown.Content>
+        </Dropdown>
+      );
+      const { rerender } = render(ui(first));
+      rest.forEach((open) => rerender(ui(open)));
+
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Item A' })));
+    }
+  );
+
+  it('stays open in controlled mode when focus leaves or Escape is pressed', () => {
+    const onOpenChange = jest.fn();
+    renderDropdown({ children: <span>Trigger</span> }, <Dropdown.Item index={0}>Item</Dropdown.Item>, {
+      open: true,
+      onOpenChange,
+    });
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.pointerDown(document.body);
+
+    expect(screen.getByText('Item')).toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('focuses the first item when the user opens a controlled dropdown', async () => {
+    const Controlled = () => {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <Dropdown open={open} onOpenChange={setOpen}>
+          <Dropdown.Trigger>
+            <button>Trigger</button>
+          </Dropdown.Trigger>
+          <Dropdown.Content>
+            <Dropdown.Item index={0}>Item A</Dropdown.Item>
+          </Dropdown.Content>
+        </Dropdown>
+      );
+    };
+    render(<Controlled />);
+
+    fireEvent.click(screen.getByText('Trigger'));
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText('Item A').closest('[role="menuitem"]')));
+  });
+
   it('does not set a valid width when reference is not available yet', () => {
     jest.spyOn(FloatingUI, 'useFloating').mockReturnValue({
       refs: {
@@ -158,10 +245,53 @@ describe('Dropdown component', () => {
     });
 
     fireEvent.click(screen.getByText('Trigger'));
-    const dropdown = screen.getByRole('menu');
-    expect(dropdown).toHaveStyle({ width: '0px' });
-    expect(dropdown.style.width).toBe('0px');
-    expect(parseFloat(getComputedStyle(dropdown).width)).toBe(0);
+    expect(screen.getByRole('menu').style.width).toBe('');
+  });
+
+  it('matches the measured trigger width when width="trigger"', async () => {
+    renderDropdown({ children: <button>Trigger</button> }, <Dropdown.Item index={0}>Item</Dropdown.Item>, {
+      width: 'trigger',
+    });
+    jest.spyOn(screen.getByText('Trigger'), 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 194,
+      bottom: 40,
+      width: 194,
+      height: 40,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.click(screen.getByText('Trigger'));
+
+    await waitFor(() => expect(screen.getByRole('menu').style.width).toBe('194px'));
+  });
+
+  it('clears the trigger width when width changes to "auto"', async () => {
+    const { rerender } = renderDropdown(
+      { children: <button>Trigger</button> },
+      <Dropdown.Item index={0}>Item</Dropdown.Item>,
+      {
+        open: true,
+        width: 'trigger',
+      }
+    );
+    await waitFor(() => expect(screen.getByRole('menu').style.width).not.toBe(''));
+
+    rerender(
+      <Dropdown open width="auto">
+        <Dropdown.Trigger>
+          <button>Trigger</button>
+        </Dropdown.Trigger>
+        <Dropdown.Content>
+          <Dropdown.Item index={0}>Item</Dropdown.Item>
+        </Dropdown.Content>
+      </Dropdown>
+    );
+
+    await waitFor(() => expect(screen.getByRole('menu').style.width).toBe(''));
   });
 
   it('draws tree lines on indented items when variant="tree"', () => {
@@ -179,6 +309,21 @@ describe('Dropdown component', () => {
     fireEvent.click(screen.getByText('Menu'));
     expect(screen.getByRole('menuitem', { name: 'Child' }).className).toMatch(/tedi-dropdown__item--tree-item/);
     expect(screen.getByRole('menuitem', { name: 'Parent' }).className).not.toMatch(/tedi-dropdown__item--tree-item/);
+  });
+
+  it('warns that isParent is deprecated', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    renderDropdown(
+      { children: <span>Menu</span> },
+      <Dropdown.Item index={0} isParent>
+        Parent
+      </Dropdown.Item>,
+      { variant: 'tree' }
+    );
+
+    fireEvent.click(screen.getByText('Menu'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Dropdown.Item `isParent` is deprecated'));
+    warn.mockRestore();
   });
 
   it('leaves aria-activedescendant off the menu, since focus moves onto the items', () => {
@@ -368,6 +513,16 @@ describe('Dropdown component', () => {
       });
 
       expect(FloatingUI.flip).toHaveBeenCalledWith({ fallbackAxisSideDirection: direction });
+    });
+
+    it('keeps the panel at its placement when preventOverflow is false', () => {
+      (FloatingUI.flip as jest.Mock).mockClear();
+      renderDropdown({ children: <button>Trigger</button> }, <Dropdown.Item index={0}>Item</Dropdown.Item>, {
+        placement: 'bottom-start',
+        preventOverflow: false,
+      });
+
+      expect(FloatingUI.flip).not.toHaveBeenCalled();
     });
   });
 
@@ -628,6 +783,75 @@ describe('Dropdown component', () => {
 
       fireEvent.keyDown(combobox, { key: 'ArrowDown' });
       expect(combobox).toHaveFocus();
+    });
+
+    it('stops arrow keys at a header control that uses them, so the list does not move', () => {
+      renderDropdown(
+        { children: <button>Open menu</button> },
+        <>
+          <Dropdown.Header>
+            <select aria-label="Sort">
+              <option>Uuemad ees</option>
+              <option>Vanemad ees</option>
+            </select>
+          </Dropdown.Header>
+          <Dropdown.Item index={0}>First</Dropdown.Item>
+        </>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+      const select = screen.getByRole('combobox', { name: 'Sort' });
+      select.focus();
+      const reachedDocument = jest.fn();
+      document.addEventListener('keydown', reachedDocument);
+
+      fireEvent.keyDown(select, { key: 'ArrowDown' });
+      fireEvent.keyDown(select, { key: 'ArrowUp' });
+      fireEvent.keyDown(select, { key: 'Tab' });
+
+      document.removeEventListener('keydown', reachedDocument);
+      expect(select).toHaveFocus();
+      expect(reachedDocument).toHaveBeenCalledTimes(1);
+      expect(reachedDocument).toHaveBeenCalledWith(expect.objectContaining({ key: 'Tab' }));
+    });
+
+    it('keeps text inside a fragment next to the items', () => {
+      renderDropdown(
+        { children: <button>Open menu</button> },
+        <>
+          <Dropdown.Header>
+            <input aria-label="Search" />
+          </Dropdown.Header>
+          <>
+            Tulemusi ei leitud
+            <Dropdown.Item index={0}>First</Dropdown.Item>
+          </>
+        </>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+
+      expect(screen.getByRole('menu')).toHaveTextContent('Tulemusi ei leitud');
+      expect(screen.getByRole('menuitem', { name: 'First' })).toBeInTheDocument();
+    });
+
+    it('keeps the menu orientation when the floating props have none', () => {
+      const actual = jest.requireActual<typeof FloatingUI>('@floating-ui/react');
+      const useInteractions = FloatingUI.useInteractions as jest.Mock;
+      useInteractions.mockImplementation((propsList) => {
+        const interactions = actual.useInteractions(propsList);
+        return {
+          ...interactions,
+          getFloatingProps: (userProps?: React.HTMLProps<HTMLElement>) => {
+            const props = { ...interactions.getFloatingProps(userProps) };
+            delete props['aria-orientation'];
+            return props;
+          },
+        };
+      });
+      renderWithHeader();
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+
+      expect(screen.getByRole('menu')).toHaveAttribute('aria-orientation', 'vertical');
+      useInteractions.mockImplementation(actual.useInteractions);
     });
 
     it('keeps keys unique when items in a fragment sit next to a header', () => {

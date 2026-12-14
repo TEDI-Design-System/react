@@ -1,10 +1,18 @@
 import { Meta, StoryObj } from '@storybook/react-vite';
-import { Fragment, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Icon } from '../../base/icon/icon';
+import { Text } from '../../base/typography/text/text';
+import { Button } from '../../buttons/button/button';
+import { Search } from '../../form/search/search';
+import Select, { IGroupedOptions, ISelectOption } from '../../form/select/select';
 import { Col, Row as GridRow } from '../../layout/grid';
+import { Dropdown } from '../../overlays/dropdown/dropdown';
 import { DropdownContext, DropdownContextValue } from '../../overlays/dropdown/dropdown-context';
 import { DropdownItem } from '../../overlays/dropdown/dropdown-item/dropdown-item';
+import { DropdownSeparator } from '../../overlays/dropdown/dropdown-separator/dropdown-separator';
+import { Tag } from '../../tags/tag/tag';
+import Separator from '../separator/separator';
 import { OptionContent } from './option-content';
 
 /**
@@ -45,10 +53,10 @@ const meta: Meta<typeof OptionContent> = {
 export default meta;
 type Story = StoryObj<typeof OptionContent>;
 
-// "Show code" snippets. The stories render items in a stand-in `Menu` so they can be shown side by
+// "Show code" snippets. The tables render items in a stand-in `Menu` so they can be shown side by
 // side; these show how the same items are used in a real dropdown.
 const SOURCE = {
-  items: `<Dropdown>
+  type: `<Dropdown variant="tree">
   <Dropdown.Trigger>
     <Button visualType="secondary" iconRight="keyboard_arrow_down">
       Ava menüü
@@ -57,60 +65,29 @@ const SOURCE = {
   <Dropdown.Content>
     <Dropdown.Item index={0}>
       <OptionContent>
-        <OptionContent.Label>1. tase</OptionContent.Label>
+        <OptionContent.Label>Terviseandmed</OptionContent.Label>
       </OptionContent>
     </Dropdown.Item>
-    <Dropdown.Item index={1} indent={1}>
-      <OptionContent>
-        <OptionContent.Label>2. tase</OptionContent.Label>
+    <Dropdown.Item index={1} indent={1} closeOnSelect={false} onClick={toggle}>
+      <OptionContent type="checkbox" selected={selected}>
+        <OptionContent.Label>Diagnoosid</OptionContent.Label>
       </OptionContent>
     </Dropdown.Item>
-    <Dropdown.Item index={2} indent={2}>
-      <OptionContent>
-        <OptionContent.Label>3. tase</OptionContent.Label>
+    <Dropdown.Item index={2}>
+      <OptionContent icon="download">
+        <OptionContent.Label>Laadi alla</OptionContent.Label>
       </OptionContent>
     </Dropdown.Item>
-    <Dropdown.Item index={3} indent={3}>
-      <OptionContent>
-        <OptionContent.Label>4. tase</OptionContent.Label>
+    <Dropdown.Item index={3}>
+      <OptionContent layout="vertical">
+        <OptionContent.Label>Ligipääs terviseandmetele</OptionContent.Label>
+        <OptionContent.Meta>Arstid näevad sinu terviseandmeid</OptionContent.Meta>
       </OptionContent>
     </Dropdown.Item>
   </Dropdown.Content>
 </Dropdown>`,
 
-  checkbox: `<Dropdown>
-  <Dropdown.Trigger>
-    <Button visualType="secondary" iconRight="keyboard_arrow_down">
-      Asukoht ({checkedCount})
-    </Button>
-  </Dropdown.Trigger>
-  <Dropdown.Content>
-    <Dropdown.Item
-      index={0}
-      closeOnSelect={false}
-      onClick={toggleGroup}
-    >
-      <OptionContent type="checkbox" selected={allChecked} indeterminate={someChecked}>
-        <OptionContent.Label>Asukohad</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
-    {cities.map((city, i) => (
-      <Dropdown.Item
-        key={city}
-        index={i + 1}
-        indent={1}
-        closeOnSelect={false}
-        onClick={() => toggle(city)}
-      >
-        <OptionContent type="checkbox" selected={isChecked(city)}>
-          <OptionContent.Label>{city}</OptionContent.Label>
-        </OptionContent>
-      </Dropdown.Item>
-    ))}
-  </Dropdown.Content>
-</Dropdown>`,
-
-  radio: `<Dropdown>
+  divider: `<Dropdown divided>
   <Dropdown.Trigger>
     <Button visualType="secondary" iconRight="keyboard_arrow_down">
       Linn: {selected}
@@ -118,81 +95,12 @@ const SOURCE = {
   </Dropdown.Trigger>
   <Dropdown.Content>
     {cities.map((city, i) => (
-      <Dropdown.Item
-        key={city}
-        index={i}
-        onClick={() => setSelected(city)}
-      >
+      <Dropdown.Item key={city} index={i} onClick={() => setSelected(city)}>
         <OptionContent type="radio" selected={selected === city}>
           <OptionContent.Label>{city}</OptionContent.Label>
         </OptionContent>
       </Dropdown.Item>
     ))}
-  </Dropdown.Content>
-</Dropdown>`,
-
-  icon: `<Dropdown>
-  <Dropdown.Trigger>
-    <Button visualType="secondary" iconRight="keyboard_arrow_down">
-      Ava menüü
-    </Button>
-  </Dropdown.Trigger>
-  <Dropdown.Content>
-    <Dropdown.Item index={0}>
-      <OptionContent icon="download">
-        <OptionContent.Label>Laadi alla</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
-    <Dropdown.Item index={1}>
-      <OptionContent>
-        <OptionContent.Label>Kontaktid</OptionContent.Label>
-        <OptionContent.Meta>
-          <Icon name="arrow_forward" size={16} color="secondary" />
-        </OptionContent.Meta>
-      </OptionContent>
-    </Dropdown.Item>
-  </Dropdown.Content>
-</Dropdown>`,
-
-  description: `<Dropdown>
-  <Dropdown.Trigger>
-    <Button visualType="secondary" iconRight="keyboard_arrow_down">
-      Ava menüü
-    </Button>
-  </Dropdown.Trigger>
-  <Dropdown.Content>
-    <Dropdown.Item index={0}>
-      <OptionContent layout="vertical">
-        <OptionContent.Label>Juurdepääs terviseandmetele</OptionContent.Label>
-        <OptionContent.Meta>Arstid näevad sinu terviseandmeid</OptionContent.Meta>
-      </OptionContent>
-    </Dropdown.Item>
-    <Dropdown.Item index={1}>
-      <OptionContent>
-        <OptionContent.Label>Tallinn</OptionContent.Label>
-        <OptionContent.Meta>3 vaba aega saadaval</OptionContent.Meta>
-      </OptionContent>
-    </Dropdown.Item>
-  </Dropdown.Content>
-</Dropdown>`,
-
-  tree: `<Dropdown variant="tree">
-  <Dropdown.Trigger>
-    <Button visualType="secondary" iconRight="keyboard_arrow_down">
-      Ava menüü
-    </Button>
-  </Dropdown.Trigger>
-  <Dropdown.Content>
-    <Dropdown.Item index={0}>
-      <OptionContent>
-        <OptionContent.Label>Ülemelement</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
-    <Dropdown.Item index={1} indent={1}>
-      <OptionContent>
-        <OptionContent.Label>Alamelement 1</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
   </Dropdown.Content>
 </Dropdown>`,
 
@@ -204,38 +112,13 @@ const SOURCE = {
   </Dropdown.Trigger>
   <Dropdown.Content>
     <Dropdown.Item index={0} active>
-      <OptionContent>
-        <OptionContent.Label>Tekst</OptionContent.Label>
+      <OptionContent icon="download">
+        <OptionContent.Label>Laadi alla</OptionContent.Label>
       </OptionContent>
     </Dropdown.Item>
     <Dropdown.Item index={1} disabled>
-      <OptionContent disabled>
-        <OptionContent.Label>Tekst</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
-  </Dropdown.Content>
-</Dropdown>`,
-
-  position: `<Dropdown>
-  <Dropdown.Trigger>
-    <Button visualType="secondary" iconRight="keyboard_arrow_down">
-      Ava menüü
-    </Button>
-  </Dropdown.Trigger>
-  <Dropdown.Content>
-    <Dropdown.Item index={0}>
-      <OptionContent>
-        <OptionContent.Label>Top</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
-    <Dropdown.Item index={1}>
-      <OptionContent>
-        <OptionContent.Label>Middle</OptionContent.Label>
-      </OptionContent>
-    </Dropdown.Item>
-    <Dropdown.Item index={2}>
-      <OptionContent>
-        <OptionContent.Label>Bottom</OptionContent.Label>
+      <OptionContent icon="download" disabled>
+        <OptionContent.Label>Laadi alla</OptionContent.Label>
       </OptionContent>
     </Dropdown.Item>
   </Dropdown.Content>
@@ -248,6 +131,7 @@ const sourceParams = (code: string) => ({
 
 const showcaseContext = (
   variant: 'default' | 'tree',
+  divided: boolean,
   nav?: Pick<DropdownContextValue, 'listItemsRef' | 'activeIndex' | 'setActiveIndex'>
 ): DropdownContextValue =>
   ({
@@ -262,7 +146,7 @@ const showcaseContext = (
     setActiveIndex: () => undefined,
     content: null,
     setContent: () => undefined,
-    divided: false,
+    divided,
     variant,
     ...nav,
   } as unknown as DropdownContextValue);
@@ -271,16 +155,20 @@ const NAV_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 
 /**
  * Stand-in for an open dropdown. Items with an `index` get a roving tab stop (the first one by default)
- * and arrow-key navigation, as in a real dropdown.
+ * and arrow-key navigation, as in a real dropdown. With `maxHeight` the items scroll.
  */
 const Menu = ({
   children,
   variant = 'default',
-  width = 304,
+  divided = false,
+  width = 270,
+  maxHeight,
 }: {
   children: React.ReactNode;
   variant?: 'default' | 'tree';
+  divided?: boolean;
   width?: number;
+  maxHeight?: number;
 }): JSX.Element => {
   const listItemsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
@@ -310,9 +198,10 @@ const Menu = ({
   };
 
   return (
-    <DropdownContext.Provider value={showcaseContext(variant, { listItemsRef, activeIndex, setActiveIndex })}>
+    <DropdownContext.Provider value={showcaseContext(variant, divided, { listItemsRef, activeIndex, setActiveIndex })}>
       <div
         role="menu"
+        aria-label="Näidis"
         onKeyDown={handleKeyDown}
         onFocus={handleFocus}
         style={{
@@ -320,6 +209,8 @@ const Menu = ({
           flexDirection: 'column',
           width: '100%',
           maxWidth: width,
+          maxHeight,
+          overflowY: maxHeight ? 'auto' : undefined,
           background: 'var(--general-surface-primary)',
           border: '1px solid var(--card-border-primary)',
           borderRadius: 'var(--card-radius-rounded)',
@@ -332,8 +223,124 @@ const Menu = ({
   );
 };
 
-const Row = ({ children, gap = 16 }: { children: React.ReactNode; gap?: number }): JSX.Element => (
-  <div style={{ display: 'flex', gap, flexWrap: 'wrap', alignItems: 'flex-start' }}>{children}</div>
+/**
+ * Story table styles. Below `sm` each row stacks, its label above the example, and a cell with
+ * `data-label` shows that label because the column headers are hidden.
+ */
+const STORY_TABLE_CSS = `
+.story-table-box {
+  background: var(--table-default);
+  border: var(--tedi-borders-01) solid var(--table-border);
+  border-radius: var(--table-radius);
+}
+
+.story-table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+}
+
+.story-table th,
+.story-table td {
+  text-align: left;
+}
+
+.story-table thead th {
+  padding: var(--table-header-padding-y) var(--table-header-padding-x);
+  font-weight: var(--body-regular-weight);
+  color: var(--general-text-tertiary);
+  border-bottom: var(--tedi-borders-01) solid var(--table-border-th);
+}
+
+.story-table thead th:first-child {
+  width: 12.5rem;
+}
+
+.story-table tbody th,
+.story-table tbody td {
+  padding: var(--table-data-padding-y) var(--table-data-padding-x);
+  vertical-align: middle;
+}
+
+.story-table tbody tr:not(:last-child) > * {
+  border-bottom: var(--tedi-borders-01) solid var(--table-border);
+}
+
+.story-table__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.story-table__examples > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 35.98rem) {
+  .story-table,
+  .story-table tbody,
+  .story-table tr,
+  .story-table tbody th,
+  .story-table tbody td {
+    display: block;
+  }
+
+  .story-table thead {
+    display: none;
+  }
+
+  .story-table tbody th {
+    padding-bottom: 0;
+  }
+
+  .story-table tbody td {
+    padding-top: var(--layout-grid-gutters-16);
+  }
+
+  .story-table tbody tr:not(:last-child) > * {
+    border-bottom: 0;
+  }
+
+  .story-table tbody tr:not(:last-child) > :last-child {
+    border-bottom: var(--tedi-borders-01) solid var(--table-border);
+  }
+
+  .story-table td[data-label]::before {
+    display: block;
+    margin-bottom: var(--layout-grid-gutters-04);
+    color: var(--general-text-tertiary);
+    content: attr(data-label);
+  }
+}
+`;
+
+/** A two-column story table: a tagged label per row, then its examples side by side. */
+const StoryTable = ({ heading, rows }: { heading: string; rows: { label: string; content: React.ReactNode }[] }) => (
+  <div className="story-table-box">
+    <style>{STORY_TABLE_CSS}</style>
+    <table className="story-table">
+      <thead>
+        <tr>
+          <th scope="col">{heading}</th>
+          <th scope="col">Component</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ label, content }) => (
+          <tr key={label}>
+            <th scope="row">
+              <Tag color="secondary">{label}</Tag>
+            </th>
+            <td>
+              <div className="story-table__examples">{content}</div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
 );
 
 const noop = (): void => undefined;
@@ -361,253 +368,274 @@ export const Default: Story = {
     <GridRow>
       <Col xs={12} md={6} lg={4}>
         <OptionContent {...args}>
-          <OptionContent.Label>Valik 1</OptionContent.Label>
+          <OptionContent.Label>Tekst</OptionContent.Label>
         </OptionContent>
       </Col>
     </GridRow>
   ),
 };
 
-const ITEMS = ['Ligipääs terviseandmetele', 'Ligipääs isikuandmetele', 'Juurdepääs kontaktandmetele'];
+const FOODS = [
+  'Rukkileib',
+  'Kartulisalat',
+  'Kiluvõileib',
+  'Kohuke',
+  'Verivorst',
+  'Hapukapsas',
+  'Suitsulest',
+  'Marineeritud heeringas',
+];
 
-/**
- * Plain items, and a nested set indented by level.
- */
-export const Items: Story = {
-  parameters: sourceParams(SOURCE.items),
-  render: () => (
-    <Row>
-      <Menu>
-        {ITEMS.map((text, i) => (
-          <DropdownItem key={i} index={i} onClick={noop}>
-            <OptionContent>
-              <OptionContent.Label>{text}</OptionContent.Label>
-            </OptionContent>
-          </DropdownItem>
-        ))}
-      </Menu>
-
-      <Menu>
-        {[
-          { text: '1. tase' },
-          { text: '2. tase', indent: 1 },
-          { text: '3. tase', indent: 2 },
-          { text: '4. tase', indent: 3 },
-        ].map((level, i) => (
-          <DropdownItem key={i} index={i} indent={level.indent} onClick={noop}>
-            <OptionContent>
-              <OptionContent.Label>{level.text}</OptionContent.Label>
-            </OptionContent>
-          </DropdownItem>
-        ))}
-      </Menu>
-    </Row>
-  ),
-};
-
-/**
- * Multi-select checkboxes — hierarchical (parent + indented children) and flat.
- */
 const CHECKBOX_GROUPS = [
   { label: 'Asukohad', children: ['Tallinn', 'Tartu'] },
   { label: 'Arstid', children: ['Mari Allikas', 'Tõnu Liblikas'] },
   { label: 'Haiglad', children: ['PERH', 'ITK', 'Fertilitas'] },
 ];
 
-const CHECKBOX_LEVELS = ['1. tase', '2. tase', '3. tase', '4. tase'];
+const ALL_CHILDREN = CHECKBOX_GROUPS.flatMap((group) => group.children);
 
-/**
- * Checkbox items for multi-select: groups whose checkbox reflects their items (checked, or
- * indeterminate when only some are), a flat list, and a nested set indented by level.
- */
-export const WithCheckbox: Story = {
-  parameters: sourceParams(SOURCE.checkbox),
-  render: function WithCheckboxExample() {
-    const [checked, setChecked] = useState<string[]>(['Tartu']);
-    const isChecked = (key: string) => checked.includes(key);
-    const toggle = (key: string) =>
-      setChecked((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
-    const setAll = (keys: string[], on: boolean) =>
-      setChecked((current) =>
-        on ? [...current, ...keys.filter((k) => !current.includes(k))] : current.filter((k) => !keys.includes(k))
-      );
+const ACCESS_OPTIONS = [
+  ['Ligipääs terviseandmetele', 'Arstid näevad sinu terviseandmeid'],
+  ['Ligipääs ravimi- ja terviseandmetele', 'Arstid näevad sinu ravimi- ja terviseandmeid'],
+  ['Ligipääs kõigile andmetele', 'Arstid näevad kõiki sinu andmeid, sh tervisedeklaratsiooni ja muud meditsiiniinfot'],
+];
 
-    const item = (
-      key: string,
-      label: string,
-      index: number,
-      {
-        indent,
-        selected = isChecked(key),
-        indeterminate = false,
-        onToggle = () => toggle(key),
-      }: { indent?: number; selected?: boolean; indeterminate?: boolean; onToggle?: () => void } = {}
-    ) => (
-      <DropdownItem key={key} index={index} closeOnSelect={false} indent={indent} onClick={onToggle}>
-        <OptionContent type="checkbox" selected={selected} indeterminate={indeterminate}>
-          <OptionContent.Label>{label}</OptionContent.Label>
-        </OptionContent>
-      </DropdownItem>
+const LOCATIONS = [
+  ['Tallinn', '3 vaba aega'],
+  ['Tartu', '4 vaba aega'],
+  ['Elva', '7 vaba aega'],
+  ['Rakvere', '3 vaba aega'],
+];
+
+const HEALTH_TREE = { label: 'Terviseandmed', children: ['Diagnoosid', 'Ravimid', 'Uuringud'] };
+
+const treeRows = (groups: { label: string; children: string[] }[]) =>
+  groups.flatMap(({ label, children }) => [
+    { label, indent: 0 },
+    ...children.map((child) => ({ label: child, indent: 1 })),
+  ]);
+
+const TREES = [
+  treeRows([HEALTH_TREE]),
+  treeRows([HEALTH_TREE, { label: 'Kontaktandmed', children: ['Telefon', 'E-post', 'Aadress'] }]),
+];
+
+const TypeTable = () => {
+  const [checked, setChecked] = useState<string[]>(['Tartu']);
+  const [city, setCity] = useState('Tallinn');
+  const [access, setAccess] = useState(ACCESS_OPTIONS[0][0]);
+
+  const isChecked = (key: string) => checked.includes(key);
+  const toggle = (key: string) =>
+    setChecked((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+  const toggleAll = (keys: string[]) => {
+    const on = !keys.every(isChecked);
+    setChecked((current) =>
+      on ? [...current, ...keys.filter((k) => !current.includes(k))] : current.filter((k) => !keys.includes(k))
     );
+  };
 
-    return (
-      <Row>
-        <Menu>
-          {CHECKBOX_GROUPS.flatMap(({ label, children }, g) => {
-            const all = children.every(isChecked);
-            const some = children.some(isChecked);
-            const start = CHECKBOX_GROUPS.slice(0, g).reduce((n, group) => n + 1 + group.children.length, 0);
-            return [
-              item(label, label, start, {
-                selected: all,
-                indeterminate: some && !all,
-                onToggle: () => setAll(children, !all),
-              }),
-              ...children.map((child, i) => item(child, child, start + 1 + i, { indent: 1 })),
-            ];
-          })}
-        </Menu>
+  const checkbox = (key: string, index: number, keys?: string[], indent?: number) => (
+    <DropdownItem
+      key={key}
+      index={index}
+      indent={indent}
+      closeOnSelect={false}
+      onClick={() => (keys ? toggleAll(keys) : toggle(key))}
+    >
+      <OptionContent
+        type="checkbox"
+        selected={keys ? keys.every(isChecked) : isChecked(key)}
+        indeterminate={!!keys && keys.some(isChecked) && !keys.every(isChecked)}
+      >
+        <OptionContent.Label>{key === 'all' ? 'Kõik' : key}</OptionContent.Label>
+      </OptionContent>
+    </DropdownItem>
+  );
 
-        <Menu>{CHECKBOX_GROUPS.map(({ label }, i) => item(`flat-${label}`, label, i))}</Menu>
+  const groupRows = CHECKBOX_GROUPS.flatMap(({ label, children }) => [
+    { key: label, keys: children, indent: undefined },
+    ...children.map((child) => ({ key: child, keys: undefined, indent: 1 })),
+  ]);
 
-        <Menu>
-          {CHECKBOX_LEVELS.map((label, level) => item(`level-${level}`, label, level, { indent: level || undefined }))}
-        </Menu>
-      </Row>
-    );
-  },
-};
-
-export const WithRadio: Story = {
-  parameters: sourceParams(SOURCE.radio),
-  render: function WithRadioExample() {
-    const [selected, setSelected] = useState('Tallinn');
-    return (
-      <Menu>
-        {['Tallinn', 'Tartu', 'Elva', 'Rakvere'].map((city, i) => (
-          <DropdownItem key={city} index={i} closeOnSelect={false} onClick={() => setSelected(city)}>
-            <OptionContent type="radio" selected={selected === city}>
-              <OptionContent.Label>{city}</OptionContent.Label>
-            </OptionContent>
-          </DropdownItem>
-        ))}
-      </Menu>
-    );
-  },
-};
-
-export const WithIcon: Story = {
-  parameters: sourceParams(SOURCE.icon),
-  render: () => (
-    <Row>
-      <Menu>
-        {['Juurdepääs terviseandmetele', 'Tahteavaldus', 'Kontaktid'].map((text, i) => (
-          <DropdownItem key={text} index={i} onClick={noop}>
-            <OptionContent>
-              <OptionContent.Label>{text}</OptionContent.Label>
-              <OptionContent.Meta>
-                <Icon name="arrow_forward" size={16} />
-              </OptionContent.Meta>
-            </OptionContent>
-          </DropdownItem>
-        ))}
-      </Menu>
-
-      <Menu>
-        {[
-          ['Laadi alla', 'download'],
-          ['Lisa', 'add'],
-          ['Kustuta', 'delete'],
-        ].map(([text, icon], i) => (
-          <DropdownItem key={text} index={i} onClick={noop}>
-            <OptionContent icon={icon}>
-              <OptionContent.Label>{text}</OptionContent.Label>
-            </OptionContent>
-          </DropdownItem>
-        ))}
-      </Menu>
-    </Row>
-  ),
-};
-
-export const WithDescription: Story = {
-  parameters: sourceParams(SOURCE.description),
-  render: function WithDescriptionExample() {
-    const [active, setActive] = useState('Juurdepääs terviseandmetele');
-    const access = [
-      ['Juurdepääs terviseandmetele', 'Arstid näevad sinu terviseandmeid'],
-      ['Juurdepääs ravimitele ja terviseandmetele', 'Arstid näevad sinu ravimeid ja terviseandmeid'],
-      ['Juurdepääs kõigele', 'Arstid näevad kõiki sinu andmeid, sh terviseteatist ja muud meditsiinilist teavet'],
-    ];
-    const cities = [
-      ['Tallinn', '3 vaba aega saadaval'],
-      ['Tartu', '4 vaba aega saadaval'],
-      ['Elva', '7 vaba aega saadaval'],
-      ['Rakvere', '3 vaba aega saadaval'],
-    ];
-
-    return (
-      <Row>
-        <Menu>
-          {access.map(([title, desc], i) => (
-            <DropdownItem
-              key={title}
-              index={i}
-              active={active === title}
-              closeOnSelect={false}
-              onClick={() => setActive(title)}
-            >
-              <OptionContent layout="vertical">
-                <OptionContent.Label>{title}</OptionContent.Label>
-                <OptionContent.Meta>{desc}</OptionContent.Meta>
-              </OptionContent>
-            </DropdownItem>
-          ))}
-        </Menu>
-
-        <Menu>
-          {cities.map(([city, meta], i) => (
-            <DropdownItem key={city} index={i} onClick={noop}>
-              <OptionContent>
-                <OptionContent.Label>{city}</OptionContent.Label>
-                <OptionContent.Meta>{meta}</OptionContent.Meta>
-              </OptionContent>
-            </DropdownItem>
-          ))}
-        </Menu>
-      </Row>
-    );
-  },
-};
-
-/**
- * `Dropdown variant="tree"` draws connector lines for indented items.
- */
-export const WithTree: Story = {
-  parameters: sourceParams(SOURCE.tree),
-  render: () => {
-    const group = (start: number) => [
-      <DropdownItem key={`parent-${start}`} index={start} onClick={noop}>
-        <OptionContent>
-          <OptionContent.Label>Ülemelement</OptionContent.Label>
-        </OptionContent>
-      </DropdownItem>,
-      ...['Alamelement 1', 'Alamelement 2', 'Alamelement 3'].map((text, i) => (
-        <DropdownItem key={`${start}-${text}`} index={start + 1 + i} indent={1} onClick={noop}>
-          <OptionContent>
-            <OptionContent.Label>{text}</OptionContent.Label>
+  const radios = (divided: boolean) => (
+    <Menu key={String(divided)} divided={divided}>
+      {['Tallinn', 'Tartu', 'Elva', 'Rakvere'].map((option, i) => (
+        <DropdownItem key={option} index={i} closeOnSelect={false} onClick={() => setCity(option)}>
+          <OptionContent type="radio" selected={city === option}>
+            <OptionContent.Label>{option}</OptionContent.Label>
           </OptionContent>
         </DropdownItem>
-      )),
-    ];
+      ))}
+    </Menu>
+  );
 
-    return (
-      <Row>
-        <Menu variant="tree">{group(0)}</Menu>
-        <Menu variant="tree">{[0, 4].flatMap(group)}</Menu>
-      </Row>
-    );
-  },
+  return (
+    <StoryTable
+      heading="Type"
+      rows={[
+        {
+          label: 'Default',
+          content: (
+            <>
+              <Menu>
+                {['Ligipääs terviseandmetele', 'Ligipääs isikuandmetele', 'Ligipääs kogu profiilile'].map((text, i) => (
+                  <DropdownItem key={text} index={i} onClick={noop}>
+                    <OptionContent>
+                      <OptionContent.Label>{text}</OptionContent.Label>
+                    </OptionContent>
+                  </DropdownItem>
+                ))}
+              </Menu>
+              <Menu>
+                {['1. Terviseandmed', '2. Raviandmed', '3. Ravimid', '4. Retseptid'].map((text, i) => (
+                  <DropdownItem key={text} index={i} indent={i || undefined} onClick={noop}>
+                    <OptionContent>
+                      <OptionContent.Label>{text}</OptionContent.Label>
+                    </OptionContent>
+                  </DropdownItem>
+                ))}
+              </Menu>
+            </>
+          ),
+        },
+        {
+          label: 'Multiselect',
+          content: (
+            <>
+              <Menu maxHeight={300}>{FOODS.map((food, i) => checkbox(food, i))}</Menu>
+              <Menu maxHeight={300}>
+                {checkbox('all', 0, ALL_CHILDREN)}
+                <DropdownSeparator />
+                {groupRows.map(({ key, keys, indent }, i) => checkbox(key, i + 1, keys, indent))}
+              </Menu>
+            </>
+          ),
+        },
+        { label: 'Radio selection', content: [true, false].map(radios) },
+        {
+          label: 'Actions',
+          content: (
+            <>
+              <Menu>
+                {['Juurdepääs terviseandmetele', 'Tahteavaldus', 'Kontaktid'].map((text, i) => (
+                  <DropdownItem key={text} index={i} onClick={noop}>
+                    <OptionContent>
+                      <OptionContent.Label>{text}</OptionContent.Label>
+                      <OptionContent.Meta>
+                        <Icon name="arrow_forward" size={16} color="secondary" />
+                      </OptionContent.Meta>
+                    </OptionContent>
+                  </DropdownItem>
+                ))}
+              </Menu>
+              <Menu>
+                {[
+                  ['Laadi alla', 'download'],
+                  ['Lisa', 'add'],
+                  ['Kustuta', 'delete'],
+                ].map(([text, icon], i) => (
+                  <DropdownItem key={text} index={i} onClick={noop}>
+                    <OptionContent icon={icon}>
+                      <OptionContent.Label>{text}</OptionContent.Label>
+                    </OptionContent>
+                  </DropdownItem>
+                ))}
+              </Menu>
+            </>
+          ),
+        },
+        {
+          label: 'Actions with description',
+          content: (
+            <>
+              <Menu width={326}>
+                {ACCESS_OPTIONS.map(([title, description], i) => (
+                  <DropdownItem
+                    key={title}
+                    index={i}
+                    active={access === title}
+                    closeOnSelect={false}
+                    onClick={() => setAccess(title)}
+                  >
+                    <OptionContent layout="vertical">
+                      <OptionContent.Label>{title}</OptionContent.Label>
+                      <OptionContent.Meta>{description}</OptionContent.Meta>
+                    </OptionContent>
+                  </DropdownItem>
+                ))}
+              </Menu>
+              <Menu>
+                {LOCATIONS.map(([location, meta], i) => (
+                  <DropdownItem key={location} index={i} onClick={noop}>
+                    <OptionContent>
+                      <OptionContent.Label>{location}</OptionContent.Label>
+                      <OptionContent.Meta>{meta}</OptionContent.Meta>
+                    </OptionContent>
+                  </DropdownItem>
+                ))}
+              </Menu>
+            </>
+          ),
+        },
+        {
+          label: 'With tree',
+          content: TREES.map((rows, t) => (
+            <Menu key={t} variant="tree" maxHeight={300}>
+              {rows.map(({ label, indent }, i) => (
+                <DropdownItem key={`${label}-${i}`} index={i} indent={indent || undefined} onClick={noop}>
+                  <OptionContent>
+                    <OptionContent.Label>{label}</OptionContent.Label>
+                  </OptionContent>
+                </DropdownItem>
+              ))}
+            </Menu>
+          )),
+        },
+      ]}
+    />
+  );
+};
+
+/**
+ * The item types. The Multiselect group checkboxes reflect their items: checked, or indeterminate when
+ * only some are. `variant="tree"` on the dropdown draws connector lines for indented items.
+ */
+export const Type: Story = {
+  parameters: sourceParams(SOURCE.type),
+  render: () => <TypeTable />,
+};
+
+const DividerTable = () => {
+  const [city, setCity] = useState('Tallinn');
+
+  return (
+    <StoryTable
+      heading="Divided"
+      rows={[false, true].map((divided) => ({
+        label: divided ? 'True' : 'False',
+        content: (
+          <Menu divided={divided} width={437}>
+            {['Tallinn', 'Tartu'].map((option, i) => (
+              <DropdownItem key={option} index={i} closeOnSelect={false} onClick={() => setCity(option)}>
+                <OptionContent type="radio" selected={city === option}>
+                  <OptionContent.Label>{option}</OptionContent.Label>
+                </OptionContent>
+              </DropdownItem>
+            ))}
+          </Menu>
+        ),
+      }))}
+    />
+  );
+};
+
+/**
+ * `divided` on the dropdown draws a line below each item but the last.
+ */
+export const Divided: Story = {
+  parameters: sourceParams(SOURCE.divider),
+  render: () => <DividerTable />,
 };
 
 const STATES = [
@@ -619,86 +647,235 @@ const STATES = [
   { id: 'SelectedFocus', label: 'Selected focus', selected: true },
 ];
 
-const stateCells = [
-  { id: 'label', content: <OptionContent.Label>Tekst</OptionContent.Label> },
-  {
-    id: 'icon',
-    icon: 'download',
-    content: <OptionContent.Label>Tekst</OptionContent.Label>,
-  },
-  {
-    id: 'meta',
-    content: (
-      <>
-        <OptionContent.Label>Tekst</OptionContent.Label>
-        <OptionContent.Meta>Tekst</OptionContent.Meta>
-      </>
-    ),
-  },
-];
-
-const POSITIONS = ['Top', 'Middle', 'Bottom'] as const;
-
-/**
- * The top item rounds its top corners and the bottom item its bottom corners, following the
- * dropdown's rounded corners; items in between stay square. Shown with all items hovered.
- */
-export const Position: Story = {
-  parameters: {
-    ...sourceParams(SOURCE.position),
-    pseudo: {
-      hover: ['#Position > *'],
-    },
-  },
-  render: () => (
-    <DropdownContext.Provider value={showcaseContext('default')}>
-      <GridRow>
-        <Col xs={12} md={6} lg={4}>
-          <div id="Position" role="menu" aria-label="Näidis" className="flex flex-column gap-2">
-            {POSITIONS.map((position) => (
-              <DropdownItem key={position} onClick={noop}>
-                <OptionContent>
-                  <OptionContent.Label>{position}</OptionContent.Label>
-                </OptionContent>
-              </DropdownItem>
-            ))}
-          </div>
-        </Col>
-      </GridRow>
-    </DropdownContext.Provider>
-  ),
-};
-
 export const States: Story = {
   parameters: {
     ...sourceParams(SOURCE.states),
     pseudo: {
-      hover: stateCells.map(({ id }) => `#Hover-${id} > *`),
-      focusVisible: stateCells.flatMap(({ id }) => [`#Focus-${id} > *`, `#SelectedFocus-${id} > *`]),
+      hover: ['#Hover-item > *'],
+      focusVisible: ['#Focus-item > *', '#SelectedFocus-item > *'],
     },
   },
   render: () => (
-    <DropdownContext.Provider value={showcaseContext('default')}>
-      <GridRow role="menu" aria-label="Näidis" cols={1} md={4} gutterX={3} gutterY={2} alignItems="center">
-        {STATES.map((state) => (
-          <Fragment key={state.id}>
-            <Col>
-              <strong>{state.label}</strong>
-            </Col>
-            {stateCells.map(({ id, icon, content }) => (
-              // DropdownItem takes no `id`, so the pseudo-states selectors reach the item
-              // through this wrapper (`#Hover-label > *`).
-              <Col key={id} id={`${state.id}-${id}`} className="flex flex-column">
-                <DropdownItem active={state.selected} disabled={state.disabled} onClick={noop}>
-                  <OptionContent icon={icon} disabled={state.disabled}>
-                    {content}
-                  </OptionContent>
-                </DropdownItem>
-              </Col>
-            ))}
-          </Fragment>
-        ))}
-      </GridRow>
+    <DropdownContext.Provider value={showcaseContext('default', false)}>
+      <StoryTable
+        heading="State"
+        rows={STATES.map((state) => ({
+          label: state.label,
+          content: (
+            // DropdownItem takes no `id`, so the pseudo-states selectors reach the item through this
+            // wrapper (`#Hover-item > *`).
+            <div
+              id={`${state.id}-item`}
+              role="menu"
+              aria-label="Näidis"
+              style={{ display: 'flex', flexDirection: 'column', width: '100%', maxWidth: 264 }}
+            >
+              <DropdownItem active={state.selected} disabled={state.disabled} onClick={noop}>
+                <OptionContent icon="download" disabled={state.disabled}>
+                  <OptionContent.Label>Laadi alla</OptionContent.Label>
+                </OptionContent>
+              </DropdownItem>
+            </div>
+          ),
+        }))}
+      />
     </DropdownContext.Provider>
+  ),
+};
+
+const LOCATION_GROUPS: IGroupedOptions<ISelectOption>[] = CHECKBOX_GROUPS.map(({ label, children }) => ({
+  label,
+  options: children.map((child) => ({ value: child, label: child })),
+}));
+
+const CITY_OPTIONS: ISelectOption[] = ['Tallinn', 'Tartu', 'Elva', 'Rakvere'].map((city) => ({
+  value: city,
+  label: city,
+}));
+
+const REPRESENTATIVES = [
+  { name: 'Lauri Lepp', code: '49504080254' },
+  { name: 'Mart Mardivere', code: '39504080254' },
+  { name: 'Madis Mets', code: '39504080254' },
+  { name: 'Kalle Kaasik', code: '39504080254' },
+  { name: 'Pille Porgand', code: '49504080254' },
+  { name: 'Kert Kasemets', code: '39504080254' },
+];
+
+const LanguageMenu = () => {
+  const [lang, setLang] = useState('EST');
+  return (
+    <Dropdown>
+      <Dropdown.Trigger>
+        <Button visualType="neutral" iconRight="keyboard_arrow_down">
+          Vali keel
+        </Button>
+      </Dropdown.Trigger>
+      <Dropdown.Content>
+        {['EST', 'ENG', 'RUS'].map((option, i) => (
+          <Dropdown.Item key={option} index={i} active={lang === option} onClick={() => setLang(option)}>
+            <OptionContent>
+              <OptionContent.Label>{option}</OptionContent.Label>
+            </OptionContent>
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Content>
+    </Dropdown>
+  );
+};
+
+const RepresentativeMenu = () => {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? REPRESENTATIVES.filter((rep) => rep.name.toLowerCase().includes(q) || rep.code.includes(q))
+    : REPRESENTATIVES;
+
+  return (
+    <Dropdown width={280}>
+      <Dropdown.Trigger>
+        <Button visualType="neutral" iconRight="keyboard_arrow_down">
+          Vali esindatav
+        </Button>
+      </Dropdown.Trigger>
+      <Dropdown.Content>
+        <Dropdown.Header>
+          <Search id="usage-search" label="Otsi" value={query} onChange={setQuery} />
+        </Dropdown.Header>
+        {filtered.map((rep, i) => (
+          <Dropdown.Item key={rep.name} index={i}>
+            <OptionContent>
+              <OptionContent.Label>
+                <Text element="span" modifiers="bold">
+                  {rep.name}
+                </Text>
+                <Separator
+                  axis="vertical"
+                  color="secondary"
+                  display="inline"
+                  dotSize="small"
+                  element="span"
+                  spacing={0.5}
+                  variant="dot-only"
+                />
+                {rep.code}
+              </OptionContent.Label>
+            </OptionContent>
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Content>
+    </Dropdown>
+  );
+};
+
+const usageBox: React.CSSProperties = {
+  padding: 'var(--tedi-dimensions-13)',
+  border: 'var(--tedi-borders-01) solid var(--general-border-primary)',
+  borderRadius: 'var(--card-radius-rounded)',
+};
+
+/**
+ * Items in context: in a `Select`, and in `Dropdown` menus opened from a button, an icon button and a
+ * link-style trigger.
+ */
+export const UsageExample: Story = {
+  name: 'Usage example',
+  parameters: {
+    chromatic: { disableSnapshot: true },
+    a11y: {
+      options: {
+        // react-select's whole control is the pointer target, so axe flagging its inner input is a false positive.
+        rules: { 'target-size': { enabled: false } },
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-column gap-3">
+      <div style={usageBox}>
+        <div style={{ maxWidth: 437 }}>
+          <Select
+            id="usage-locations"
+            label="Asukohad"
+            hideLabel
+            options={LOCATION_GROUPS}
+            defaultValue={LOCATION_GROUPS[0].options}
+            multiple
+            showSelectAll
+            selectableGroups
+            isTagRemovable
+            isClearable
+          />
+        </div>
+      </div>
+
+      <div style={usageBox}>
+        <div style={{ maxWidth: 437 }}>
+          <Select
+            id="usage-city"
+            label="Linn"
+            hideLabel
+            options={CITY_OPTIONS}
+            defaultValue={CITY_OPTIONS[0]}
+            showRadioButtons
+            isClearable
+          />
+        </div>
+      </div>
+
+      <div style={usageBox}>
+        <LanguageMenu />
+      </div>
+
+      <div style={usageBox}>
+        <Dropdown>
+          <Dropdown.Trigger>
+            <Button visualType="secondary" icon="add">
+              Lisa
+            </Button>
+          </Dropdown.Trigger>
+          <Dropdown.Content>
+            {['Lisa pöördumine', 'Lisa toetus', 'Lisa teenus'].map((label, i) => (
+              <Dropdown.Item key={label} index={i}>
+                <OptionContent>
+                  <OptionContent.Label>{label}</OptionContent.Label>
+                </OptionContent>
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Content>
+        </Dropdown>
+      </div>
+
+      <div style={usageBox}>
+        <Dropdown>
+          <Dropdown.Trigger>
+            <Button visualType="secondary" icon="more_vert">
+              Rohkem toiminguid
+            </Button>
+          </Dropdown.Trigger>
+          <Dropdown.Content>
+            <Dropdown.Item index={0}>
+              <OptionContent icon="person">
+                <OptionContent.Label>Seo isikuga</OptionContent.Label>
+              </OptionContent>
+            </Dropdown.Item>
+            <Dropdown.Item index={1}>
+              <OptionContent icon="edit">
+                <OptionContent.Label>Muuda</OptionContent.Label>
+              </OptionContent>
+            </Dropdown.Item>
+            <Dropdown.Separator />
+            <Dropdown.Item index={2}>
+              <OptionContent icon="delete">
+                <OptionContent.Label>Kustuta</OptionContent.Label>
+              </OptionContent>
+            </Dropdown.Item>
+          </Dropdown.Content>
+        </Dropdown>
+      </div>
+
+      <div style={usageBox}>
+        <RepresentativeMenu />
+      </div>
+    </div>
   ),
 };
