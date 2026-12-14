@@ -343,6 +343,13 @@ export const labelsMap = validateDefaultLabels({
     en: (slide: number) => `Slide ${slide}`,
     ru: (slide: number) => `Слайд ${slide}`,
   },
+  'skip-links.main-content': {
+    description: 'Default label for the skip link that moves focus to the main content',
+    components: ['SkipLinks'],
+    et: 'Liigu edasi põhisisu juurde',
+    en: 'Skip to main content',
+    ru: 'Перейти к основному содержанию',
+  },
   'header.toggle': {
     description: 'Label for header toggle on mobile',
     components: ['Header'],
@@ -670,6 +677,13 @@ export const labelsMap = validateDefaultLabels({
     et: 'Valikud puuduvad',
     en: 'No options',
     ru: 'Нет вариантов',
+  },
+  'inline-edit.edit': {
+    description: 'Screen-reader prefix on the InlineEdit read trigger, e.g. "Edit {label}".',
+    components: ['InlineEdit'],
+    et: 'Muuda',
+    en: 'Edit',
+    ru: 'Изменить',
   },
   'search.loading': {
     description: 'Loading row shown in the Search suggestions listbox while suggestions are being fetched',

@@ -20,6 +20,12 @@
     background-color: var(--general-surface-primary) !important;
   }
 
+  /* Stories with `docs.story.inline: false` render in an inline iframe; its
+     baseline gap overflows the docs wrapper and adds a stray scrollbar. */
+  .docs-story iframe {
+    display: block;
+  }
+
   /* The global styles set `html, body { height: 100% }`, which caps the canvas body at the
      viewport height: taller stories then overflow past it and lose the bottom padding. */
   body.sb-show-main {
@@ -27,5 +33,11 @@
     min-height: 100vh !important;
     margin: 0 !important;
     box-sizing: border-box !important;
+  }
+
+  /* A story shown in its own iframe (docs.story.inline: false) sits on the text baseline,
+     which makes the scrolling docs block a few pixels taller than the iframe. */
+  .docs-story iframe {
+    display: block;
   }
 </style>

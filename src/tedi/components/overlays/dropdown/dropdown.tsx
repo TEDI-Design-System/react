@@ -2,7 +2,6 @@ import {
   autoUpdate,
   flip,
   FloatingFocusManager,
-  FloatingPortal,
   offset,
   Placement,
   shift,
@@ -20,6 +19,7 @@ import React from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
+import { StylePortal } from '../../../providers/style-provider/style-portal';
 import styles from './dropdown.module.scss';
 import { DropdownContent } from './dropdown-content/dropdown-content';
 import { DropdownContext, DropdownContextValue } from './dropdown-context';
@@ -276,11 +276,8 @@ export const Dropdown = (props: DropdownProps) => {
 
   const menuProps: React.HTMLAttributes<HTMLElement> = navigation
     ? { id: contentId }
-    : {
-        role: 'menu',
-        'aria-orientation': 'vertical',
-        'aria-activedescendant': activeIndex !== null ? `dropdown-item-${activeIndex}` : undefined,
-      };
+    : // No aria-activedescendant: list navigation moves real focus onto the items.
+      { role: 'menu', 'aria-orientation': 'vertical' };
 
   const floatingProps = interactions.getFloatingProps({
     ref: refs.setFloating,
@@ -298,7 +295,7 @@ export const Dropdown = (props: DropdownProps) => {
   // `aria-controls` points to) move to the items' wrapper.
   const panelProps: React.HTMLAttributes<HTMLElement> = { ...floatingProps };
   if (hasChrome && !navigation) {
-    const moved = ['role', 'id', 'aria-labelledby', 'aria-orientation', 'aria-activedescendant'] as const;
+    const moved = ['role', 'id', 'aria-labelledby', 'aria-orientation'] as const;
     moved.forEach((name) => {
       if (panelProps[name] !== undefined) Object.assign(menuProps, { [name]: panelProps[name] });
       delete panelProps[name];
@@ -336,7 +333,7 @@ export const Dropdown = (props: DropdownProps) => {
     <DropdownContext.Provider value={value}>
       {children}
 
-      <FloatingPortal>
+      <StylePortal>
         {open && (
           <FloatingFocusManager
             context={context}
@@ -361,7 +358,7 @@ export const Dropdown = (props: DropdownProps) => {
             </div>
           </FloatingFocusManager>
         )}
-      </FloatingPortal>
+      </StylePortal>
     </DropdownContext.Provider>
   );
 };

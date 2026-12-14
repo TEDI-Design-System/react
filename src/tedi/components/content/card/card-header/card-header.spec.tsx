@@ -34,6 +34,17 @@ describe('CardHeader', () => {
     expect(header).toHaveClass(styles['tedi-card__header']);
   });
 
+  it('applies the deprecated background from breakpoint props over the default', () => {
+    (useBreakpointProps as jest.Mock).mockReturnValue({
+      getCurrentBreakpointProps: jest.fn((props) => ({ ...props, ...props.md })),
+    });
+    renderComponent({ md: { background: 'secondary' } });
+
+    const header = screen.getByText('Test Header');
+    expect(header).toHaveClass(styles['tedi-card--background--secondary']);
+    expect(header).not.toHaveClass(styles['tedi-card--background--brand-primary']);
+  });
+
   it('applies additional className', () => {
     renderComponent({ className: 'extra-class' });
     const header = screen.getByText('Test Header');

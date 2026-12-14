@@ -101,7 +101,16 @@
   }
 
   &--large &__suffix > button {
+    height: var(--form-field-height-lg);
     padding: calc(var(--form-field-padding-y-lg) - 2px) var(--form-field-padding-x-lg);
+  }
+
+  &--large &__mobile-controls > button {
+    height: var(--form-field-height-lg);
+  }
+
+  &--large &__actions > button {
+    height: var(--form-field-height-lg);
   }
 
   &__menu {
@@ -135,8 +144,12 @@
     position: absolute;
     z-index: var(--z-index-dropdown);
     box-sizing: border-box;
+
+    // Replaced inline once the panel is positioned.
+    --category-search-panel-available-height: 100dvh;
+
     width: var(--category-search-text-results-panel-width);
-    max-height: var(--category-search-panel-max-height);
+    max-height: min(var(--category-search-panel-max-height), max(var(--category-search-panel-available-height), 12rem));
     padding: var(--layout-grid-gutters-08);
     margin-block-start: var(--tedi-dimensions-01);
     overflow: auto;
@@ -169,6 +182,10 @@
     padding-block-start: var(--layout-grid-gutters-08);
     margin-block-start: var(--tedi-dimensions-05);
     border-block-start: 1px solid var(--general-border-primary);
+
+    &--large > button {
+      height: var(--form-field-height-lg);
+    }
   }
 
   &__sr-only {
