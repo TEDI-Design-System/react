@@ -2,7 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--layout-grid-gutters-08);
-  padding: var(--navigation-vertical-item-padding-y-sm) var(--navigation-vertical-item-padding-left-level-1);
+
+  // TODO(core#189): --navigation-vertical-footer-padding-y and -padding-x once core has them.
+  padding: var(--layout-grid-gutters-12) var(--navigation-vertical-item-padding-left-level-1);
   margin-top: auto;
   border-top: var(--separator-thickness-md) solid var(--navigation-vertical-item-border);
 
@@ -13,12 +15,16 @@
     background-color: var(--navigation-vertical-item-background-default);
   }
 
+  [class*='tedi-sidenav--mobile'] & {
+    padding-block: var(--layout-grid-gutters-08);
+  }
+
   &--collapsed {
     padding: 0;
   }
 
   &__title {
-    padding-top: var(--layout-grid-gutters-08);
+    padding: var(--layout-grid-gutters-08) 0 var(--layout-grid-gutters-02);
     font-size: var(--body-extra-small-bold-size);
     font-weight: var(--body-extra-small-bold-weight);
     line-height: var(--body-extra-small-bold-line-height);
@@ -63,7 +69,7 @@
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
     background: var(--navigation-vertical-item-background-focus);
-    box-shadow: var(--sidenav-focus-ring);
+    box-shadow: var(--sidenav-focus-ring-inset);
   }
 
   &__icon {

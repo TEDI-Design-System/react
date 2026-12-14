@@ -63,16 +63,18 @@ export const exampleNavItems = healthMenu({
   ],
 });
 
-const groupTitleItems: SideNavItemProps[] = [
-  { href: '#', children: 'Minu töölaud', icon: 'dashboard' },
-  { href: '#', children: 'Saatekirjad', icon: 'event' },
-];
+const withGroupTitle = (title: Partial<SideNavItemProps>): SideNavItemProps[][] => {
+  const group: SideNavItemProps[] = [
+    { href: '#', children: 'Saatekirjad', icon: 'event', ...title },
+    { href: '#', children: 'Retseptid', icon: 'medication' },
+  ];
 
-const withGroupTitle = (title: Partial<SideNavItemProps>, index = 0): SideNavItemProps[] =>
-  groupTitleItems.map((item, itemIndex) => (itemIndex === index ? { ...item, ...title } : item));
+  return [group, [{ href: '#', children: 'Minu töölaud', icon: 'dashboard' }, ...group]];
+};
 
-// Between the two items, so the collapsed rail's line has something to separate.
-export const exampleGroupTitle = withGroupTitle({ subHeading: 'Tervis' }, 1);
+export const exampleGroupTitle = withGroupTitle({ subHeading: 'Tervis' });
+
+export const exampleGroupTitleIcon = withGroupTitle({ subHeading: 'Tervis', subHeadingIcon: 'stethoscope' });
 
 export const exampleGroupTitleInfoButton = withGroupTitle({
   subHeading: (
@@ -81,8 +83,6 @@ export const exampleGroupTitleInfoButton = withGroupTitle({
     </>
   ),
 });
-
-export const exampleGroupTitleIcon = withGroupTitle({ subHeading: 'Tervis', subHeadingIcon: 'health_and_safety' });
 
 export const exampleHasGroups: SideNavItemProps[] = [
   { href: '#', children: 'Minu töölaud', subHeading: 'Tervis', icon: 'dashboard' },

@@ -12,7 +12,6 @@ import { Icon } from '../../base/icon/icon';
 import { Heading } from '../../base/typography/heading/heading';
 import { Text } from '../../base/typography/text/text';
 import Button from '../../buttons/button/button';
-import Toggle from '../../form/toggle/toggle';
 import { Tag } from '../../tags/tag/tag';
 import { HideAt } from '../hide-at/hide-at';
 import { SideNavFooterCollapsedItemProps, SideNavFooterProps } from './components/sidenav-footer/sidenav-footer';
@@ -815,6 +814,23 @@ const variationStyles = `
     min-height: 640px;
   }
 
+  /* One column of examples: each row shows its navs side by side at their own height. */
+  .tedi-sidenav-table--group-title {
+    grid-template-columns: minmax(8rem, 200px) minmax(max-content, 1fr);
+  }
+
+  .tedi-sidenav-table--group-title .tedi-sidenav-table__cell {
+    gap: var(--layout-grid-gutters-32);
+  }
+
+  .tedi-sidenav-table--group-title .tedi-sidenav-table__cell:nth-last-child(3) {
+    border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+  }
+
+  .tedi-sidenav-table--group-title nav {
+    min-height: auto;
+  }
+
   .tedi-sidenav-table__mobile {
     width: 320px;
     max-width: 100%;
@@ -1339,23 +1355,18 @@ export const Header: Story = {
 
 type FooterExample = {
   label: string;
-  /** `key` keeps the ids unique, as each footer shows on the desktop and the mobile nav. */
-  footer: (key: string) => ReactNode;
+  footer: ReactNode;
   collapsedItem?: ReactNode;
   navItems?: SideNavItemProps[];
   compact?: boolean;
 };
-
-const darkModeToggle = (key: string) => (
-  <Toggle id={`sidenav-dark-mode-${key}`} label="Tume režiim" labelPosition="left" />
-);
 
 const footerExamples: FooterExample[] = [
   {
     label: 'Log in',
     navItems: exampleLogInMenuItems,
     collapsedItem: <SideNav.FooterCollapsedItem icon="login">Sisene</SideNav.FooterCollapsedItem>,
-    footer: () => (
+    footer: (
       <div>
         <Button visualType="neutral" color="inverted" iconLeft="login">
           Logi sisse
@@ -1365,33 +1376,13 @@ const footerExamples: FooterExample[] = [
   },
   {
     label: 'Profile',
-    collapsedItem: (
-      <SideNav.FooterCollapsedItem icon="account_circle" aria-label="Mari Maasikas">
-        Mari
-      </SideNav.FooterCollapsedItem>
-    ),
-    footer: () => (
-      <div>
-        <Button visualType="neutral" color="inverted" iconRight="arrow_forward">
-          Mari Maasikas
-        </Button>
-      </div>
-    ),
-  },
-  {
-    label: 'Profile and dark mode switch',
     collapsedItem: footerUserMenuCollapsed,
-    footer: (key) => (
-      <>
-        <div>{footerUserMenu}</div>
-        {darkModeToggle(key)}
-      </>
-    ),
+    footer: <div>{footerUserMenu}</div>,
   },
   {
     label: 'User and settings',
     collapsedItem: footerUserMenuCollapsed,
-    footer: () => (
+    footer: (
       <div className="tedi-sidenav-variation__footer-row">
         {footerUserMenu}
         <Button visualType="neutral" color="inverted" icon="settings">
@@ -1401,21 +1392,18 @@ const footerExamples: FooterExample[] = [
     ),
   },
   {
-    label: 'Settings',
+    label: 'Language',
     collapsedItem: (
-      <SideNav.FooterCollapsedItem icon="settings" caret aria-label="Seaded">
-        Seaded
+      <SideNav.FooterCollapsedItem icon="language" caret aria-label="EN, keel: English">
+        EN
       </SideNav.FooterCollapsedItem>
     ),
-    footer: (key) => (
-      <>
-        <div>
-          <Button visualType="neutral" color="inverted" iconRight="expand_more" aria-label="Keel: English">
-            EN
-          </Button>
-        </div>
-        {darkModeToggle(key)}
-      </>
+    footer: (
+      <div>
+        <Button visualType="neutral" color="inverted" iconRight="expand_more" aria-label="EN, keel: English">
+          EN
+        </Button>
+      </div>
     ),
   },
   {
@@ -1427,9 +1415,9 @@ const footerExamples: FooterExample[] = [
         Admin
       </SideNav.FooterCollapsedItem>
     ),
-    footer: () => (
+    footer: (
       <div className="tedi-sidenav-variation__footer-column">
-        <SideNav.FooterTitle>Admin</SideNav.FooterTitle>
+        <SideNav.FooterTitle>Halda</SideNav.FooterTitle>
         <Button visualType="neutral" color="inverted" iconLeft="settings">
           Seaded
         </Button>
@@ -1446,7 +1434,7 @@ const footerExamples: FooterExample[] = [
         Mari
       </SideNav.FooterCollapsedItem>
     ),
-    footer: () => (
+    footer: (
       <div className="tedi-sidenav-variation__footer-row">
         <Button visualType="neutral" color="inverted" iconLeft="account_circle">
           Mari Maasikas
@@ -1458,15 +1446,11 @@ const footerExamples: FooterExample[] = [
     ),
   },
   {
-    label: 'Dark mode switch',
-    footer: (key) => darkModeToggle(key),
-  },
-  {
     label: 'Help and log out',
     navItems: exampleSlotMenuItems,
     compact: true,
     collapsedItem: <SideNav.FooterCollapsedItem icon="logout">Välju</SideNav.FooterCollapsedItem>,
-    footer: () => (
+    footer: (
       <div className="tedi-sidenav-variation__footer-column">
         <Button visualType="neutral" color="inverted" iconLeft="help">
           Abi
@@ -1497,41 +1481,38 @@ export const Footer: Story = {
         <div className="tedi-sidenav-table__head">Example</div>
         <div className="tedi-sidenav-table__head">Desktop</div>
         <div className="tedi-sidenav-table__head">Mobile</div>
-        {footerExamples.map(
-          ({ label, footer, collapsedItem, navItems = exampleHeaderFooterMenuItems, compact }, index) => (
-            <Fragment key={label}>
-              <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
-                <Tag color="secondary">{label}</Tag>
-              </div>
-              <div className="tedi-sidenav-table__cell">
-                <SideNav
-                  ariaLabel={`Main navigation, ${label}, desktop`}
+        {footerExamples.map(({ label, footer, collapsedItem, navItems = exampleHeaderFooterMenuItems, compact }) => (
+          <Fragment key={label}>
+            <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
+              <Tag color="secondary">{label}</Tag>
+            </div>
+            <div className="tedi-sidenav-table__cell">
+              <SideNav
+                ariaLabel={`Main navigation, ${label}, desktop`}
+                navItems={navItems}
+                density={compact ? 'compact' : 'medium'}
+                divided={false}
+                isCollapsible
+                header={<SideNav.Header logo={headerLogo} />}
+                footer={<SideNav.Footer collapsedItem={collapsedItem}>{footer}</SideNav.Footer>}
+              />
+            </div>
+            <div className="tedi-sidenav-table__cell">
+              <MobileTokens className="tedi-sidenav-table__mobile">
+                <SideNav.Mobile
+                  ariaLabel={`Main navigation, ${label}, mobile`}
                   navItems={navItems}
-                  density={compact ? 'compact' : 'medium'}
-                  textSize={compact ? 'small' : 'default'}
-                  divided={false}
-                  isCollapsible
+                  divided={!compact}
+                  isOpen
+                  onClose={() => undefined}
+                  showOverlay={false}
                   header={<SideNav.Header logo={headerLogo} />}
-                  footer={<SideNav.Footer collapsedItem={collapsedItem}>{footer(`${index}-desktop`)}</SideNav.Footer>}
+                  footer={<SideNav.Footer>{footer}</SideNav.Footer>}
                 />
-              </div>
-              <div className="tedi-sidenav-table__cell">
-                <MobileTokens className="tedi-sidenav-table__mobile">
-                  <SideNav.Mobile
-                    ariaLabel={`Main navigation, ${label}, mobile`}
-                    navItems={navItems}
-                    divided={!compact}
-                    isOpen
-                    onClose={() => undefined}
-                    showOverlay={false}
-                    header={<SideNav.Header logo={headerLogo} />}
-                    footer={<SideNav.Footer>{footer(`${index}-mobile`)}</SideNav.Footer>}
-                  />
-                </MobileTokens>
-              </div>
-            </Fragment>
-          )
-        )}
+              </MobileTokens>
+            </div>
+          </Fragment>
+        ))}
       </div>
     </DesktopOnly>
   ),
@@ -1552,6 +1533,13 @@ export const Divided: Story = {
   ),
 };
 
+const groupTitleRows: { label: string; examples: SideNavItemProps[][]; collapsed?: boolean }[] = [
+  { label: 'Default', examples: exampleGroupTitle },
+  { label: 'Has icon', examples: exampleGroupTitleIcon },
+  { label: 'Has info button', examples: exampleGroupTitleInfoButton },
+  { label: 'Collapsed', examples: exampleGroupTitle, collapsed: true },
+];
+
 /**
  * A `subHeading` on a top-level item starts a group with that title, optionally with a
  * `subHeadingIcon` before it. On the collapsed rail the title becomes a divider line. It takes any
@@ -1562,42 +1550,31 @@ export const WithGroupTitle: Story = {
   name: 'Group title',
   render: () => (
     <DesktopOnly>
-      <Variations>
-        <VariationNav
-          label="Default"
-          navItems={exampleGroupTitle}
-          divided={false}
-          density="compact"
-          textSize="small"
-          height="auto"
-        />
-        <VariationNav
-          label="Collapsed"
-          navItems={exampleGroupTitle}
-          divided={false}
-          density="compact"
-          textSize="small"
-          height="auto"
-          collapsible
-          collapsed
-        />
-        <VariationNav
-          label="Info button"
-          navItems={exampleGroupTitleInfoButton}
-          divided={false}
-          density="compact"
-          textSize="small"
-          height="auto"
-        />
-        <VariationNav
-          label="Icon"
-          navItems={exampleGroupTitleIcon}
-          divided={false}
-          density="compact"
-          textSize="small"
-          height="auto"
-        />
-      </Variations>
+      <style>{variationStyles}</style>
+      <div className="tedi-sidenav-table tedi-sidenav-table--group-title">
+        <div className="tedi-sidenav-table__head">Sidenav type</div>
+        <div className="tedi-sidenav-table__head">Component</div>
+        {groupTitleRows.map(({ label, examples, collapsed }) => (
+          <Fragment key={label}>
+            <div className="tedi-sidenav-table__cell tedi-sidenav-table__cell--center">
+              <Tag color="secondary">{label}</Tag>
+            </div>
+            <div className="tedi-sidenav-table__cell">
+              {examples.map((navItems, index) => (
+                <SideNav
+                  key={index}
+                  ariaLabel={`${label}, ${index ? 'after an item' : 'first'}`}
+                  navItems={navItems}
+                  divided={false}
+                  density="compact"
+                  isCollapsible={collapsed}
+                  defaultCollapsed={collapsed}
+                />
+              ))}
+            </div>
+          </Fragment>
+        ))}
+      </div>
     </DesktopOnly>
   ),
 };

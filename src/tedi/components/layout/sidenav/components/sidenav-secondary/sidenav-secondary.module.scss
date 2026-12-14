@@ -109,9 +109,11 @@
 
 .tedi-sidenav-secondary__row {
   display: flex;
+  flex-wrap: wrap;
 
   // TODO(core#189): --navigation-vertical-item-link-inner-spacing once core has it.
   gap: var(--layout-grid-gutters-04);
+  align-content: center;
   align-items: center;
   min-height: var(--navigation-vertical-item-min-height-small);
   padding: var(--layout-grid-gutters-04) var(--navigation-vertical-item-padding-right) var(--layout-grid-gutters-04)
@@ -124,10 +126,6 @@
 
     // TODO(core#189): --navigation-vertical-item-radius once core has it.
     border-radius: var(--button-radius-sm);
-
-    &:hover {
-      text-decoration: underline;
-    }
 
     &:focus-visible {
       box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow);
@@ -235,9 +233,10 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
+  align-self: stretch;
   justify-content: center;
   width: 1.5rem;
-  height: 1.5rem;
+  min-height: 1.5rem;
   padding: 0;
   color: var(--general-icon-secondary);
   cursor: pointer;
