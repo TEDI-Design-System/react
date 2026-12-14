@@ -34,6 +34,7 @@ For a prop that takes breakpoint keys and has a closed set of values (e.g. `plac
 `<name>-<value>` and `<name>-<value>-from-<bp>`, and build the class list in the component. `Footer.Side`
 (`footer-responsive.ts`) is the example; move that helper to `helpers/` when a second component needs it.
 
+- One class per breakpoint with a single value (e.g. `HideAt` with `mode="css"`): `from-modifiers` generates them.
 - Several values per prop: use `each-from` with the breakpoints as the outer loop, smallest first, and the
   values inside it. Classes of equal specificity apply by source order, so a larger breakpoint has to come
   after a smaller one for every value (see the `vertical` rules in `footer.module.scss`).
