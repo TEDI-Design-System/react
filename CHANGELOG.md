@@ -1,3 +1,10 @@
+# [22.0.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.1...react-22.0.0-rc.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **spinner:** match figma stroke widths [#1246](https://github.com/TEDI-Design-System/react/issues/1246) ([#1247](https://github.com/TEDI-Design-System/react/issues/1247)) ([5e83e95](https://github.com/TEDI-Design-System/react/commit/5e83e95099094cd52ee1f4cf9944eee2b481f384))
+
 # [22.0.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.4...react-22.0.0-rc.1) (2026-12-11)
 
 
