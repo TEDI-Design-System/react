@@ -1,10 +1,11 @@
 import cn from 'classnames';
 
 import { useLabels } from '../../../providers/label-provider';
+import { DistributiveOmit } from '../../../types/commonTypes';
 import Link, { LinkProps } from '../../navigation/link/link';
 import styles from './skip-links.module.scss';
 
-export type SkipLink = Omit<LinkProps<'a'>, 'as'>;
+export type SkipLink = DistributiveOmit<LinkProps<'a'>, 'as'>;
 
 export interface SkipLinksProps {
   /**

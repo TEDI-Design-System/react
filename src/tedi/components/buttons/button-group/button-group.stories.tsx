@@ -70,7 +70,10 @@ const TemplateSizes: StoryFn<TemplateMultipleProps> = (args) => {
   );
 };
 
-const TemplateTypes: StoryFn<Partial<ButtonProps> & { idPrefix?: string }> = ({ idPrefix = '', ...args }) => {
+const TemplateTypes: StoryFn<Partial<Omit<ButtonProps, 'visualType' | 'color'>> & { idPrefix?: string }> = ({
+  idPrefix = '',
+  ...args
+}) => {
   return (
     <Row gutterY={2}>
       <Col md={12}>
