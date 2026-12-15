@@ -2731,7 +2731,7 @@ describe('CategorySearch', () => {
       await user.click(screen.getByRole('button', { name: 'Search' }));
 
       expect(screen.getByRole('region', { name: 'My stands: Filter' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByRole('status')).toHaveTextContent('Searching…');
       expect(screen.getByRole('button', { name: 'Filter' })).toBeVisible();
 
@@ -2739,7 +2739,7 @@ describe('CategorySearch', () => {
 
       expect(screen.getByText('Owner required')).toBeVisible();
       expect(screen.getByRole('textbox', { name: 'My stands owner' })).toBe(input);
-      expect(screen.getByRole('button', { name: 'Search' })).not.toHaveAttribute('aria-busy');
+      expect(screen.getByRole('button', { name: 'Search' })).not.toHaveAttribute('aria-disabled');
       expect(screen.getByRole('button', { name: 'Search' })).toHaveFocus();
     });
 
