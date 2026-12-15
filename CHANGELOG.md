@@ -1,3 +1,10 @@
+# [22.0.0-rc.5](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.4...react-22.0.0-rc.5) (2026-12-15)
+
+
+### Features
+
+* **collapse,footer:** support heading levels and place mobile footer toggles inside section headings [#1187](https://github.com/TEDI-Design-System/react/issues/1187) ([#1218](https://github.com/TEDI-Design-System/react/issues/1218)) ([9a40c3f](https://github.com/TEDI-Design-System/react/commit/9a40c3f477dd651ada03997dfd730276bce4756f))
+
 # [22.0.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.3...react-22.0.0-rc.4) (2026-12-15)
 
 
