@@ -1,3 +1,10 @@
+# [22.0.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.2...react-22.0.0-rc.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **button:** keep loading button name stable and focusable [#70](https://github.com/TEDI-Design-System/react/issues/70) ([#1110](https://github.com/TEDI-Design-System/react/issues/1110)) ([4256eb3](https://github.com/TEDI-Design-System/react/commit/4256eb3c75e3215ad2fd990f0106f9d147478be1))
+
 # [22.0.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.1...react-22.0.0-rc.2) (2026-12-14)
 
 
