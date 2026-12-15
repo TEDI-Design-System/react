@@ -1,3 +1,10 @@
+# [22.0.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.3...react-22.0.0-rc.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **footer:** improve responsive layout, spacing and section headings [#1066](https://github.com/TEDI-Design-System/react/issues/1066) ([#1069](https://github.com/TEDI-Design-System/react/issues/1069)) ([f144d91](https://github.com/TEDI-Design-System/react/commit/f144d91acff2764736aecf65649864708263d04a))
+
 # [22.0.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.2...react-22.0.0-rc.3) (2026-12-15)
 
 
