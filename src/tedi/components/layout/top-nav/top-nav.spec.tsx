@@ -156,7 +156,7 @@ describe('TopNav', () => {
     expect(container.querySelector('[data-name="top-nav-submenu"]')).not.toBeInTheDocument();
   });
 
-  it('renders a Separator between items on desktop and exposes role="separator"', () => {
+  it('renders a Separator between items on desktop, hidden from assistive technology', () => {
     render(
       <TopNav ariaLabel="Primary">
         <TopNav.Item href="/">Dashboard</TopNav.Item>
@@ -164,10 +164,40 @@ describe('TopNav', () => {
         <TopNav.Item href="/settings">Settings</TopNav.Item>
       </TopNav>
     );
-    const separator = screen.getByRole('separator');
-    expect(separator).toHaveAttribute('aria-orientation', 'vertical');
     const list = screen.getByRole('navigation').querySelector('ul');
     expect(list?.children).toHaveLength(3);
+    expect(list?.children[1]).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('tells screen readers that an item or sub-item link opens in a new tab', () => {
+    render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item href="/">Home</TopNav.Item>
+        <TopNav.Item href="https://example.com" target="_blank" iconRight="arrow_outward">
+          Education
+        </TopNav.Item>
+        <TopNav.Item
+          isActive
+          submenu={
+            <TopNav.Group>
+              <TopNav.SubItem href="/a">Inside</TopNav.SubItem>
+              <TopNav.SubItem href="https://example.com/b" target="_blank">
+                Outside
+              </TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    expect(screen.getByRole('link', { name: 'Home' }).querySelector('.sr-only')).toBeNull();
+    expect(screen.getByRole('link', { name: /Education/ }).querySelector('.sr-only')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Inside' }).querySelector('.sr-only')).toBeNull();
+    expect(screen.getByRole('link', { name: /Outside/ }).querySelector('.sr-only')).not.toBeNull();
   });
 
   it('omits Separators from the mobile drawer', () => {
@@ -264,7 +294,7 @@ describe('TopNav', () => {
     expect(container).not.toHaveTextContent('arrow_outward');
   });
 
-  it('passes submenu groups and sub-items into the mobile drawer', () => {
+  it('shows a titled group as a parent row of the mobile drawer and an untitled one as plain links', () => {
     setBreakpoint('sm');
     render(
       <TopNav ariaLabel="Primary" isMobileOpen>
@@ -276,7 +306,7 @@ describe('TopNav', () => {
                 <TopNav.SubItem href="/m">Get married</TopNav.SubItem>
                 <TopNav.SubItem href="/d">Divorce</TopNav.SubItem>
               </TopNav.Group>
-              <TopNav.Group title="Children">
+              <TopNav.Group>
                 <TopNav.SubItem href="/c">Adoption</TopNav.SubItem>
               </TopNav.Group>
             </>
@@ -287,11 +317,14 @@ describe('TopNav', () => {
       </TopNav>
     );
 
-    const familyButton = screen.getByRole('button', { name: /Family/ });
-    fireEvent.click(familyButton);
+    fireEvent.click(screen.getByRole('button', { name: /Family/ }));
+    expect(screen.getByRole('link', { name: 'Adoption' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Get married' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Marriage/ }));
     expect(screen.getByRole('link', { name: 'Get married' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Divorce' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Adoption' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Adoption' })).not.toBeInTheDocument();
   });
 
   it('falls through to the shared Sidenav mobile drawer below the breakpoint', () => {
@@ -824,6 +857,27 @@ describe('TopNav', () => {
     expect(screen.queryByRole('link', { name: /Family/ })).not.toBeInTheDocument();
   });
 
+  it('marks the small text sizes on the nav', () => {
+    const { rerender } = render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item href="#">Home</TopNav.Item>
+      </TopNav>
+    );
+    const nav = screen.getByRole('navigation');
+
+    expect(nav).not.toHaveClass('tedi-top-nav--text-small');
+    expect(nav).not.toHaveClass('tedi-top-nav--submenu-text-small');
+
+    rerender(
+      <TopNav ariaLabel="Primary" textSize="small" submenuTextSize="small">
+        <TopNav.Item href="#">Home</TopNav.Item>
+      </TopNav>
+    );
+
+    expect(nav).toHaveClass('tedi-top-nav--text-small');
+    expect(nav).toHaveClass('tedi-top-nav--submenu-text-small');
+  });
+
   it('defaults the bar maxWidth to "xxl" (87.5rem)', () => {
     const { container } = render(
       <TopNav ariaLabel="Primary">
@@ -965,7 +1019,7 @@ describe('TopNav', () => {
     it('renders an icon when `icon` is passed as a string', () => {
       const { container } = render(
         <TopNav ariaLabel="Primary">
-          <TopNav.Item href="/" icon="home">
+          <TopNav.Item href="/" iconLeft="home">
             Home
           </TopNav.Item>
         </TopNav>
@@ -976,7 +1030,7 @@ describe('TopNav', () => {
     it('renders an icon when `icon` is passed as an object with a custom size', () => {
       const { container } = render(
         <TopNav ariaLabel="Primary">
-          <TopNav.Item href="/" icon={{ name: 'home', size: 24 }}>
+          <TopNav.Item href="/" iconLeft={{ name: 'home', size: 24 }}>
             Home
           </TopNav.Item>
         </TopNav>
@@ -1035,7 +1089,7 @@ describe('TopNav', () => {
         <TopNav ariaLabel="Primary">
           <TopNav.Item
             href="/"
-            icon={{ name: 'home', className: 'own-left' }}
+            iconLeft={{ name: 'home', className: 'own-left' }}
             iconRight={{ name: 'arrow_outward', className: 'own-right' }}
           >
             Home
@@ -1051,7 +1105,7 @@ describe('TopNav', () => {
     it('falls back to size 18 when `icon` is an object without `size`', () => {
       const { container } = render(
         <TopNav ariaLabel="Primary">
-          <TopNav.Item href="/" icon={{ name: 'home' }}>
+          <TopNav.Item href="/" iconLeft={{ name: 'home' }}>
             Home
           </TopNav.Item>
         </TopNav>

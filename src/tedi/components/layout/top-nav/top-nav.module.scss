@@ -4,6 +4,12 @@
   width: 100%;
 }
 
+.tedi-top-nav--text-small .tedi-top-nav__link,
+.tedi-top-nav--submenu-text-small .tedi-top-nav__subitem-link {
+  font-size: var(--navigation-horizontal-submenu-item-font-size);
+  line-height: var(--navigation-horizontal-submenu-item-line-height);
+}
+
 .tedi-top-nav__bar {
   display: flex;
   justify-content: center;
@@ -35,9 +41,9 @@
   gap: var(--navigation-horizontal-item-inner-spacing);
   align-items: center;
   padding: var(--navigation-horizontal-item-padding-y) var(--navigation-horizontal-item-padding-x);
-  font-size: var(--navigation-horizontal-submenu-item-font-size);
+  font-size: var(--body-regular-size);
   font-weight: var(--navigation-horizontal-submenu-item-font-weight);
-  line-height: var(--navigation-horizontal-submenu-item-line-height);
+  line-height: var(--body-regular-line-height);
   color: var(--navigation-horizontal-item-text-default);
   text-decoration: none;
   cursor: pointer;
@@ -58,8 +64,10 @@
   &:focus-visible {
     outline: none;
     background-color: var(--navigation-horizontal-item-background-focus);
-    box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-inset-inner-shadow-1),
-      inset 0 0 0 var(--tedi-borders-04) var(--general-effect-colors-focus-inset-inner-shadow-2);
+
+    // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, once core has them.
+    box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow),
+      inset 0 0 0 var(--tedi-borders-04) var(--general-effect-colors-focus-outset-inner-shadow);
   }
 
   &:disabled,
@@ -116,8 +124,7 @@
 .tedi-top-nav__separator-line {
   display: block;
   width: var(--tedi-borders-01);
-  background-color: var(--navigation-horizontal-item-text-default);
-  opacity: 0.4;
+  background-color: var(--general-border-transparent-white);
 }
 
 .tedi-top-nav__submenu {
@@ -132,10 +139,9 @@
   gap: var(--layout-grid-gutters-32);
   align-items: flex-start;
   width: 100%;
-  max-width: 1440px;
   padding: var(--navigation-horizontal-submenu-padding);
   background-color: var(--navigation-horizontal-submenu-background);
-  box-shadow: 0 4px 5px var(--tedi-alpha-14);
+  box-shadow: 0 4px 10px var(--general-effect-colors-elevation-general-secondary);
 }
 
 .tedi-top-nav__submenu--inline {
@@ -150,7 +156,6 @@
 .tedi-top-nav__submenu-inner--inline {
   flex-wrap: nowrap;
   width: auto;
-  max-width: none;
 }
 
 .tedi-top-nav__group {
@@ -196,11 +201,11 @@
   display: inline-flex;
   width: 100%;
   padding: var(--navigation-horizontal-submenu-item-padding-y) var(--navigation-horizontal-submenu-item-padding-x);
-  font-size: var(--navigation-horizontal-submenu-item-font-size);
+  font-size: var(--body-regular-size);
   font-weight: var(--navigation-horizontal-submenu-item-font-weight);
-  line-height: var(--navigation-horizontal-submenu-item-line-height);
+  line-height: var(--body-regular-line-height);
   color: var(--navigation-horizontal-submenu-item-text-default);
-  text-decoration: underline;
+  text-decoration: none;
   text-decoration-skip-ink: none;
   text-underline-offset: from-font;
   border-left: 1px solid var(--navigation-horizontal-submenu-item-border-default);
@@ -208,6 +213,7 @@
 
   &:hover {
     color: var(--navigation-horizontal-submenu-item-text-hover);
+    text-decoration: underline;
     border-left-color: var(--navigation-horizontal-submenu-item-border-hover);
   }
 

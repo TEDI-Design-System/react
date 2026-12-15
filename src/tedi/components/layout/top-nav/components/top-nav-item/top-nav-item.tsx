@@ -2,6 +2,7 @@ import cn from 'classnames';
 import React, { forwardRef } from 'react';
 
 import { PolymorphicComponentPropWithRef, PolymorphicRef } from '../../../../../helpers/polymorphic/types';
+import { useLabels } from '../../../../../providers/label-provider';
 import { UnknownType } from '../../../../../types/commonTypes';
 import { Icon, IconWithoutBackgroundProps } from '../../../../base/icon/icon';
 import styles from '../../top-nav.module.scss';
@@ -36,7 +37,7 @@ type TopNavItemOwnProps = {
   /**
    * Optional leading icon — material-symbol name or full `IconWithoutBackgroundProps`.
    */
-  icon?: string | IconWithoutBackgroundProps;
+  iconLeft?: string | IconWithoutBackgroundProps;
   /**
    * Optional trailing icon, e.g. `arrow_outward` for an external link — material-symbol name or
    * full `IconWithoutBackgroundProps`.
@@ -98,7 +99,7 @@ const TopNavItemComponent = forwardRef(
     const {
       children,
       href,
-      icon,
+      iconLeft,
       iconRight,
       isActive = false,
       hasSubmenu = false,
@@ -112,6 +113,7 @@ const TopNavItemComponent = forwardRef(
       panelId,
       ...rest
     } = props;
+    const { getLabel } = useLabels();
     const isToggle = !href && hasSubmenu;
     const Component = (as ?? (isToggle ? 'button' : 'a')) as React.ElementType;
     const submenuOpen = isSubmenuOpen ?? isActive;
@@ -161,15 +163,19 @@ const TopNavItemComponent = forwardRef(
         })}
       >
         <Component {...componentProps}>
-          {icon && (
+          {iconLeft && (
             <Icon
-              {...(typeof icon === 'string' ? { name: icon } : icon)}
-              className={cn(styles['tedi-top-nav__icon'], typeof icon === 'string' ? undefined : icon.className)}
-              size={typeof icon === 'string' ? 18 : icon.size ?? 18}
+              {...(typeof iconLeft === 'string' ? { name: iconLeft } : iconLeft)}
+              className={cn(
+                styles['tedi-top-nav__icon'],
+                typeof iconLeft === 'string' ? undefined : iconLeft.className
+              )}
+              size={typeof iconLeft === 'string' ? 18 : iconLeft.size ?? 18}
               color="inherit"
             />
           )}
           {children}
+          {!hasSubmenu && rest.target === '_blank' && <span className="sr-only">({getLabel('anchor.new-tab')})</span>}
           {iconRight && (
             <Icon
               {...(typeof iconRight === 'string' ? { name: iconRight } : iconRight)}

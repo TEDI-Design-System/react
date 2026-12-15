@@ -51,7 +51,7 @@ notation:
   </TopNav.Item>
   <TopNav.Item href="/docs">Docs</TopNav.Item>
   <TopNav.Separator />
-  <TopNav.Item href="/settings" icon="settings">
+  <TopNav.Item href="/settings" iconLeft="settings">
     Settings
   </TopNav.Item>
 </TopNav>
@@ -61,15 +61,16 @@ Fragments (`<>…</>`) are flattened, so you can group children freely.
 
 ### Item icons
 
-`icon` renders before the label and `iconRight` after it, e.g. `arrow_outward` for an external
+`iconLeft` renders before the label and `iconRight` after it, e.g. `arrow_outward` for an external
 link. Both take a material-symbol name or full icon props, and both are kept in the mobile drawer,
-except `iconRight` on an item with a submenu.
+except `iconRight` on an item with a submenu. A link with `target="_blank"` also tells screen readers
+that it opens in a new tab.
 
 ```tsx
-<TopNav.Item href="/dashboard" icon="home">
+<TopNav.Item href="/dashboard" iconLeft="home">
   Dashboard
 </TopNav.Item>
-<TopNav.Item href="https://example.com" iconRight="arrow_outward">
+<TopNav.Item href="https://example.com" target="_blank" rel="noopener noreferrer" iconRight="arrow_outward">
   Education
 </TopNav.Item>
 ```
@@ -110,6 +111,17 @@ A chevron is added next to the label automatically when an item has a submenu.
 
 ```tsx
 <TopNav ariaLabel="Primary" submenuFit="content">
+  …
+</TopNav>
+```
+
+### Text size — `textSize` and `submenuTextSize`
+
+Both are `'default'` (16px) or `'small'` (14px): `textSize` for the items in the bar,
+`submenuTextSize` for the links in the submenu. The mobile menu keeps its own size.
+
+```tsx
+<TopNav ariaLabel="Primary" textSize="small" submenuTextSize="small">
   …
 </TopNav>
 ```
@@ -183,8 +195,9 @@ can stay "selected" while its panel is closed).
 ## Responsive behavior & mobile drawer
 
 Below `mobileBreakpoint` the bar collapses into the shared `MobileNav` drawer.
-All top-level items become drawer entries. Any `submenu` is converted to drill-down
-`subItemGroups`, so group structure and sub-links are preserved.
+All top-level items become drawer entries, and an item with a `submenu` drills into it. A
+`TopNav.Group` with a `title` becomes a parent row that opens its links as the next level (its
+`icon` is not shown); a group without a title lists its links directly.
 
 Defaults: `mobileBreakpoint='md'`, `showMobileOverlay=true`.
 

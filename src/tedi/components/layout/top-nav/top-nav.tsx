@@ -27,6 +27,7 @@ import { TopNavContext } from './top-nav-context';
 type BreakpointWidthName = Exclude<Breakpoint, 'xs'>;
 // eslint-disable-next-line @typescript-eslint/ban-types
 export type TopNavMaxWidth = number | BreakpointWidthName | (string & {});
+export type TopNavTextSize = 'default' | 'small';
 
 const resolveMaxWidth = (value: TopNavMaxWidth | 'none' | undefined): number | string | undefined => {
   if (value === undefined || value === 'none' || value === 0) return undefined;
@@ -104,6 +105,16 @@ export interface TopNavProps {
    * @default xxl
    */
   maxWidth?: TopNavMaxWidth | 'none';
+  /**
+   * Text size of the items in the bar: `default` (16px) or `small` (14px). The mobile menu keeps its own size.
+   * @default default
+   */
+  textSize?: TopNavTextSize;
+  /**
+   * Text size of the links in the submenu: `default` (16px) or `small` (14px). The mobile menu keeps its own size.
+   * @default default
+   */
+  submenuTextSize?: TopNavTextSize;
 }
 
 const flattenChildren = (children: ReactNode): ReactElement[] => {
@@ -122,8 +133,6 @@ const flattenChildren = (children: ReactNode): ReactElement[] => {
 };
 
 const isNavItem = (element: ReactElement): element is ReactElement<TopNavItemProps> => element.type === TopNavItem;
-
-type MobileSubItemGroup = NonNullable<SideNavItemProps['subItemGroups']>[number];
 
 /** A mobile menu item's content, spaced like the item of the bar, with its trailing icon. */
 const mobileLabel = (children: ReactNode, iconRight?: TopNavItemProps['iconRight']): ReactNode => (
@@ -150,14 +159,17 @@ const extractMobileSubItem = (element: ReactElement<TopNavSubItemProps>): SideNa
   onClick: element.props.onClick as SideNavItemProps['onClick'],
 });
 
-const extractMobileSubmenuGroups = (submenu: ReactNode): MobileSubItemGroup[] | undefined => {
+/**
+ * The submenu as the next level of the mobile menu: a group with a title is a parent row that opens its links, a group
+ * without one lists its links directly.
+ */
+const extractMobileSubItems = (submenu: ReactNode): SideNavItemProps[] | undefined => {
   if (!submenu) return undefined;
-  const groups: MobileSubItemGroup[] = [];
+  const items: SideNavItemProps[] = [];
   Children.forEach(submenu, (child) => {
     if (!isValidElement(child)) return;
     if (child.type === Fragment) {
-      const nested = extractMobileSubmenuGroups((child.props as { children?: ReactNode }).children);
-      if (nested) groups.push(...nested);
+      items.push(...(extractMobileSubItems((child.props as { children?: ReactNode }).children) ?? []));
       return;
     }
     if (child.type !== TopNavGroup) return;
@@ -168,9 +180,14 @@ const extractMobileSubmenuGroups = (submenu: ReactNode): MobileSubItemGroup[] | 
       if (subChild.type !== TopNavSubItem) return;
       subItems.push(extractMobileSubItem(subChild as ReactElement<TopNavSubItemProps>));
     });
-    if (subItems.length > 0) groups.push({ subHeading: groupProps.title, subItems });
+    if (subItems.length === 0) return;
+    if (groupProps.title) {
+      items.push({ children: groupProps.title, subItems });
+    } else {
+      items.push(...subItems);
+    }
   });
-  return groups.length > 0 ? groups : undefined;
+  return items.length > 0 ? items : undefined;
 };
 
 export const TopNav = (props: TopNavProps): React.ReactElement | null => {
@@ -185,6 +202,8 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
     id,
     submenuFit = 'full',
     maxWidth = 'xxl',
+    textSize = 'default',
+    submenuTextSize = 'default',
   } = props;
 
   const breakpoint = useBreakpoint();
@@ -368,10 +387,10 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
         ),
         disabled: item.props.disabled,
         href: item.props.href,
-        icon: item.props.icon,
+        icon: item.props.iconLeft,
         isActive: item.props.isActive,
         onClick: item.props.onClick as SideNavItemProps['onClick'],
-        subItemGroups: extractMobileSubmenuGroups(item.props.submenu),
+        subItems: extractMobileSubItems(item.props.submenu),
       })),
     [items]
   );
@@ -399,7 +418,14 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
       <nav
         ref={navRef}
         id={id}
-        className={cn(styles['tedi-top-nav'], className)}
+        className={cn(
+          styles['tedi-top-nav'],
+          {
+            [styles['tedi-top-nav--text-small']]: textSize === 'small',
+            [styles['tedi-top-nav--submenu-text-small']]: submenuTextSize === 'small',
+          },
+          className
+        )}
         aria-label={ariaLabel}
         data-name="top-nav"
         onKeyDown={handleTab}
