@@ -14,11 +14,6 @@
     align-items: center;
   }
 
-  // The title is the checkbox's own label, so the checkbox's spacing sets the gap.
-  &__header--select-title {
-    --form-checkbox-radio-inner-spacing: var(--layout-grid-gutters-12);
-  }
-
   &__header--select-title [data-name='check'] {
     flex: 1;
     min-width: 0;
