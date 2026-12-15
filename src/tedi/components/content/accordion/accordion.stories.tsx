@@ -87,19 +87,22 @@ export default {
   },
 } as Meta;
 
-const backgroundColorExamples: { color: CardBackground; label: string }[] = [
-  { color: 'primary', label: 'Primary' },
-  { color: 'secondary', label: 'Secondary' },
-  { color: 'tertiary', label: 'Tertiary' },
-  { color: 'brand-primary', label: 'Brand primary' },
-  { color: 'brand-secondary', label: 'Brand secondary' },
-  { color: 'brand-tertiary', label: 'Brand tertiary' },
-  { color: 'brand-quaternary', label: 'Brand quaternary' },
-  { color: 'accent', label: 'Accent' },
-  { color: 'success-primary', label: 'Success' },
-  { color: 'warning-primary', label: 'Warning' },
-  { color: 'danger-primary', label: 'Danger' },
+const backgroundColors: CardBackground[] = [
+  'primary',
+  'secondary',
+  'tertiary',
+  'brand-primary',
+  'brand-secondary',
+  'brand-tertiary',
+  'brand-quaternary',
+  'accent',
+  'success-primary',
+  'warning-primary',
+  'danger-primary',
 ];
+
+const backgroundColorsContent =
+  'Hooldajatoetust saab taotleda inimene, kes hooldab puudega pereliiget. Taotluse menetlemine võtab kuni 30 päeva ja otsuse saadame sinu e-posti aadressile.';
 
 const contentExample = (
   <>
@@ -858,15 +861,15 @@ export const BackgroundColors: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => (
     <Accordion allowMultiple defaultExpanded>
-      {backgroundColorExamples.map(({ color, label }) => (
+      {backgroundColors.map((color) => (
         <Accordion.Item key={color}>
-          <Accordion.Item.Header backgroundColor={color} title={label} />
-          <Accordion.Item.Content backgroundColor={color}>{contentExample}</Accordion.Item.Content>
+          <Accordion.Item.Header backgroundColor={color} title="Hooldajatoetus" />
+          <Accordion.Item.Content backgroundColor={color}>{backgroundColorsContent}</Accordion.Item.Content>
         </Accordion.Item>
       ))}
       <Accordion.Item>
-        <Accordion.Item.Header backgroundColor="brand-primary" title="Brand primary header, primary content" />
-        <Accordion.Item.Content backgroundColor="primary">{contentExample}</Accordion.Item.Content>
+        <Accordion.Item.Header backgroundColor="brand-primary" title="Hooldajatoetus" />
+        <Accordion.Item.Content backgroundColor="primary">{backgroundColorsContent}</Accordion.Item.Content>
       </Accordion.Item>
     </Accordion>
   ),
