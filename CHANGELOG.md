@@ -1,3 +1,11 @@
+# [22.0.0-rc.7](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.6...react-22.0.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ellipsis:** measure truncation with one shared resize observer [#1184](https://github.com/TEDI-Design-System/react/issues/1184) ([#1213](https://github.com/TEDI-Design-System/react/issues/1213)) ([dfea331](https://github.com/TEDI-Design-System/react/commit/dfea331d9f536669fd48f021526ca2a133ce7c7b))
+* **overlay:** keep overlay inside the trigger's scroll container [#1234](https://github.com/TEDI-Design-System/react/issues/1234) ([#1236](https://github.com/TEDI-Design-System/react/issues/1236)) ([677223f](https://github.com/TEDI-Design-System/react/commit/677223fe850299739d27e095a0074ee219f6026d))
+
 # [22.0.0-rc.6](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.5...react-22.0.0-rc.6) (2026-12-15)
 
 
