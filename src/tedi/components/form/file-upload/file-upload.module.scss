@@ -88,6 +88,15 @@ $container-height-small: 2rem;
       padding-top: calc(var(--form-field-padding-y-md-has-button) - 1px);
       padding-bottom: calc(var(--form-field-padding-y-md-has-button) - 1px);
     }
+
+    .tedi-file-upload__items {
+      padding-top: var(--layout-grid-gutters-04);
+      padding-bottom: var(--layout-grid-gutters-12);
+
+      & li {
+        display: flex;
+      }
+    }
   }
 
   @include breakpoints.media-breakpoint-up(md) {

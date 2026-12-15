@@ -6,7 +6,7 @@ import { Text } from '../../base/typography/text/text';
 import Button from '../../buttons/button/button';
 import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
-import { FieldWidth, PropertyTable } from '../file-upload/examples/property-table';
+import { ExampleCard, ExampleSteps, FieldWidth, PropertyTable } from '../file-upload/examples/property-table';
 import { SelectOnLoad } from '../file-upload/examples/select-on-load';
 import { Select } from '../select/select';
 import Textarea from '../textarea/textarea';
@@ -371,30 +371,7 @@ export const UsageExample: Story = {
   ),
 };
 
-const flowRows: Array<{ id: string; label: string; examples: Array<Partial<FileDropzoneProps>> }> = [
-  { id: 'default', label: 'Default', examples: [{}] },
-  { id: 'adding-files', label: 'Adding files', examples: [{ className: styles['tedi-file-dropzone--drop-over'] }] },
-  {
-    id: 'files-added',
-    label: 'Files added',
-    examples: [
-      {
-        defaultFiles: [
-          { id: '1', name: 'Kodukülastusakt_Triin.pdf' },
-          { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
-        ],
-      },
-      {
-        defaultFiles: [
-          { id: '1', name: 'Kodukülastusakt_Triin.pdf', isValid: false, error: 'Failiformaat ei ole lubatud' },
-          { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
-          { id: '3', name: 'Kodukülastusakt_Triin_3.pdf' },
-          { id: '4', name: 'Kodukülastusakt_Triin.png' },
-        ],
-      },
-    ],
-  },
-];
+const FLOW_FILE = { id: '1', name: 'Kodukülastusakt_Triin.pdf', size: 943_718 };
 
 export const UploadFlow: Story = {
   name: 'Upload flow',
@@ -403,41 +380,166 @@ export const UploadFlow: Story = {
       source: {
         code: `<FileDropzone name="files" multiple maxSize={30 * 1024 ** 2} />
 
-// Files added: a rejected file stays listed with its reason (keepRejectedFiles), or is set as invalid by you
+// Uploading: set isLoading on the file and pass its progress
 <FileDropzone
   name="files"
   multiple
+  showFileSize
   maxSize={30 * 1024 ** 2}
-  defaultFiles={[
-    { id: '1', name: 'Kodukülastusakt_Triin.pdf', isValid: false, error: 'Failiformaat ei ole lubatud' },
-    { id: '2', name: 'Kodukülastusakt_Triin_2.pdf' },
-  ]}
+  files={files}
+  onChange={setFiles}
+  attachmentProps={(file) => (file.isLoading ? { progress, progressLabel: 'Üleslaadimine' } : {})}
 />`,
       },
     },
   },
   render: () => (
-    <PropertyTable
-      property="Step"
-      rows={flowRows.map(({ id, label, examples }) => ({
-        value: label,
-        content: (
-          <VerticalSpacing size={3}>
-            {examples.map((props, index) => (
-              <FileDropzone
-                key={index}
-                id={`flow-${id}-${index}`}
-                name={`flow-${id}-${index}`}
-                multiple
-                maxSize={MAX_SIZE}
-                {...props}
-              />
-            ))}
-          </VerticalSpacing>
-        ),
-        width: 'field',
-      }))}
+    <ExampleSteps
+      steps={[
+        {
+          title: 'Default',
+          content: <FileDropzone id="flow-default" name="flow-default" multiple maxSize={MAX_SIZE} />,
+          width: 'field',
+        },
+        {
+          title: 'Drop over',
+          content: (
+            <FileDropzone
+              id="flow-drop-over"
+              name="flow-drop-over"
+              multiple
+              maxSize={MAX_SIZE}
+              className={styles['tedi-file-dropzone--drop-over']}
+            />
+          ),
+          width: 'field',
+        },
+        {
+          title: 'Uploading',
+          content: (
+            <FileDropzone
+              id="flow-uploading"
+              name="flow-uploading"
+              multiple
+              showFileSize
+              maxSize={MAX_SIZE}
+              defaultFiles={[FLOW_FILE, { id: '2', name: 'esitlus.mp4', size: 140_000_000, isLoading: true }]}
+              attachmentProps={(file) => (file.isLoading ? { progress: 64, progressLabel: 'Üleslaadimine' } : {})}
+            />
+          ),
+          width: 'field',
+        },
+        {
+          title: 'Files added',
+          content: (
+            <FileDropzone
+              id="flow-files-added"
+              name="flow-files-added"
+              multiple
+              showFileSize
+              maxSize={MAX_SIZE}
+              defaultFiles={[FLOW_FILE, { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 }]}
+            />
+          ),
+          width: 'field',
+        },
+      ]}
     />
+  ),
+};
+
+/**
+ * By default a rejected file is left out, and the dropzone says why in its error. When the story
+ * opens, it adds a `.png`, which `accept` rejects.
+ */
+export const ValidationDiscardingRejectedFiles: Story = {
+  name: 'Validation: discarding rejected files',
+  parameters: {
+    docs: {
+      source: {
+        code: '<FileDropzone name="files" multiple showFileSize accept=".pdf,.txt" maxSize={1024 ** 2} />',
+      },
+    },
+  },
+  render: () => (
+    <SelectOnLoad fileNames={['Kodukülastusakt_Triin.png']}>
+      <ExampleCard>
+        <FieldWidth>
+          <FileDropzone
+            id="file-dropzone-discarding"
+            name="file-discarding"
+            multiple
+            showFileSize
+            accept=".pdf,.txt"
+            maxSize={1024 ** 2}
+            defaultFiles={[FLOW_FILE, { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 }]}
+          />
+        </FieldWidth>
+      </ExampleCard>
+    </SelectOnLoad>
+  ),
+};
+
+/**
+ * With `keepRejectedFiles`, a rejected file stays in the list with its reason, ahead of the others,
+ * until the user removes it.
+ */
+export const ValidationKeepingRejectedFiles: Story = {
+  name: 'Validation: keeping rejected files',
+  parameters: {
+    docs: {
+      source: {
+        code: '<FileDropzone name="files" multiple showFileSize accept=".pdf,.txt" keepRejectedFiles />',
+      },
+    },
+  },
+  render: () => (
+    <ExampleCard>
+      <FieldWidth>
+        <FileDropzone
+          id="file-dropzone-keeping"
+          name="file-keeping"
+          multiple
+          showFileSize
+          accept=".pdf,.txt"
+          keepRejectedFiles
+          defaultFiles={[
+            FLOW_FILE,
+            { id: '5', name: 'Kodukülastusakt_Triin_4.pdf', isValid: false, error: 'Fail on liiga suur' },
+            { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 },
+            { id: '3', name: 'Kodukülastusakt_Triin_3.pdf', size: 943_718 },
+            { id: '4', name: 'Kodukülastusakt_Triin.png', isValid: false, error: 'Failiformaat ei ole lubatud' },
+          ]}
+        />
+      </FieldWidth>
+    </ExampleCard>
+  ),
+};
+
+/**
+ * Describe the validator's rule in `hint`; the dropzone shows it after the allowed types and size.
+ * When the story opens, it adds a `.png` with a space in its name, which breaks two rules.
+ */
+export const WithValidator: Story = {
+  name: 'With validator',
+  args: {
+    id: 'file-dropzone-validator',
+    name: 'file-validator',
+    multiple: true,
+    accept: '.pdf,.txt',
+    maxSize: 100 * 1024,
+    keepRejectedFiles: true,
+    validator: (file) => (file.name.includes(' ') ? 'Failinimes ei tohi olla tühikuid' : null),
+    hint: 'Failinimes ei tohi olla tühikuid.',
+  },
+  render: (args) => (
+    <SelectOnLoad fileNames={['taotlus scan lk 1.png']}>
+      <ExampleCard>
+        <FieldWidth>
+          <FileDropzone {...args} />
+        </FieldWidth>
+      </ExampleCard>
+    </SelectOnLoad>
   ),
 };
 
@@ -494,31 +596,6 @@ export const WithRestrictions: Story = {
         },
       ]}
     />
-  ),
-};
-
-/**
- * Describe the validator's rule in `hint`; the dropzone shows it after the allowed types and size.
- * When the story opens, it adds a `.png` with a space in its name, which breaks two rules.
- */
-export const WithValidator: Story = {
-  name: 'With validator',
-  args: {
-    id: 'file-dropzone-validator',
-    name: 'file-validator',
-    multiple: true,
-    accept: '.pdf,.txt',
-    maxSize: 100 * 1024,
-    keepRejectedFiles: true,
-    validator: (file) => (file.name.includes(' ') ? 'Failinimes ei tohi olla tühikuid' : null),
-    hint: 'Failinimes ei tohi olla tühikuid.',
-  },
-  render: (args) => (
-    <SelectOnLoad fileNames={['taotlus scan lk 1.png']}>
-      <FieldWidth>
-        <FileDropzone {...args} />
-      </FieldWidth>
-    </SelectOnLoad>
   ),
 };
 

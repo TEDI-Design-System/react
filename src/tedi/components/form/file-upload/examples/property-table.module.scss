@@ -86,3 +86,30 @@
     display: block;
   }
 }
+
+// The steps of a flow, as in Figma's behaviour examples: a title above each card.
+.example-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-grid-gutters-16);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.example-steps__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--layout-grid-gutters-08);
+}
+
+.example-steps__title {
+  margin: 0;
+}
+
+.example-steps__card {
+  padding: var(--layout-grid-gutters-24);
+  background: var(--general-surface-primary);
+  border: var(--tedi-borders-01) solid var(--general-border-primary);
+  border-radius: var(--card-radius-rounded);
+}

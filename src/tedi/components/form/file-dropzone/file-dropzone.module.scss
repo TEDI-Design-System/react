@@ -1,4 +1,3 @@
-@use '@tedi-design-system/core/bootstrap-utility/breakpoints';
 @use '@tedi-design-system/core/mixins';
 
 .tedi-file-dropzone {
@@ -30,10 +29,6 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-
-    @include breakpoints.media-breakpoint-down(md) {
-      gap: var(--layout-grid-gutters-04);
-    }
 
     .tedi-file-dropzone__instructions {
       color: inherit;

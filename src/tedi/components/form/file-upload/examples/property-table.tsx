@@ -19,6 +19,35 @@ export interface PropertyTableProps {
   rows: Array<{ value: string; content: React.ReactNode; width?: 'phone' | 'field'; desktopOnly?: boolean }>;
 }
 
+export interface ExampleStepsProps {
+  /**
+   * The steps of a flow, in order: a title, numbered for you, and the component at that step.
+   * `width` works as in `PropertyTable`.
+   */
+  steps: Array<{ title: string; content: React.ReactNode; width?: 'phone' | 'field' }>;
+}
+
+/** The steps of a flow, each a titled card, in the format of Figma's behaviour examples. */
+export const ExampleSteps = ({ steps }: ExampleStepsProps): JSX.Element => (
+  <ol className={styles['example-steps']}>
+    {steps.map(({ title, content, width }, index) => (
+      <li key={title} className={styles['example-steps__step']}>
+        <Text element="h4" modifiers="h4" className={styles['example-steps__title']}>
+          {`${index + 1}. ${title}`}
+        </Text>
+        <div className={styles['example-steps__card']}>
+          <div className={cn(width && styles[`property-table__${width}`])}>{content}</div>
+        </div>
+      </li>
+    ))}
+  </ol>
+);
+
+/** One example in a card, as in Figma's behaviour examples. */
+export const ExampleCard = ({ children }: { children: React.ReactNode }): JSX.Element => (
+  <div className={styles['example-steps__card']}>{children}</div>
+);
+
 /** Gives a form field Figma's example width, 400px, or less on a narrow screen. */
 export const FieldWidth = ({ children }: { children: React.ReactNode }): JSX.Element => (
   <div className={styles['property-table__field']}>{children}</div>
