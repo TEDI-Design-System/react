@@ -421,11 +421,16 @@ const KeepOpen = ({ children, className }: { children: React.ReactNode; classNam
   );
 };
 
-const submenuRow = (label: string, submenuFit: TopNavProps['submenuFit'], submenu: React.ReactNode) => ({
+const submenuRow = (
+  label: string,
+  ariaLabel: string,
+  submenuFit: TopNavProps['submenuFit'],
+  submenu: React.ReactNode
+) => ({
   label,
   content: (
     <KeepOpen className="story-top-nav-fill">
-      <TopNav ariaLabel={label} mobileBreakpoint="xs" maxWidth="none" submenuFit={submenuFit}>
+      <TopNav ariaLabel={ariaLabel} mobileBreakpoint="xs" maxWidth="none" submenuFit={submenuFit}>
         {familyItems(submenu)}
       </TopNav>
     </KeepOpen>
@@ -461,10 +466,25 @@ export const Submenu: StoryObj = {
         fill
         head="Submenu"
         rows={[
-          submenuRow('Full width – 7 groups', 'full', renderGroups(familyGroups, 'Kooselu registreerimine')),
-          submenuRow('Full width – 5 groups', 'full', renderGroups(familyGroups.slice(0, 5), 'Abielu lahutamine')),
-          submenuRow('Content width – 2 groups', 'content', renderGroups([marriage, documents])),
-          submenuRow('Content width – 1 group, no title', 'content', renderGroups([{ links: marriage.links }])),
+          submenuRow(
+            'Full width – 7 groups',
+            'Peamenüü 1',
+            'full',
+            renderGroups(familyGroups, 'Kooselu registreerimine')
+          ),
+          submenuRow(
+            'Full width – 5 groups',
+            'Peamenüü 2',
+            'full',
+            renderGroups(familyGroups.slice(0, 5), 'Abielu lahutamine')
+          ),
+          submenuRow('Content width – 2 groups', 'Peamenüü 3', 'content', renderGroups([marriage, documents])),
+          submenuRow(
+            'Content width – 1 group, no title',
+            'Peamenüü 4',
+            'content',
+            renderGroups([{ links: marriage.links }])
+          ),
         ]}
       />
     </DesktopOnly>
@@ -782,16 +802,16 @@ const UsageExampleBlock = ({
 };
 
 const usageExamples: Array<{ label: string; ariaLabel: string; keepOpen?: boolean; items: React.ReactNode }> = [
-  { label: 'Default', ariaLabel: 'Navigatsioon suletud', items: familyItems() },
+  { label: 'Default', ariaLabel: 'Peamenüü 1', items: familyItems() },
   {
     label: 'With submenu',
-    ariaLabel: 'Alammenüü avatud',
+    ariaLabel: 'Peamenüü 2',
     keepOpen: true,
     items: familyItems(renderGroups(familyGroups, 'Kooselu registreerimine')),
   },
   {
     label: 'Icons left',
-    ariaLabel: 'Ikoonid vasakul',
+    ariaLabel: 'Peamenüü 3',
     items: (
       <>
         <TopNav.Item href="#" icon="home">
@@ -808,7 +828,7 @@ const usageExamples: Array<{ label: string; ariaLabel: string; keepOpen?: boolea
   },
   {
     label: 'Icon right',
-    ariaLabel: 'Ikoon paremal',
+    ariaLabel: 'Peamenüü 4',
     items: (
       <>
         <TopNav.Item href="#">Töölaud</TopNav.Item>
@@ -822,7 +842,7 @@ const usageExamples: Array<{ label: string; ariaLabel: string; keepOpen?: boolea
   },
   {
     label: 'Slot end with tag',
-    ariaLabel: 'Silt lõpus',
+    ariaLabel: 'Peamenüü 5',
     items: (
       <>
         <TopNav.Item href="#">
@@ -838,7 +858,7 @@ const usageExamples: Array<{ label: string; ariaLabel: string; keepOpen?: boolea
   },
   {
     label: 'Slot end with tags and counter',
-    ariaLabel: 'Sildid ja loendur lõpus',
+    ariaLabel: 'Peamenüü 6',
     items: (
       <>
         <TopNav.Item href="#">Töölaud</TopNav.Item>
@@ -896,12 +916,7 @@ export const UsageExample: StoryObj = {
             <div key={label} className="story-top-nav-mobile-example">
               <Tag color="secondary">{label}</Tag>
               <div className="story-top-nav-mobile-nav">
-                <TopNav
-                  ariaLabel={`${ariaLabel}, mobiil`}
-                  isMobileOpen
-                  onMenuToggle={() => undefined}
-                  showMobileOverlay={false}
-                >
+                <TopNav ariaLabel={ariaLabel} isMobileOpen onMenuToggle={() => undefined} showMobileOverlay={false}>
                   {items}
                 </TopNav>
               </div>
@@ -911,12 +926,11 @@ export const UsageExample: StoryObj = {
       }
     >
       <VerticalSpacing size={1}>
-        {usageExamples.map(({ label, ariaLabel, keepOpen, items }) => (
+        {usageExamples.map(({ ariaLabel, keepOpen, items }) => (
           // A section, so that its header is not one more banner landmark of the page; framed to set it apart from
           // the page in the dark theme too.
           <section
-            key={label}
-            aria-label={label}
+            key={ariaLabel}
             style={{
               padding: 'var(--layout-grid-gutters-16)',
               border: 'var(--tedi-borders-01) solid var(--general-border-primary)',

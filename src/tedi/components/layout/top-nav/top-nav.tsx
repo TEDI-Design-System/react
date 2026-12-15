@@ -266,38 +266,87 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
   }, [openButtonIndex, panelId]);
 
   /**
-   * The full-width submenu is rendered after the bar, so Tab is led from its button into it and from its last link on
-   * to the next item of the bar, and back the same way.
+   * The open full-width submenu's parts in the order Tab should follow. It is rendered after the bar, so the DOM
+   * order differs: `null` when there is no such submenu to lead Tab through.
    */
-  const handleTab = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (event.key !== 'Tab') return;
-
+  const fullSubmenuOrder = () => {
     const nav = navRef.current;
     const panel = nav?.querySelector<HTMLElement>(`#${CSS.escape(panelId)}`);
     const trigger = nav?.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(panelId)}"][aria-expanded="true"]`);
-    if (!nav || !panel || !trigger || trigger.parentElement?.contains(panel)) return;
+    if (!nav || !panel || !trigger || trigger.parentElement?.contains(panel)) return null;
 
     const focusable = 'a[href], button:not([disabled])';
     const links = Array.from(panel.querySelectorAll<HTMLElement>(focusable));
-    if (!links.length) return;
+    if (!links.length) return null;
 
     const bar = Array.from(nav.querySelectorAll<HTMLElement>(focusable)).filter((element) => !panel.contains(element));
-    const next = bar[bar.indexOf(trigger) + 1];
-    const last = links[links.length - 1];
+
+    return {
+      nav,
+      trigger,
+      first: links[0],
+      last: links[links.length - 1],
+      next: bar[bar.indexOf(trigger) + 1] as HTMLElement | undefined,
+      lastInBar: bar[bar.length - 1],
+    };
+  };
+
+  /**
+   * Leads Tab from the submenu's button into the submenu and from its last link on to the next item of the bar, and
+   * back the same way. Tab from the end of the bar leaves the navigation without walking into the submenu a second
+   * time.
+   */
+  const handleTab = (event: React.KeyboardEvent<HTMLElement>) => {
+    const order = event.key === 'Tab' ? fullSubmenuOrder() : null;
+    if (!order) return;
+
+    const { trigger, first, last, next, lastInBar } = order;
+    const from = event.target;
+
+    if (!event.shiftKey && from === lastInBar && lastInBar !== trigger) {
+      last.focus();
+      return;
+    }
+
     let target: HTMLElement | undefined;
 
     if (event.shiftKey) {
-      if (event.target === links[0]) target = trigger;
-      else if (next && event.target === next) target = last;
-    } else if (event.target === trigger) {
-      target = links[0];
-    } else if (event.target === last) {
+      if (from === first) target = trigger;
+      else if (next && from === next) target = last;
+    } else if (from === trigger) {
+      target = first;
+    } else if (from === last) {
       target = next;
     }
 
     if (target) {
       event.preventDefault();
       target.focus();
+    }
+  };
+
+  // Set while a press is in progress, so focus that a press brings is left where it lands.
+  const pointerFocus = useRef(false);
+
+  /**
+   * Shift+Tab into the navigation from what follows it lands on the last link of the full-width submenu, the last
+   * element in the DOM. Focus is sent to the end of the bar, which is last in the order Tab follows.
+   */
+  const handleFocus = (event: React.FocusEvent<HTMLElement>) => {
+    const viaPointer = pointerFocus.current;
+    pointerFocus.current = false;
+
+    const order = viaPointer ? null : fullSubmenuOrder();
+    const from = event.relatedTarget;
+
+    if (
+      order &&
+      event.target === order.last &&
+      order.lastInBar !== order.trigger &&
+      from instanceof Node &&
+      !order.nav.contains(from)
+    ) {
+      order.lastInBar.focus();
     }
   };
 
@@ -354,6 +403,9 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
         aria-label={ariaLabel}
         data-name="top-nav"
         onKeyDown={handleTab}
+        onFocus={handleFocus}
+        onPointerDown={() => (pointerFocus.current = true)}
+        onPointerUp={() => (pointerFocus.current = false)}
       >
         <div className={styles['tedi-top-nav__bar']}>
           <ul

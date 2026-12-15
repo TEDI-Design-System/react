@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { useBreakpoint } from '../../../helpers';
 import { TopNavItem } from './components/top-nav-item/top-nav-item';
@@ -432,6 +433,82 @@ describe('TopNav', () => {
 
     expect(tab(first)).toBe(true);
     expect(first).toHaveFocus();
+  });
+
+  it('lets Tab leave the navigation from the end of the bar, and sends Shift+Tab from outside back to it', () => {
+    render(
+      <>
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item
+            submenu={
+              <TopNav.Group title="More">
+                <TopNav.SubItem href="/a">First</TopNav.SubItem>
+                <TopNav.SubItem href="/b">Last</TopNav.SubItem>
+              </TopNav.Group>
+            }
+          >
+            Family
+          </TopNav.Item>
+          <TopNav.Item href="/end">End</TopNav.Item>
+        </TopNav>
+        <button type="button">Outside</button>
+      </>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Family/ }));
+
+    const last = screen.getByRole('link', { name: 'Last' });
+    const end = screen.getByRole('link', { name: 'End' });
+    const outside = screen.getByRole('button', { name: 'Outside' });
+
+    // Not prevented: the browser's own Tab then runs from the last element of the navigation.
+    end.focus();
+    expect(fireEvent.keyDown(end, { key: 'Tab' })).toBe(true);
+    expect(last).toHaveFocus();
+
+    fireEvent.focusIn(last, { relatedTarget: outside });
+    expect(end).toHaveFocus();
+
+    last.focus();
+    fireEvent.pointerDown(last);
+    fireEvent.focusIn(last, { relatedTarget: outside });
+    expect(last).toHaveFocus();
+  });
+
+  it('walks the bar and the full-width submenu with Tab and then leaves the navigation', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item href="/">Home</TopNav.Item>
+          <TopNav.Item
+            submenu={
+              <TopNav.Group title="More">
+                <TopNav.SubItem href="/a">First</TopNav.SubItem>
+                <TopNav.SubItem href="/b">Last</TopNav.SubItem>
+              </TopNav.Group>
+            }
+          >
+            Family
+          </TopNav.Item>
+          <TopNav.Item href="/next">Next</TopNav.Item>
+          <TopNav.Item href="/end">End</TopNav.Item>
+        </TopNav>
+        <button type="button">Outside</button>
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: /Family/ }));
+
+    const forward = ['First', 'Last', 'Next', 'End', 'Outside'];
+    for (const name of forward) {
+      await user.tab();
+      expect(document.activeElement).toHaveTextContent(name);
+    }
+
+    const backward = ['End', 'Next', 'Last', 'First', 'Family', 'Home'];
+    for (const name of backward) {
+      await user.tab({ shift: true });
+      expect(document.activeElement).toHaveTextContent(name);
+    }
   });
 
   it('leaves Tab alone in the content-width submenu', () => {
