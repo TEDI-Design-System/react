@@ -864,6 +864,10 @@ export const BackgroundColors: StoryObj = {
           <Accordion.Item.Content backgroundColor={color}>{contentExample}</Accordion.Item.Content>
         </Accordion.Item>
       ))}
+      <Accordion.Item>
+        <Accordion.Item.Header backgroundColor="brand-primary" title="Brand primary header, primary content" />
+        <Accordion.Item.Content backgroundColor="primary">{contentExample}</Accordion.Item.Content>
+      </Accordion.Item>
     </Accordion>
   ),
 };
