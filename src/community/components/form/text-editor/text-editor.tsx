@@ -13,8 +13,9 @@ import {
 import { draftjsToMd, mdToDraftjs } from 'draftjs-md-converter';
 import React from 'react';
 
+import { Label } from '../../../../tedi/components/content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../../../../tedi/components/form/form-field-label';
 import { useIsMounted } from '../../../../tedi/helpers';
 import BlockStyleControls from './components/block-style-controls';
 import InlineStyleControls from './components/inline-style-controls';
@@ -22,7 +23,7 @@ import styles from './text-editor.module.scss';
 
 import 'draft-js/dist/Draft.css';
 
-export interface TextEditorProps extends FormLabelProps {
+export interface TextEditorProps extends FormFieldLabelProps {
   /**
    * ID attribute.
    */
@@ -152,7 +153,9 @@ export const TextEditor = (props: TextEditorProps): JSX.Element => {
 
   return (
     <div data-name="text-editor" {...rest} className={TextEditorBEM}>
-      <FormLabel id={id} label={label} required={required} hideLabel={hideLabel} />
+      <Label htmlFor={id} required={required} visuallyHidden={toVisuallyHidden(hideLabel)}>
+        {label}
+      </Label>
       <div
         className={styles['text-editor__inner']}
         onClick={() => setIsFocused(true)}

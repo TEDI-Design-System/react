@@ -58,7 +58,7 @@ describe('Radio component', () => {
     const hiddenLabel = container.querySelector('label');
 
     expect(hiddenLabel).toBeInTheDocument();
-    expect(hiddenLabel).toHaveClass('tedi-form-label--hidden');
+    expect(hiddenLabel).toHaveClass('tedi-label--visually-hidden');
   });
 
   it('renders with tooltip', () => {

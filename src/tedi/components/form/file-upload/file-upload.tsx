@@ -13,15 +13,16 @@ import { useLabels } from '../../../providers/label-provider';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
 import { ClosingButton } from '../../buttons/closing-button/closing-button';
-import { FormLabel, FormLabelProps } from '../../form/form-label/form-label';
+import { Label } from '../../content/label/label';
 import { Col, Row } from '../../layout/grid';
 import Separator from '../../misc/separator/separator';
 import { Tag } from '../../tags/tag/tag';
 import { FeedbackText } from '../feedback-text/feedback-text';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import { useOptionalInputGroup } from '../input-group/input-group';
 import styles from './file-upload.module.scss';
 
-export interface FileUploadProps extends Omit<FormLabelProps, 'id' | 'label'>, FileUploadFeedbackProps {
+export interface FileUploadProps extends Omit<FormFieldLabelProps, 'id' | 'label'>, FileUploadFeedbackProps {
   /**
    * Unique HTML id for the file input, also used to associate the label and
    * helper/error text for accessibility. When omitted, falls back to the
@@ -146,7 +147,10 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     success,
     invalid,
     helper,
-    ...rest
+    hideLabel,
+    required,
+    tooltip,
+    labelProps,
   } = props;
 
   const {
@@ -283,14 +287,18 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     <div data-name="file-upload" className={styles['tedi-file-upload__wrapper']}>
       <div className={styles['tedi-file-upload__label-wrapper']}>
         {!shouldHideLabel && label && (
-          <FormLabel
-            id={resolvedId}
-            label={label}
-            {...rest}
-            renderWithoutLabel={readOnly}
+          <Label
+            {...labelProps}
+            as={readOnly ? 'span' : 'label'}
+            htmlFor={resolvedId}
+            required={required}
+            visuallyHidden={toVisuallyHidden(hideLabel)}
+            tooltip={tooltip}
             className={styles['tedi-file-upload__label']}
-            size={size}
-          />
+            isSmall={size === 'small'}
+          >
+            {label}
+          </Label>
         )}
       </div>
 

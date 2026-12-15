@@ -1,3 +1,197 @@
+# [22.0.0-rc.9](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.8...react-22.0.0-rc.9) (2026-12-15)
+
+
+### Bug Fixes
+
+* **button:** restrict visual type and color pairs [#1221](https://github.com/TEDI-Design-System/react/issues/1221) ([#1235](https://github.com/TEDI-Design-System/react/issues/1235)) ([ebd3d37](https://github.com/TEDI-Design-System/react/commit/ebd3d37a7f1ffd6432d7147fdb1979dc11bb8c1e))
+
+# [22.0.0-rc.8](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.7...react-22.0.0-rc.8) (2026-12-15)
+
+
+### Features
+
+* **label:** add visuallyHidden and replace FormLabel with Label [#1162](https://github.com/TEDI-Design-System/react/issues/1162) ([#1241](https://github.com/TEDI-Design-System/react/issues/1241)) ([817784c](https://github.com/TEDI-Design-System/react/commit/817784c4502cd7d554f0c2a25d0d828827e545b3))
+
+# [22.0.0-rc.7](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.6...react-22.0.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ellipsis:** measure truncation with one shared resize observer [#1184](https://github.com/TEDI-Design-System/react/issues/1184) ([#1213](https://github.com/TEDI-Design-System/react/issues/1213)) ([dfea331](https://github.com/TEDI-Design-System/react/commit/dfea331d9f536669fd48f021526ca2a133ce7c7b))
+* **overlay:** keep overlay inside the trigger's scroll container [#1234](https://github.com/TEDI-Design-System/react/issues/1234) ([#1236](https://github.com/TEDI-Design-System/react/issues/1236)) ([677223f](https://github.com/TEDI-Design-System/react/commit/677223fe850299739d27e095a0074ee219f6026d))
+
+# [22.0.0-rc.6](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.5...react-22.0.0-rc.6) (2026-12-15)
+
+
+### Features
+
+* **footer:** add Footer.List and Footer.ListItem to expose link groups as lists [#1186](https://github.com/TEDI-Design-System/react/issues/1186) ([#1215](https://github.com/TEDI-Design-System/react/issues/1215)) ([9a91a7c](https://github.com/TEDI-Design-System/react/commit/9a91a7c74958e5f012ea4da4e4b6f1f88abc4a38))
+
+# [22.0.0-rc.5](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.4...react-22.0.0-rc.5) (2026-12-15)
+
+
+### Features
+
+* **collapse,footer:** support heading levels and place mobile footer toggles inside section headings [#1187](https://github.com/TEDI-Design-System/react/issues/1187) ([#1218](https://github.com/TEDI-Design-System/react/issues/1218)) ([9a40c3f](https://github.com/TEDI-Design-System/react/commit/9a40c3f477dd651ada03997dfd730276bce4756f))
+
+# [22.0.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.3...react-22.0.0-rc.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **footer:** improve responsive layout, spacing and section headings [#1066](https://github.com/TEDI-Design-System/react/issues/1066) ([#1069](https://github.com/TEDI-Design-System/react/issues/1069)) ([f144d91](https://github.com/TEDI-Design-System/react/commit/f144d91acff2764736aecf65649864708263d04a))
+
+# [22.0.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.2...react-22.0.0-rc.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **button:** keep loading button name stable and focusable [#70](https://github.com/TEDI-Design-System/react/issues/70) ([#1110](https://github.com/TEDI-Design-System/react/issues/1110)) ([4256eb3](https://github.com/TEDI-Design-System/react/commit/4256eb3c75e3215ad2fd990f0106f9d147478be1))
+
+# [22.0.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.1...react-22.0.0-rc.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **spinner:** match figma stroke widths [#1246](https://github.com/TEDI-Design-System/react/issues/1246) ([#1247](https://github.com/TEDI-Design-System/react/issues/1247)) ([5e83e95](https://github.com/TEDI-Design-System/react/commit/5e83e95099094cd52ee1f4cf9944eee2b481f384))
+
+# [22.0.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.4...react-22.0.0-rc.1) (2026-12-11)
+
+
+### Features
+
+* **category-search:** Add Filter Validation And Search On Open [#1237](https://github.com/TEDI-Design-System/react/issues/1237) ([#1238](https://github.com/TEDI-Design-System/react/issues/1238)) ([1d78eba](https://github.com/TEDI-Design-System/react/commit/1d78ebac9fb0b1257c4eb849d7d81272f9fa0b77))
+
+
+### BREAKING CHANGES
+
+* **category-search:** maxPanelHeight no longer accepts CSS keywords such as 'none'
+
+Co-authored-by: Katre Juganson <katre.juganson@industry62.com>
+
+# [21.1.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.3...react-21.1.0-rc.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **tag:** show spinner in place of close button while loading [#1117](https://github.com/TEDI-Design-System/react/issues/1117) ([#1245](https://github.com/TEDI-Design-System/react/issues/1245)) ([5c27a00](https://github.com/TEDI-Design-System/react/commit/5c27a00c561a43f63315fd1c2f794de7d2e515e2))
+
+# [21.1.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.2...react-21.1.0-rc.3) (2026-12-10)
+
+
+### Features
+
+* **card,icon,pagination,horizontal-stepper:** deprecate background prop [#1178](https://github.com/TEDI-Design-System/react/issues/1178)  ([#1201](https://github.com/TEDI-Design-System/react/issues/1201)) ([a4ed2bb](https://github.com/TEDI-Design-System/react/commit/a4ed2bb966ccd006f9bfc4f03e373ce49c3a1daa))
+
+# [21.1.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.1...react-21.1.0-rc.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **table-of-contents:** scroll to top when first item becomes active [#993](https://github.com/TEDI-Design-System/react/issues/993) ([#1227](https://github.com/TEDI-Design-System/react/issues/1227)) ([1377e58](https://github.com/TEDI-Design-System/react/commit/1377e58d276cb161036e141ca4829ffbe2ff567a))
+
+# [21.1.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.1-rc.1...react-21.1.0-rc.1) (2026-12-09)
+
+
+### Features
+
+* **table-of-contents:** add scroll-spy hook for the active item [#1220](https://github.com/TEDI-Design-System/react/issues/1220) ([#1226](https://github.com/TEDI-Design-System/react/issues/1226)) ([085e820](https://github.com/TEDI-Design-System/react/commit/085e820ff4c81fe8883005b7e8e5630c375f65bf))
+
+## [21.0.1-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.0...react-21.0.1-rc.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ellipsis:** use the dark tooltip instead of the popover [#1185](https://github.com/TEDI-Design-System/react/issues/1185) ([7abf6f1](https://github.com/TEDI-Design-System/react/commit/7abf6f181d5cd494957c76c7ad437763b01a00d8))
+
+# [21.0.0](https://github.com/TEDI-Design-System/react/compare/react-20.0.0...react-21.0.0) (2026-11-26)
+
+
+### Bug Fixes
+
+* **alert:** Keep Close And Action Buttons Outside The Live Region [#1134](https://github.com/TEDI-Design-System/react/issues/1134) ([#1145](https://github.com/TEDI-Design-System/react/issues/1145)) ([1380cae](https://github.com/TEDI-Design-System/react/commit/1380caefb341ccb034fe24a4438e0f407bd6fb36))
+* **button-group:** correct the documented stretch default [#1001](https://github.com/TEDI-Design-System/react/issues/1001) ([#1086](https://github.com/TEDI-Design-System/react/issues/1086)) ([b00bc4a](https://github.com/TEDI-Design-System/react/commit/b00bc4a45653d0f6f67f7705e63b9e2a6f98607f))
+* **button:** use per-state text tokens for every button state [#1089](https://github.com/TEDI-Design-System/react/issues/1089) ([#1106](https://github.com/TEDI-Design-System/react/issues/1106)) ([5fc3f42](https://github.com/TEDI-Design-System/react/commit/5fc3f421bdda28e5e015dea131751dc155d096cb))
+* **calendar:** Shorten Day Labels [#1131](https://github.com/TEDI-Design-System/react/issues/1131) ([#1143](https://github.com/TEDI-Design-System/react/issues/1143)) ([68c8b11](https://github.com/TEDI-Design-System/react/commit/68c8b1144210a369b93ad8f31803f4a7351cfe6c))
+* **carousel:** Announce Role Once And Shorten Indicator Labels [#1125](https://github.com/TEDI-Design-System/react/issues/1125) ([#1138](https://github.com/TEDI-Design-System/react/issues/1138)) ([270a8ca](https://github.com/TEDI-Design-System/react/commit/270a8ca358734f69a6fdb9ec5cffd82523543a55))
+* **check,choice-group:** update deprecation annotations and warnings [#1174](https://github.com/TEDI-Design-System/react/issues/1174) ([#1175](https://github.com/TEDI-Design-System/react/issues/1175)) ([c33e573](https://github.com/TEDI-Design-System/react/commit/c33e573cfb3cac1bbdb1f674f0e3614682f8acc1))
+* **closing-button:** match hover transition to button [#1031](https://github.com/TEDI-Design-System/react/issues/1031) ([#1099](https://github.com/TEDI-Design-System/react/issues/1099)) ([9717e78](https://github.com/TEDI-Design-System/react/commit/9717e7803a5e845c22bcaabb5503e89c119540ee))
+* **closing-button:** Render Label Once [#1136](https://github.com/TEDI-Design-System/react/issues/1136) ([#1147](https://github.com/TEDI-Design-System/react/issues/1147)) ([2595aaa](https://github.com/TEDI-Design-System/react/commit/2595aaa3b3aa31b84008408cc1ea3c1c3d4a731d))
+* **dock-panel:** stop redefining the core sheet header height variable [#1191](https://github.com/TEDI-Design-System/react/issues/1191) ([#1192](https://github.com/TEDI-Design-System/react/issues/1192)) ([2d45832](https://github.com/TEDI-Design-System/react/commit/2d4583247ac532a5a04cafec2a88fb459ef641bc))
+* **dropdown:** remove invalid aria-activedescendant from menu [#1207](https://github.com/TEDI-Design-System/react/issues/1207) ([#1208](https://github.com/TEDI-Design-System/react/issues/1208)) ([8214516](https://github.com/TEDI-Design-System/react/commit/82145161bb1a2fbfccb784a4e918fbb305f4a6bd))
+* **feedback-text:** use polite live region for valid and error texts [#1137](https://github.com/TEDI-Design-System/react/issues/1137) ([#1159](https://github.com/TEDI-Design-System/react/issues/1159)) ([7ffe9e9](https://github.com/TEDI-Design-System/react/commit/7ffe9e97ff414c4d5127b088f773e4dfdae49e26))
+* **file-dropzone:** apply new state colours and lead the list with rejected files [#1026](https://github.com/TEDI-Design-System/react/issues/1026) ([#1058](https://github.com/TEDI-Design-System/react/issues/1058)) ([a5733f9](https://github.com/TEDI-Design-System/react/commit/a5733f9ab41f56111463b1e702fb2f97c00171e0))
+* **filter:** stack options vertically when max height is set [#1200](https://github.com/TEDI-Design-System/react/issues/1200) ([#1205](https://github.com/TEDI-Design-System/react/issues/1205)) ([33846d7](https://github.com/TEDI-Design-System/react/commit/33846d700f7777f4a5c39df7fa41a74acabf0eae))
+* **mobile-nav:** trap focus and close on Escape in the open menu [#1102](https://github.com/TEDI-Design-System/react/issues/1102) ([#1153](https://github.com/TEDI-Design-System/react/issues/1153)) ([4011c40](https://github.com/TEDI-Design-System/react/commit/4011c4021796665898e29b3e79c22bb58e6dbe4e))
+* **modal:** keep the dialog's accessible name from the first render [#1071](https://github.com/TEDI-Design-System/react/issues/1071) ([#1075](https://github.com/TEDI-Design-System/react/issues/1075)) ([43ae6d2](https://github.com/TEDI-Design-System/react/commit/43ae6d2badae432c956dc588822aba0e62aeeb0b))
+* **modal:** keep the trigger child's ref attached across re-renders [#1072](https://github.com/TEDI-Design-System/react/issues/1072) ([#1077](https://github.com/TEDI-Design-System/react/issues/1077)) ([26a554f](https://github.com/TEDI-Design-System/react/commit/26a554f5d28c4a714425760ba07e162ccbefb102))
+* **number-field:** Shorten Number Field Announcements [#1132](https://github.com/TEDI-Design-System/react/issues/1132) ([#1144](https://github.com/TEDI-Design-System/react/issues/1144)) ([618a805](https://github.com/TEDI-Design-System/react/commit/618a805e41bfe3b5fbb49bf0dda33cf4d6cbaf03))
+* **pagination:** Shorten Page Labels And Drop Current Page Text [#1128](https://github.com/TEDI-Design-System/react/issues/1128) ([#1141](https://github.com/TEDI-Design-System/react/issues/1141)) ([48d6516](https://github.com/TEDI-Design-System/react/commit/48d6516cc90d8d8ac155ac34b3b60ecaa0fa2b0e))
+* **progress-bar:** Hide Visible Value From Screen Readers [#1126](https://github.com/TEDI-Design-System/react/issues/1126) ([#1139](https://github.com/TEDI-Design-System/react/issues/1139)) ([1cdbc3e](https://github.com/TEDI-Design-System/react/commit/1cdbc3e87f335fa3bde028bc09c557ced868c1cd))
+* **scroll-fade:** recompute fade when content changes [#1170](https://github.com/TEDI-Design-System/react/issues/1170) ([#1171](https://github.com/TEDI-Design-System/react/issues/1171)) ([efc4c59](https://github.com/TEDI-Design-System/react/commit/efc4c596cdc8108cddf627b9dc84f235a2961d09))
+* **search:** Leave Search Landmark Unnamed By Default [#1127](https://github.com/TEDI-Design-System/react/issues/1127) ([#1140](https://github.com/TEDI-Design-System/react/issues/1140)) ([55a59e5](https://github.com/TEDI-Design-System/react/commit/55a59e50f9e781940dae558f10eaccce56608a70))
+* **select:** accept external aria-describedby ids [#1157](https://github.com/TEDI-Design-System/react/issues/1157) ([#1158](https://github.com/TEDI-Design-System/react/issues/1158)) ([90a1631](https://github.com/TEDI-Design-System/react/commit/90a1631d8ceeb52f59cbd785b1136abb9a63c081))
+* **select:** clear the value with Enter and Space on the clear button [#1038](https://github.com/TEDI-Design-System/react/issues/1038) ([#1082](https://github.com/TEDI-Design-System/react/issues/1082)) ([737ab07](https://github.com/TEDI-Design-System/react/commit/737ab07ca60a6d42d365ff9978796be5a6882e71))
+* **select:** keep select working on touch inside shadow dom [#1081](https://github.com/TEDI-Design-System/react/issues/1081) ([#1098](https://github.com/TEDI-Design-System/react/issues/1098)) ([66a1ada](https://github.com/TEDI-Design-System/react/commit/66a1ada2cd34b86ac9750ca2e14c958cf729a3f2))
+* **shadow-dom:** avoid document lookups inside shadow roots [#825](https://github.com/TEDI-Design-System/react/issues/825) ([#1096](https://github.com/TEDI-Design-System/react/issues/1096)) ([2f867d2](https://github.com/TEDI-Design-System/react/commit/2f867d2758afe7ae93ebc27c9c2bd6f4baef1fc9))
+* **sheet:** align header defaults, button gap and collapsed overlay with Figma [#1188](https://github.com/TEDI-Design-System/react/issues/1188) ([#1194](https://github.com/TEDI-Design-System/react/issues/1194)) ([6f007a7](https://github.com/TEDI-Design-System/react/commit/6f007a7852984c13df2a26cf71e41f155e479bb8))
+* **sheet:** correct design tokens and refine dragging [#1051](https://github.com/TEDI-Design-System/react/issues/1051) ([#1056](https://github.com/TEDI-Design-System/react/issues/1056)) ([e766649](https://github.com/TEDI-Design-System/react/commit/e766649c12c8d6268bbfba441640294a42aec1e8))
+* **sheet:** keep mouse drags working after a drag from the handle [#1076](https://github.com/TEDI-Design-System/react/issues/1076) ([#1078](https://github.com/TEDI-Design-System/react/issues/1078)) ([ae8cdfc](https://github.com/TEDI-Design-System/react/commit/ae8cdfc960b149dd11db3851e1770eb1b8fcd99c))
+* **sheet:** use a white handle on the brand header and align the stories [#1166](https://github.com/TEDI-Design-System/react/issues/1166) ([#1169](https://github.com/TEDI-Design-System/react/issues/1169)) ([8784c8e](https://github.com/TEDI-Design-System/react/commit/8784c8ee0ea06295520724a892fae52bd7e197e3))
+* **split-pane:** move close button out of the separator [#1155](https://github.com/TEDI-Design-System/react/issues/1155) ([#1156](https://github.com/TEDI-Design-System/react/issues/1156)) ([a1d8e34](https://github.com/TEDI-Design-System/react/commit/a1d8e34bba7cdfffbe9413077e1015f1b0a2ad96))
+* **table-card:** skip role-based controls on header click, use the small collapse arrow [#1197](https://github.com/TEDI-Design-System/react/issues/1197) ([#1198](https://github.com/TEDI-Design-System/react/issues/1198)) ([2fe8cea](https://github.com/TEDI-Design-System/react/commit/2fe8cea646a1fbac1b0f501ad2d9c21df716ac5e))
+* **table:** Keep Control Labels Stable [#1129](https://github.com/TEDI-Design-System/react/issues/1129) [#1130](https://github.com/TEDI-Design-System/react/issues/1130) ([#1142](https://github.com/TEDI-Design-System/react/issues/1142)) ([a01fecb](https://github.com/TEDI-Design-System/react/commit/a01fecbb02e01041afaa27fd0def507310c99271))
+* **table:** render sub-rows only for rows that can expand [#1064](https://github.com/TEDI-Design-System/react/issues/1064) ([#1065](https://github.com/TEDI-Design-System/react/issues/1065)) ([8d977f5](https://github.com/TEDI-Design-System/react/commit/8d977f548ce3e4d9a4d1e3e4c1ba6ef407541a2d))
+* **table:** scope modifier styles to their own table [#1062](https://github.com/TEDI-Design-System/react/issues/1062) ([#1063](https://github.com/TEDI-Design-System/react/issues/1063)) ([9764a90](https://github.com/TEDI-Design-System/react/commit/9764a90edb6b788d99003fe632272b10cd2800fb))
+* **table:** Stop Naming Blank Headers By Column Id [#1104](https://github.com/TEDI-Design-System/react/issues/1104) ([#1149](https://github.com/TEDI-Design-System/react/issues/1149)) ([4d85c22](https://github.com/TEDI-Design-System/react/commit/4d85c2227b96e9803efcb6ec3f104436aaa42ce9))
+* **timeline:** collapse empty title and description [#1059](https://github.com/TEDI-Design-System/react/issues/1059) ([#1060](https://github.com/TEDI-Design-System/react/issues/1060)) ([22734fa](https://github.com/TEDI-Design-System/react/commit/22734faef0e59def2732800b82cf694a8ae987c0))
+* **vertical-stepper:** Give Step Actions Link Context [#1103](https://github.com/TEDI-Design-System/react/issues/1103) ([#1148](https://github.com/TEDI-Design-System/react/issues/1148)) ([b43ab79](https://github.com/TEDI-Design-System/react/commit/b43ab7924e7aa4a9c3764a10389c4b9e6fc75945))
+
+
+### Features
+
+* **button:** add extra-small size for icon-only buttons [#1004](https://github.com/TEDI-Design-System/react/issues/1004) ([#1100](https://github.com/TEDI-Design-System/react/issues/1100)) ([c8b5ce4](https://github.com/TEDI-Design-System/react/commit/c8b5ce45be2d3b2be08c2e961d3909d19f783012))
+* **button:** remove large size, move it into search and category-search [#1113](https://github.com/TEDI-Design-System/react/issues/1113) ([#1160](https://github.com/TEDI-Design-System/react/issues/1160)) ([5eb169f](https://github.com/TEDI-Design-System/react/commit/5eb169fee5a501c9715eef8d5ed36acf93c5c983))
+* **carousel:** add swipeThreshold prop and improve swipe navigation [#941](https://github.com/TEDI-Design-System/react/issues/941) ([#1080](https://github.com/TEDI-Design-System/react/issues/1080)) ([551489c](https://github.com/TEDI-Design-System/react/commit/551489c3626b133c841af9fc87d931b63501be0a))
+* **dock-panel:** Add Responsive Mobile Sheet Presentation [#1083](https://github.com/TEDI-Design-System/react/issues/1083) ([#1084](https://github.com/TEDI-Design-System/react/issues/1084)) ([486da3b](https://github.com/TEDI-Design-System/react/commit/486da3baf1daafbc46ace7bcff8e050278d70cac))
+* **dock-panel:** Add Short Title And Presentation Change Callback [#1108](https://github.com/TEDI-Design-System/react/issues/1108) ([#1109](https://github.com/TEDI-Design-System/react/issues/1109)) ([eb662c1](https://github.com/TEDI-Design-System/react/commit/eb662c1799888c2161a867489c59744b766f0f1b))
+* **dock-panel:** Improve Resize Limits And Minimized Panels [#1040](https://github.com/TEDI-Design-System/react/issues/1040) ([#1041](https://github.com/TEDI-Design-System/react/issues/1041)) ([19d1d2f](https://github.com/TEDI-Design-System/react/commit/19d1d2fba5ba71dc3f69382d6b8cece4fd734c86))
+* **inline-edit:** new TEDI-Ready component [#199](https://github.com/TEDI-Design-System/react/issues/199) ([#904](https://github.com/TEDI-Design-System/react/issues/904)) ([f11fd3c](https://github.com/TEDI-Design-System/react/commit/f11fd3cdc184682d12801c38bf666890b6bb36ad))
+* **overlay:** add delay prop to popover and tooltip hover [#1037](https://github.com/TEDI-Design-System/react/issues/1037) ([#1088](https://github.com/TEDI-Design-System/react/issues/1088)) ([0f2ec7b](https://github.com/TEDI-Design-System/react/commit/0f2ec7b51a4fde4a31f83f88a1096cc391d495b0))
+* **overlays:** render portals into the style provider container [#825](https://github.com/TEDI-Design-System/react/issues/825) ([#1094](https://github.com/TEDI-Design-System/react/issues/1094)) ([dafcd74](https://github.com/TEDI-Design-System/react/commit/dafcd7431b71b7eb453cf242f4b6a4a5c68114db))
+* **popover:** add withArrow prop and make offset exclude the arrow [#1017](https://github.com/TEDI-Design-System/react/issues/1017) ([#1020](https://github.com/TEDI-Design-System/react/issues/1020)) ([3873d0b](https://github.com/TEDI-Design-System/react/commit/3873d0bdce6014988029bba5d26c4aa7ab7b04aa))
+* **rating:** new TEDI-Ready component [#531](https://github.com/TEDI-Design-System/react/issues/531) ([#958](https://github.com/TEDI-Design-System/react/issues/958)) ([3cf4193](https://github.com/TEDI-Design-System/react/commit/3cf419321d1d04da092a8f53ba24e94fdb01c8a2))
+* **skills:** add tedi-react-migrate consumer skill [#1165](https://github.com/TEDI-Design-System/react/issues/1165) ([#1167](https://github.com/TEDI-Design-System/react/issues/1167)) ([a1b2bc6](https://github.com/TEDI-Design-System/react/commit/a1b2bc67933027d61dc500c28ca60c9bdd1a97dc))
+* **skip-links:** add new TEDI-Ready component [#1021](https://github.com/TEDI-Design-System/react/issues/1021) ([#1101](https://github.com/TEDI-Design-System/react/issues/1101)) ([b99f01e](https://github.com/TEDI-Design-System/react/commit/b99f01ee8a4564497c69f352059438839f4356e3))
+* **style-provider:** add containerElement for shadow dom support [#825](https://github.com/TEDI-Design-System/react/issues/825) ([#1092](https://github.com/TEDI-Design-System/react/issues/1092)) ([478cf80](https://github.com/TEDI-Design-System/react/commit/478cf80dceb2893ca268b6e37e3392b7c48bc80b))
+* **style-provider:** add scrollContainer for shadow dom scroll locking [#825](https://github.com/TEDI-Design-System/react/issues/825) ([#1097](https://github.com/TEDI-Design-System/react/issues/1097)) ([285c480](https://github.com/TEDI-Design-System/react/commit/285c480d35ce35a328cd266c413948f7c05e8517))
+* **table-of-contents:** rename bordered prop to divided [#1067](https://github.com/TEDI-Design-System/react/issues/1067) ([#1070](https://github.com/TEDI-Design-System/react/issues/1070)) ([b4ecc5d](https://github.com/TEDI-Design-System/react/commit/b4ecc5d35e0923693c946d2b9670b82932372bee))
+* **table:** add column filter popover with configurable actions [#1112](https://github.com/TEDI-Design-System/react/issues/1112) ([#1163](https://github.com/TEDI-Design-System/react/issues/1163)) ([17f12f1](https://github.com/TEDI-Design-System/react/commit/17f12f1d0f0d92f7f1ca865d3c5e7db52fcbdaef))
+* **table:** add meta.sortable shorthand for sort buttons [#1111](https://github.com/TEDI-Design-System/react/issues/1111) ([#1161](https://github.com/TEDI-Design-System/react/issues/1161)) ([07fe986](https://github.com/TEDI-Design-System/react/commit/07fe986ae692368e062e0fff86084d301b11e07d))
+* **table:** Add Row Header Column Option [#1105](https://github.com/TEDI-Design-System/react/issues/1105) ([#1150](https://github.com/TEDI-Design-System/react/issues/1150)) ([616ebf8](https://github.com/TEDI-Design-System/react/commit/616ebf829b23a548e0f8b39083614c528fae8f6c))
+
+
+### BREAKING CHANGES
+
+* **sheet:** the header defaults changed. Set `variant="brand"` and `closeButton` to keep the previous look.
+* **button:** Button `size` no longer accepts "large". Search's `button`
+prop no longer accepts `size`; Search sets the button size from its own `size`.
+* **dock-panel:** DockPanel becomes a Sheet below md unless `mobile` is false.
+* **table-of-contents:** `bordered` on TableOfContents and TableOfContents.Collapsible
+is renamed to `divided`, and the `tedi-table-of-contents--bordered` class to
+`tedi-table-of-contents--divided`.
+* **popover:** Popover `offset` is now the visible gap only; the arrow's
+17px height is added automatically when `withArrow` is true. Subtract 17 from
+any custom offset to keep the same position.
+
+# [21.0.0-rc.35](https://github.com/TEDI-Design-System/react/compare/react-21.0.0-rc.34...react-21.0.0-rc.35) (2026-11-26)
+
+
+### Bug Fixes
+
+* **dropdown:** remove invalid aria-activedescendant from menu [#1207](https://github.com/TEDI-Design-System/react/issues/1207) ([#1208](https://github.com/TEDI-Design-System/react/issues/1208)) ([8214516](https://github.com/TEDI-Design-System/react/commit/82145161bb1a2fbfccb784a4e918fbb305f4a6bd))
+* **filter:** stack options vertically when max height is set [#1200](https://github.com/TEDI-Design-System/react/issues/1200) ([#1205](https://github.com/TEDI-Design-System/react/issues/1205)) ([33846d7](https://github.com/TEDI-Design-System/react/commit/33846d700f7777f4a5c39df7fa41a74acabf0eae))
+
 # [21.0.0-rc.34](https://github.com/TEDI-Design-System/react/compare/react-21.0.0-rc.33...react-21.0.0-rc.34) (2026-11-26)
 
 
