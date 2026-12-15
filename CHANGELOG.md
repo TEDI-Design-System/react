@@ -1,3 +1,10 @@
+# [22.0.0-rc.8](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.7...react-22.0.0-rc.8) (2026-12-15)
+
+
+### Features
+
+* **label:** add visuallyHidden and replace FormLabel with Label [#1162](https://github.com/TEDI-Design-System/react/issues/1162) ([#1241](https://github.com/TEDI-Design-System/react/issues/1241)) ([817784c](https://github.com/TEDI-Design-System/react/commit/817784c4502cd7d554f0c2a25d0d828827e545b3))
+
 # [22.0.0-rc.7](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.6...react-22.0.0-rc.7) (2026-12-15)
 
 
