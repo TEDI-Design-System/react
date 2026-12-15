@@ -1552,6 +1552,7 @@ const footerExamples: FooterExample[] = [
  */
 export const Footer: Story = {
   parameters: { layout: 'padded' },
+  // The examples are taller than the screen, so a sticky footer would leave its nav and follow the page.
   render: () => (
     <DesktopOnly
       mobile={footerExamples.map(({ label, footer, navItems = exampleHeaderFooterMenuItems, compact }) => (
@@ -1561,7 +1562,7 @@ export const Footer: Story = {
           navItems={navItems}
           divided={!compact}
           header={<SideNav.Header logo={headerLogo} />}
-          footer={<SideNav.Footer>{footer}</SideNav.Footer>}
+          footer={<SideNav.Footer sticky={false}>{footer}</SideNav.Footer>}
         />
       ))}
     >
@@ -1583,7 +1584,11 @@ export const Footer: Story = {
                 divided={false}
                 isCollapsible
                 header={<SideNav.Header logo={headerLogo} />}
-                footer={<SideNav.Footer collapsedItem={collapsedItem}>{footer}</SideNav.Footer>}
+                footer={
+                  <SideNav.Footer collapsedItem={collapsedItem} sticky={false}>
+                    {footer}
+                  </SideNav.Footer>
+                }
               />
             </div>
             <div className="tedi-sidenav-table__cell">
@@ -1596,7 +1601,7 @@ export const Footer: Story = {
                   onClose={() => undefined}
                   showOverlay={false}
                   header={<SideNav.Header logo={headerLogo} />}
-                  footer={<SideNav.Footer>{footer}</SideNav.Footer>}
+                  footer={<SideNav.Footer sticky={false}>{footer}</SideNav.Footer>}
                 />
               </MobileTokens>
             </div>
