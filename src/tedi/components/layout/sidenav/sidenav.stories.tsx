@@ -1,6 +1,6 @@
 import { Decorator, Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import cn from 'classnames';
-import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ComponentProps, Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   getPrimaryComponentProps,
@@ -836,6 +836,35 @@ const variationStyles = `
     max-width: 100%;
   }
 
+  /* The mobile examples of a story on a small screen, one below the other. */
+  .tedi-sidenav-mobile-only,
+  .tedi-sidenav-mobile-only__example {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-grid-gutters-08);
+    align-items: flex-start;
+  }
+
+  .tedi-sidenav-mobile-only {
+    gap: var(--layout-grid-gutters-24);
+  }
+
+  .tedi-sidenav-mobile-only__example,
+  .tedi-sidenav-mobile-only__nav {
+    align-self: stretch;
+  }
+
+  .tedi-sidenav-mobile-only__nav > nav {
+    width: 100%;
+    min-height: auto;
+  }
+
+  /* Room for a menu whose views differ in height. */
+  .tedi-sidenav-mobile-only__nav--tall {
+    display: flex;
+    min-height: 16rem;
+  }
+
   .tedi-sidenav-table__mobile > nav {
     width: 100%;
     min-height: auto;
@@ -918,18 +947,28 @@ const Variations = ({ children, perRow }: { children: ReactNode; perRow?: 3 }) =
 
 // The property and state tables show the desktop nav. Below `lg`, where the nav is the mobile one by
 // default, a note replaces them: a desktop nav squeezed onto a small screen would take the mobile
-// menu's token values and show a state that does not exist in the product.
+// menu's token values and show a state that does not exist in the product. A story with mobile
+// examples of its own passes them as `mobile`, shown there in place of the note.
 const DesktopOnly = ({
   children,
   note = 'This story shows the desktop side navigation. Open it on a screen at least 992px wide.',
   fullscreen = false,
+  mobile,
 }: {
   children: ReactNode;
   note?: string;
   /** Pads the note in a story without Storybook's padding. */
   fullscreen?: boolean;
+  mobile?: ReactNode;
 }) =>
-  isBreakpointBelow(useBreakpoint(), 'lg') ? (
+  !isBreakpointBelow(useBreakpoint(), 'lg') ? (
+    <>{children}</>
+  ) : mobile ? (
+    <>
+      <style>{variationStyles}</style>
+      <div className="tedi-sidenav-mobile-only">{mobile}</div>
+    </>
+  ) : (
     <>
       <style>{layoutStyles}</style>
       <Text
@@ -939,9 +978,30 @@ const DesktopOnly = ({
         {note}
       </Text>
     </>
-  ) : (
-    <>{children}</>
   );
+
+/** An example of a story that also works on a small screen: its name above the mobile nav. */
+const MobileExample = ({
+  label,
+  tall,
+  ...nav
+}: { label: string; tall?: boolean } & Pick<
+  ComponentProps<typeof SideNav.Mobile>,
+  'navItems' | 'divided' | 'header' | 'footer' | 'showHeadingIcon'
+>) => (
+  <div className="tedi-sidenav-mobile-only__example">
+    <Tag color="secondary">{label}</Tag>
+    <MobileTokens className={cn('tedi-sidenav-mobile-only__nav', { 'tedi-sidenav-mobile-only__nav--tall': tall })}>
+      <SideNav.Mobile
+        ariaLabel={`Main navigation, ${label}, mobile`}
+        isOpen
+        onClose={() => undefined}
+        showOverlay={false}
+        {...nav}
+      />
+    </MobileTokens>
+  </div>
+);
 
 const VariationNav = ({
   label,
@@ -1338,7 +1398,25 @@ const headerExample = {
 export const Header: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <DesktopOnly>
+    <DesktopOnly
+      mobile={[
+        { label: 'Logo' },
+        { label: 'Logo and slot', slot: headerSlot },
+        { label: 'Separator = True' },
+        { label: 'Separator = False', separator: false },
+      ].map(({ label, slot, separator }) => (
+        <MobileExample
+          key={label}
+          label={label}
+          navItems={exampleShortLabelMenuItems}
+          header={
+            <SideNav.Header logo={headerLogo} separator={separator}>
+              {slot}
+            </SideNav.Header>
+          }
+        />
+      ))}
+    >
       <Variations>
         <VariationNav label="Logo" header={null} {...headerExample} />
         <VariationNav label="Logo and slot" header={headerSlot} {...headerExample} />
@@ -1475,7 +1553,18 @@ const footerExamples: FooterExample[] = [
 export const Footer: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
+    <DesktopOnly
+      mobile={footerExamples.map(({ label, footer, navItems = exampleHeaderFooterMenuItems, compact }) => (
+        <MobileExample
+          key={label}
+          label={label}
+          navItems={navItems}
+          divided={!compact}
+          header={<SideNav.Header logo={headerLogo} />}
+          footer={<SideNav.Footer>{footer}</SideNav.Footer>}
+        />
+      ))}
+    >
       <style>{variationStyles}</style>
       <div className="tedi-sidenav-table tedi-sidenav-table--footer">
         <div className="tedi-sidenav-table__head">Example</div>
@@ -1642,13 +1731,21 @@ const mobileDemoStyles = `
  * `showMobileHeadingIcon` adds the item's icon to that heading, or to the item's link when it has
  * its own page and leads the view. The mobile menus are laid out in place: without the icon on
  * the left and with it on the right. Open "Tervise ajalugu" on each to compare. It is a group
- * title in the first table and has its own page in the second.
+ * title in the first table and has its own page in the second. On a small screen the four menus
+ * are one below the other.
  */
 export const MobileHeadingIcon: Story = {
   parameters: { layout: 'padded' },
   name: 'Mobile heading icon',
   render: () => (
-    <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
+    <DesktopOnly
+      mobile={mobileHeadingRows.flatMap(({ parent, navItems }) =>
+        [false, true].map((showIcon) => {
+          const label = `${parent}, ${showIcon ? 'with icon' : 'without icon'}`;
+          return <MobileExample key={label} label={label} navItems={navItems} showHeadingIcon={showIcon} tall />;
+        })
+      )}
+    >
       <style>{mobileDemoStyles}</style>
       {mobileHeadingRows.map(({ parent, navItems }) => (
         <div className="tedi-sidenav-mobile-demo__table" key={parent}>

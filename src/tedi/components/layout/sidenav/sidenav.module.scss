@@ -15,12 +15,18 @@
   --collapsed-title-max-width: 5rem;
   --collapsed-menu-width: 6rem;
   --collapsed-icons-only-menu-width: 4rem;
-  --sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02) var(--navigation-vertical-item-text-focus);
 
-  // The focus ring is drawn inside the element: the items fill the nav's width and sit against each
-  // other, so a ring outside them would be clipped and would cover their neighbours.
+  // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, and
+  // --navigation-vertical-item-primary-border-focus, once core has them.
+  // The ring is drawn inside the item: items fill the width of the nav and of the secondary sidenav,
+  // which clip anything drawn outside them.
   --sidenav-focus-ring-inset: inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
-    inset 0 0 0 3px var(--general-effect-colors-focus-outset-inner-shadow);
+    inset 0 0 0 4px var(--general-effect-colors-focus-outset-inner-shadow);
+
+  // A single line, for the link and the arrow button of a parent with its own page.
+  --sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02) var(--navigation-vertical-item-text-focus);
+  --sidenav-focus-ring-link-secondary: inset 0 0 0 var(--tedi-borders-02)
+    var(--general-effect-colors-focus-outset-outer-shadow);
 }
 
 // TODO(core#189): remove once core has the `selected-hover` token. In the dark theme the selected
