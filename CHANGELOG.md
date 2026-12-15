@@ -1,3 +1,10 @@
+# [22.0.0-rc.6](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.5...react-22.0.0-rc.6) (2026-12-15)
+
+
+### Features
+
+* **footer:** add Footer.List and Footer.ListItem to expose link groups as lists [#1186](https://github.com/TEDI-Design-System/react/issues/1186) ([#1215](https://github.com/TEDI-Design-System/react/issues/1215)) ([9a91a7c](https://github.com/TEDI-Design-System/react/commit/9a91a7c74958e5f012ea4da4e4b6f1f88abc4a38))
+
 # [22.0.0-rc.5](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.4...react-22.0.0-rc.5) (2026-12-15)
 
 
