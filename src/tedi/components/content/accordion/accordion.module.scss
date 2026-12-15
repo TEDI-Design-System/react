@@ -272,6 +272,16 @@
   color: var(--general-text-disabled);
 }
 
+// Secondary text is below AA contrast on the dark-mode warning background.
+@each $name in ('warning-primary') {
+  :global(.tedi-theme--dark)
+    .tedi-accordion-item-header--background--#{$name}:not(.tedi-accordion-item-header--disabled)
+    .tedi-accordion-item-header__title-main
+    [class*='tedi-text'] {
+    color: var(--general-text-primary);
+  }
+}
+
 @include breakpoints.media-breakpoint-down(md) {
   .tedi-accordion__item--with-icon-card {
     grid-template-rows: max-content max-content minmax(0, 0fr);
