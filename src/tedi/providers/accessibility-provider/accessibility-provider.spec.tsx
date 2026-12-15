@@ -19,6 +19,8 @@ const Controls = () => {
         add and remove
       </button>
       <button onClick={() => context?.removeLoader('a')}>remove</button>
+      <button onClick={() => context?.addLoader({ id: 'c', mountLabel: 'Sending' })}>add silent</button>
+      <button onClick={() => context?.removeLoader('c')}>remove silent</button>
     </>
   );
 };
@@ -58,5 +60,20 @@ describe('AccessibilityProvider', () => {
 
     act(() => jest.advanceTimersByTime(1000));
     expect(screen.queryByText('Loaded')).not.toBeInTheDocument();
+  });
+
+  it('leaves no unmount announcement for a loader without an unmount label', () => {
+    const { container } = render(
+      <AccessibilityProvider>
+        <Controls />
+      </AccessibilityProvider>
+    );
+
+    act(() => screen.getByText('add silent').click());
+    act(() => screen.getByText('remove silent').click());
+    act(() => screen.getByText('add silent').click());
+    act(() => screen.getByText('remove silent').click());
+
+    expect(container.querySelectorAll('.sr-only p')).toHaveLength(0);
   });
 });

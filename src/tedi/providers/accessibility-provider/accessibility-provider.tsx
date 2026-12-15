@@ -55,7 +55,9 @@ export const AccessibilityProvider = (props: AccessibilityProviderProps): JSX.El
 
       return {
         active: prev.active.filter((loader) => loader.id !== id),
-        completed: [...prev.completed, loader],
+        // Without an unmount label there is nothing to announce: an entry would render an empty
+        // paragraph, and a loader started again within the clean-up delay would repeat its key.
+        completed: loader.unmountLabel ? [...prev.completed, loader] : prev.completed,
       };
     });
 
