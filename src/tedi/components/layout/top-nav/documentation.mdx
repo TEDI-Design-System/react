@@ -59,6 +59,21 @@ notation:
 
 Fragments (`<>…</>`) are flattened, so you can group children freely.
 
+### Item icons
+
+`icon` renders before the label and `iconRight` after it, e.g. `arrow_outward` for an external
+link. Both take a material-symbol name or full icon props, and both are kept in the mobile drawer,
+except `iconRight` on an item with a submenu.
+
+```tsx
+<TopNav.Item href="/dashboard" icon="home">
+  Dashboard
+</TopNav.Item>
+<TopNav.Item href="https://example.com" iconRight="arrow_outward">
+  Education
+</TopNav.Item>
+```
+
 ---
 
 ## Mega-menu (submenu)
@@ -86,6 +101,18 @@ submenu content, the panel appears below the bar.
 ```
 
 A chevron is added next to the label automatically when an item has a submenu.
+
+### Panel width — `submenuFit`
+
+- `'full'` (default): the panel spans the whole nav, for wide multi-column menus.
+- `'content'`: the panel is as wide as its groups and opens under the item, for one or a few
+  columns.
+
+```tsx
+<TopNav ariaLabel="Primary" submenuFit="content">
+  …
+</TopNav>
+```
 
 ### Group titles are optional
 
@@ -136,7 +163,7 @@ The element rendered for a `TopNav.Item` is chosen automatically:
 | Item config              | Renders                        | Notes                                                                           |
 | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------- |
 | `href` set               | `<a>`                          | Standard navigation link. Carries `aria-current="page"` when active.            |
-| No `href`, has `submenu` | `<button type="button">`       | Toggle-only mega-menu parent. Carries `aria-haspopup="menu"` + `aria-expanded`. |
+| No `href`, has `submenu` | `<button type="button">`       | Toggle-only mega-menu parent. Carries `aria-expanded` + `aria-controls`.        |
 | `as` prop                | The provided element/component | Use when you need a router `NavLink`, etc.                                      |
 ```
 
@@ -178,13 +205,19 @@ In a real layout the drawer is usually opened from the responsive `Header` via
 
 ```tsx
 import { useState } from 'react';
-import { Header, TopNav, SideNav } from '@tedi-design-system/react/tedi';
+import { Header, HideAt, TopNav, SideNav } from '@tedi-design-system/react/tedi';
 
 const Page = () => {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Header toggle={<SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />}>
+      <Header
+        toggle={
+          <HideAt md>
+            <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />
+          </HideAt>
+        }
+      >
         {/* Header.Logo, Actions, etc. */}
       </Header>
       <TopNav ariaLabel="Primary" isMobileOpen={open} onMenuToggle={setOpen}>
@@ -217,8 +250,9 @@ a static node or a function of `menuOpen`:
 <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label={(o) => (o ? 'Sulge' : 'Ava')} />
 ```
 
-The toggle hides itself at `lg`+ viewports via CSS, so the same `<Header>` works
-on both desktop and mobile.
+The toggle hides itself at `lg`+ viewports via CSS, while the nav becomes a bar from
+`mobileBreakpoint` (`md` by default). Wrap the toggle in `<HideAt md>`, or the breakpoint you
+set, so it is not shown next to the desktop bar between the two.
 
 ### Force mobile mode for a demo
 
@@ -267,7 +301,13 @@ import { Affix } from '@tedi-design-system/react/tedi';
 The full pattern in a real page:
 
 ```tsx
-<Header toggle={<SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />}>
+<Header
+  toggle={
+    <HideAt md>
+      <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />
+    </HideAt>
+  }
+>
   <Header.Logo logo={<img src="/logo.svg" alt="Logo" />} href="/" />
   <Header.Center>{null}</Header.Center>
   <Header.Actions>
@@ -278,8 +318,8 @@ The full pattern in a real page:
     <Header.Language languages={…} currentLanguage="EST" />
     <ShowAt lg>
       <Separator axis="vertical" />
-      <Header.Profile label="Minu profiil">…</Header.Profile>
     </ShowAt>
+    <Header.Profile label="Minu profiil">…</Header.Profile>
   </Header.Actions>
 </Header>
 <TopNav ariaLabel="Primary" isMobileOpen={open} onMenuToggle={setOpen}>
@@ -288,7 +328,7 @@ The full pattern in a real page:
 ```
 
 Wrap desktop-only header items in `<ShowAt lg>` so the header collapses cleanly
-into a logo + toggle at mobile widths.
+into the toggle, logo, language and profile at mobile widths.
 
 > See the **Default** story sidebar in Storybook for the full prop table of
 > `TopNav` and each subcomponent — they're auto-generated from the

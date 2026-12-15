@@ -1,11 +1,13 @@
-import { Decorator, Meta, StoryFn, StoryObj } from '@storybook/react-vite';
-import { createContext, useContext, useState } from 'react';
+import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
+import React, { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
 
+import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
+import { Heading } from '../../base/typography/heading/heading';
 import { Text } from '../../base/typography/text/text';
 import { Affix } from '../../misc/affix/affix';
-import Separator from '../../misc/separator/separator';
+import HeaderSeparator from '../../misc/separator/separator';
 import { StatusBadge } from '../../tags/status-badge/status-badge';
-import { Col, Row } from '../grid';
+import { Tag } from '../../tags/tag/tag';
 import { Representative } from '../header/components/header-role/header-role-representatives';
 import { Header } from '../header/header';
 import { HideAt } from '../hide-at/hide-at';
@@ -14,27 +16,9 @@ import { SideNav } from '../sidenav/sidenav';
 import { VerticalSpacing } from '../vertical-spacing';
 import { TopNav, TopNavProps } from './top-nav';
 
-const headerLanguages = [
-  { 'aria-label': 'Estonian', label: 'EST', locale: 'et' as const },
-  { 'aria-label': 'English', label: 'ENG', locale: 'en' as const },
-  { 'aria-label': 'Russian', label: 'RUS', locale: 'ru' as const },
-];
-
-const headerRepresentatives: Representative[] = [
-  { id: '1', name: 'Mari Maasikas', description: '47013010001', icon: { name: 'person', size: 24 } },
-  { id: '2', name: 'Juulia Sarapuu', description: '47013010002', icon: { name: 'supervised_user_circle', size: 24 } },
-  { id: '3', name: 'Marta Sarapuu', description: '47013010003', icon: { name: 'supervised_user_circle', size: 24 } },
-  { id: '4', name: 'Helgi Sarapuu', description: '47013010004', icon: { name: 'supervised_user_circle', size: 24 } },
-];
-
-const headerLogo = <img src="header-logo.svg" alt="Logo" />;
-
 /**
- * Shared mobile-drawer state between the meta-level Header (which renders the
- * hamburger in its `toggle` slot at smaller viewports) and every Template-
- * based `TopNav` story. Stories rendered via `Template` automatically
- * read this context — so when the viewport shrinks below the nav's
- * `mobileBreakpoint`, clicking the header's hamburger opens the nav's drawer.
+ * Mobile-menu state shared by the toggle the meta decorator renders and every `Template`-based
+ * story, so the toggle opens that story's menu below `mobileBreakpoint`.
  */
 const MobileNavStateContext = createContext<{
   open: boolean;
@@ -42,7 +26,13 @@ const MobileNavStateContext = createContext<{
 } | null>(null);
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.46.70?node-id=31693-133265&m=dev" target="_BLANK">Figma ↗</a><br />
+ * Keeps the navs on one page apart: a press inside one doesn't reach the others, which would take
+ * it for a press outside and close their submenu.
+ */
+const keepOtherNavsOpen = (event: React.MouseEvent) => event.stopPropagation();
+
+/**
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=33421-141352&m=dev" target="_BLANK">Figma ↗</a><br />
  * <a href="https://www.tedi.ee/1ee8444b7/p/033a20-top-navigation" target="_BLANK">Zeroheight ↗</a>
  */
 const meta: Meta<typeof TopNav> = {
@@ -55,35 +45,15 @@ const meta: Meta<typeof TopNav> = {
     'TopNav.Separator': TopNav.Separator,
   } as never,
   decorators: [
-    function MetaHeaderDecorator(Story, context) {
+    function MobileToggleDecorator(Story, context) {
       const [open, setOpen] = useState(false);
-      if (context.parameters?.noHeader) return <Story />;
+      if (context.parameters?.noToggle) return <Story />;
       return (
         <MobileNavStateContext.Provider value={{ open, setOpen }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <Header
-              toggle={
-                <HideAt md>
-                  <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />
-                </HideAt>
-              }
-            >
-              <Header.Logo logo={headerLogo} href="#" />
-              <Header.Center>{null}</Header.Center>
-              <Header.Actions>
-                <ShowAt lg>
-                  <Header.Role representatives={headerRepresentatives} label="Isikukood:" />
-                  <Separator axis="vertical" />
-                </ShowAt>
-                <Header.Language languages={headerLanguages} currentLanguage="EST" />
-                <ShowAt lg>
-                  <Separator axis="vertical" />
-                  <Header.Profile label="Minu profiil">
-                    <p style={{ margin: 0 }}>Profile menu content</p>
-                  </Header.Profile>
-                </ShowAt>
-              </Header.Actions>
-            </Header>
+          <div onMouseDown={keepOtherNavsOpen}>
+            <HideAt md>
+              <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} />
+            </HideAt>
             <Story />
           </div>
         </MobileNavStateContext.Provider>
@@ -92,9 +62,12 @@ const meta: Meta<typeof TopNav> = {
   ],
   parameters: {
     layout: 'fullscreen',
+    status: {
+      type: 'mobileViewDifference',
+    },
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.46.70?node-id=31693-133265&m=dev',
+      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=33421-141352&m=dev',
     },
   },
 };
@@ -117,23 +90,231 @@ const Template: StoryFn<TopNavProps> = (args) => {
   return <TopNav {...args} {...integratedProps} />;
 };
 
-/**
- * `submenuFit="content"` renders the mega-menu as an absolutely-positioned overlay, which
- * doesn't add page height — so it would float off the bottom of the Storybook canvas. This
- * decorator reserves room below the nav so the open panel is fully visible without scrolling.
- */
-const reserveSubmenuSpace: Decorator = (Story) => <div style={{ minHeight: '24rem' }}>{Story()}</div>;
+type SubmenuGroup = { title?: string; icon?: string; links: string[] };
+
+const marriage: SubmenuGroup = {
+  title: 'Abielu',
+  links: ['Abiellumine', 'Abielu lahutamine', 'Kooselu registreerimine'],
+};
+
+const familyGroups: SubmenuGroup[] = [
+  marriage,
+  {
+    title: 'Dokumendid',
+    links: [
+      'Perekonnasündmuse tõend ja abieluvõimetõend',
+      'Rahvastikuregistri väljavõte',
+      'Teatis ja perekonnaseisundi kinnitatud koopia',
+    ],
+  },
+  {
+    title: 'Lapse saamine',
+    links: ['Lapsendamine', 'Raseduse planeerimine', 'Viljatus ja kunstlik viljastamine'],
+  },
+  {
+    title: 'Sünnitus',
+    links: [
+      'Ennetähtaegse lapse sünd ja toetused',
+      'Erivajadusega lapse sünd',
+      'Kodusünnitus',
+      'Lapsest loobumine',
+      'Rasedus, rasedusega arvele võtmine ja sünnitus',
+    ],
+  },
+  {
+    title: 'Abi',
+    links: [
+      'Kohaliku omavalitsuse sotsiaalabi',
+      'Kohaliku omavalitsuse sünnitoetus',
+      'Lasteaiakoht ja selle taotlemine',
+    ],
+  },
+  {
+    title: 'Vanemas eas toimetulek',
+    links: ['Eakate toimetulek ja hoolekanne', 'Tervishoid vanemas eas'],
+  },
+  {
+    title: 'Elulised muutused',
+    links: ['Nime muutmine', 'Soo muutmine', 'Surma registreerimine ja matused', 'Lemmikloom'],
+  },
+];
+
+const documents: SubmenuGroup = {
+  title: 'Dokumendid',
+  links: ['Lastega perede nõustamine', 'Lapsendamine', 'Terviseprobleemiga laps'],
+};
+
+const renderGroups = (groups: SubmenuGroup[], selected?: string) => (
+  <>
+    {groups.map(({ title, icon, links }, index) => (
+      <TopNav.Group key={title ?? index} title={title} icon={icon}>
+        {links.map((link) => (
+          <TopNav.SubItem key={link} href="#" isActive={link === selected}>
+            {link}
+          </TopNav.SubItem>
+        ))}
+      </TopNav.Group>
+    ))}
+  </>
+);
+
+/** The bar of the examples; `submenu` turns "Perekond" into an open submenu item. */
+const familyItems = (submenu?: React.ReactNode) => (
+  <>
+    <TopNav.Item href="#">Avaleht</TopNav.Item>
+    {submenu ? (
+      <TopNav.Item isActive submenu={submenu}>
+        Perekond
+      </TopNav.Item>
+    ) : (
+      <TopNav.Item href="#" isActive>
+        Perekond
+      </TopNav.Item>
+    )}
+    <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
+    <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
+    <TopNav.Item href="#">Liiklus ja sõidukid</TopNav.Item>
+    <TopNav.Item href="#">Minu andmed</TopNav.Item>
+  </>
+);
+
+const itemList = (children: React.ReactNode) => (
+  <ul style={{ display: 'flex', listStyle: 'none', margin: 0, padding: 0 }}>{children}</ul>
+);
+
+const panelStyles = `
+  .story-top-nav-panel {
+    display: inline-flex;
+    padding: var(--layout-grid-gutters-16);
+    background-color: var(--navigation-horizontal-submenu-background);
+    border-radius: var(--card-radius-rounded);
+  }
+
+  @media (width < 576px) {
+    .story-top-nav-panel {
+      padding: var(--layout-grid-gutters-08);
+    }
+  }
+`;
+
+const submenuPanel = (children: React.ReactNode) => (
+  <>
+    <style>{panelStyles}</style>
+    <div className="story-top-nav-panel">{children}</div>
+  </>
+);
+
+const tableStyles = `
+  .story-top-nav-table {
+    display: grid;
+    grid-template-columns: minmax(8rem, 200px) minmax(max-content, 1fr);
+    overflow-x: auto;
+    background: var(--general-surface-primary);
+    border: var(--tedi-borders-01) solid var(--general-border-primary);
+    border-radius: var(--card-radius-rounded);
+  }
+
+  .story-top-nav-table__head,
+  .story-top-nav-table__cell {
+    display: flex;
+    align-items: center;
+    padding: var(--layout-grid-gutters-08) var(--layout-grid-gutters-16);
+    border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+  }
+
+  .story-top-nav-table__head {
+    font-size: var(--body-regular-size);
+    color: var(--general-text-secondary);
+    border-bottom-width: var(--tedi-borders-02);
+  }
+
+  .story-top-nav-table__cell {
+    padding-block: var(--layout-grid-gutters-16);
+  }
+
+  .story-top-nav-table__cell:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+
+  /* The component column takes the rest of the width, for a navigation that fills it. */
+  .story-top-nav-table--fill {
+    grid-template-columns: minmax(8rem, 200px) minmax(0, 1fr);
+  }
+
+  .story-top-nav-table--fill .story-top-nav-table__cell {
+    align-items: flex-start;
+  }
+
+  .story-top-nav-fill {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* A content-width submenu opens over the page, so its row grows to hold it while it is open. */
+  .story-top-nav-fill:has([data-name="top-nav-submenu"]) {
+    min-height: 15rem;
+  }
+
+  /* Narrow screens: the label above its example. */
+  @media (width < 576px) {
+    .story-top-nav-table,
+    .story-top-nav-table--fill {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .story-top-nav-table__head {
+      display: none;
+    }
+
+    .story-top-nav-table__cell:nth-child(odd) {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .story-top-nav-table__cell {
+      padding-inline: var(--layout-grid-gutters-08);
+    }
+
+    .story-top-nav-table__cell:nth-child(even) {
+      overflow-x: auto;
+    }
+  }
+`;
+
+const StoryTable = ({
+  head,
+  rows,
+  fill = false,
+}: {
+  head: string;
+  rows: Array<{ label: string; content: React.ReactNode }>;
+  fill?: boolean;
+}) => (
+  <>
+    <style>{tableStyles}</style>
+    <div className={fill ? 'story-top-nav-table story-top-nav-table--fill' : 'story-top-nav-table'}>
+      <div className="story-top-nav-table__head">{head}</div>
+      <div className="story-top-nav-table__head">Component</div>
+      {rows.map(({ label, content }) => (
+        <Fragment key={label}>
+          <div className="story-top-nav-table__cell">
+            <Tag color="secondary">{label}</Tag>
+          </div>
+          <div className="story-top-nav-table__cell">{content}</div>
+        </Fragment>
+      ))}
+    </div>
+  </>
+);
 
 export const Default: Story = {
   render: Template,
   args: {
-    ariaLabel: 'Primary',
+    ariaLabel: 'Peamenüü',
     children: (
       <>
         <TopNav.Item href="#">Avaleht</TopNav.Item>
-        <TopNav.Item href="#" isActive>
-          Perekond
-        </TopNav.Item>
+        <TopNav.Item submenu={renderGroups(familyGroups)}>Perekond</TopNav.Item>
         <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
         <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
         <TopNav.Item href="#">Liiklus ja sõidukid</TopNav.Item>
@@ -143,41 +324,65 @@ export const Default: Story = {
   },
 };
 
-export const WithIcons: Story = {
-  render: Template,
-  args: {
-    ariaLabel: 'Primary',
-    children: (
-      <>
-        <TopNav.Item href="#" icon="home" isActive>
-          Avaleht
-        </TopNav.Item>
-        <TopNav.Item href="#" icon="family_restroom">
-          Perekond
-        </TopNav.Item>
-        <TopNav.Item href="#" icon="payments">
-          Hüvitised
-        </TopNav.Item>
-        <TopNav.Item href="#" icon="work">
-          Töö
-        </TopNav.Item>
-        <TopNav.Item href="#" icon="folder_shared">
-          Minu andmed
-        </TopNav.Item>
-      </>
-    ),
-  },
+export const Properties: StoryObj = {
+  parameters: { noToggle: true, layout: 'padded' },
+  render: () => (
+    <StoryTable
+      head="Property"
+      rows={[
+        {
+          label: 'Show icon left',
+          content: itemList(
+            <TopNav.Item href="#" icon="home">
+              Töölaud
+            </TopNav.Item>
+          ),
+        },
+        {
+          label: 'Show icon right',
+          content: itemList(
+            <TopNav.Item href="#" iconRight="arrow_outward">
+              Haridus
+            </TopNav.Item>
+          ),
+        },
+        {
+          label: 'Has subitems',
+          content: itemList(
+            <TopNav.Item href="#" hasSubmenu>
+              Perekond
+            </TopNav.Item>
+          ),
+        },
+        {
+          label: 'Show slot start',
+          content: itemList(
+            <TopNav.Item href="#">
+              <StatusBadge color="success" icon="check" />
+              Isikuandmed
+            </TopNav.Item>
+          ),
+        },
+        {
+          label: 'Show slot end',
+          content: itemList(
+            <TopNav.Item href="#">
+              Töölaud <Tag>Uus</Tag>
+            </TopNav.Item>
+          ),
+        },
+      ]}
+    />
+  ),
 };
 
-export const WithSeparator: Story = {
+export const Separator: Story = {
   render: Template,
   args: {
-    ariaLabel: 'Primary',
+    ariaLabel: 'Peamenüü',
     children: (
       <>
-        <TopNav.Item href="#" isActive>
-          Töölaud
-        </TopNav.Item>
+        <TopNav.Item href="#">Töölaud</TopNav.Item>
         <TopNav.Item href="#">Minu taotlused</TopNav.Item>
         <TopNav.Item href="#">Minu dokumendid</TopNav.Item>
         <TopNav.Item href="#">Koolitused</TopNav.Item>
@@ -190,213 +395,257 @@ export const WithSeparator: Story = {
   },
 };
 
-export const CustomItemContent: Story = {
-  render: Template,
-  args: {
-    ariaLabel: 'Primary',
-    children: (
-      <>
-        <TopNav.Item href="#" isActive>
-          Töölaud
-        </TopNav.Item>
-        <TopNav.Item href="#" icon="mail">
-          Sõnumid <StatusBadge color="accent">3</StatusBadge>
-        </TopNav.Item>
-        <TopNav.Item href="#">
-          Taotlused <StatusBadge color="brand">Uus</StatusBadge>
-        </TopNav.Item>
-        <TopNav.Item href="#">Minu andmed</TopNav.Item>
-      </>
-    ),
-  },
+/**
+ * Keeps the submenu of an example open, as a press outside the nav would close it. The nav takes
+ * every press for one inside it; its item and Escape still close the submenu.
+ */
+const KeepOpen = ({ children, className }: { children: React.ReactNode; className?: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const keepOpen = (event: MouseEvent) => {
+      const nav = ref.current?.querySelector('[data-name="top-nav"]');
+      const path = event.composedPath();
+
+      if (nav) event.composedPath = () => [...path, nav];
+    };
+
+    document.addEventListener('mousedown', keepOpen, true);
+    return () => document.removeEventListener('mousedown', keepOpen, true);
+  }, []);
+
+  return (
+    <div ref={ref} className={className} onMouseDown={keepOtherNavsOpen}>
+      {children}
+    </div>
+  );
 };
 
-export const MenuOpen: Story = {
-  render: Template,
-  args: {
-    ariaLabel: 'Primary',
-    children: (
-      <>
-        <TopNav.Item href="#">Avaleht</TopNav.Item>
-        <TopNav.Item
-          isActive
-          submenu={
-            <>
-              <TopNav.Group title="Abielu">
-                <TopNav.SubItem href="#">Abiellumine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Abielu lahutamine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Kooselu registreerimine</TopNav.SubItem>
-              </TopNav.Group>
-              <TopNav.Group title="Dokumendid">
-                <TopNav.SubItem href="#">Perekonnasündmuse tõend ja abieluvõimetõend</TopNav.SubItem>
-                <TopNav.SubItem href="#">Rahvastikuregistri väljavõte</TopNav.SubItem>
-                <TopNav.SubItem href="#">Teatis ja perekonnaseisundi kinnitatud koopia</TopNav.SubItem>
-              </TopNav.Group>
-              <TopNav.Group title="Lapse saamine">
-                <TopNav.SubItem href="#">Lapsendamine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Raseduse planeerimine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Viljatus ja kunstlik viljastamine</TopNav.SubItem>
-              </TopNav.Group>
-              <TopNav.Group title="Sünnitus">
-                <TopNav.SubItem href="#">Ennetähtaegse lapse sünd ja toetused</TopNav.SubItem>
-                <TopNav.SubItem href="#">Erivajadusega lapse sünd</TopNav.SubItem>
-                <TopNav.SubItem href="#">Kodusünnitus</TopNav.SubItem>
-                <TopNav.SubItem href="#">Lapsest loobumine</TopNav.SubItem>
-              </TopNav.Group>
-              <TopNav.Group title="Abi">
-                <TopNav.SubItem href="#">Kohaliku omavalitsuse sotsiaalabi</TopNav.SubItem>
-                <TopNav.SubItem href="#">Kohaliku omavalitsuse sünnitoetus</TopNav.SubItem>
-                <TopNav.SubItem href="#">Lasteaiakoht ja selle taotlemine</TopNav.SubItem>
-              </TopNav.Group>
-            </>
-          }
-        >
-          Perekond
-        </TopNav.Item>
-        <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
-        <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
-        <TopNav.Item href="#">Liiklus ja sõidukid</TopNav.Item>
-        <TopNav.Item href="#">Minu andmed</TopNav.Item>
-      </>
-    ),
-  },
-};
+const submenuRow = (label: string, submenuFit: TopNavProps['submenuFit'], submenu: React.ReactNode) => ({
+  label,
+  content: (
+    <KeepOpen className="story-top-nav-fill">
+      <TopNav ariaLabel={label} mobileBreakpoint="xs" maxWidth="none" submenuFit={submenuFit}>
+        {familyItems(submenu)}
+      </TopNav>
+    </KeepOpen>
+  ),
+});
 
 /**
- * Overrides the default `maxWidth` (`'xxl'`) with a tighter `'lg'`.
+ * Below `md` the items are in the mobile menu, so the desktop examples give way to `mobile`, or to a note when a
+ * story has none.
  */
-export const ConstrainedInnerWidth: Story = {
-  render: Template,
-  args: {
-    ariaLabel: 'Primary',
-    maxWidth: 'lg',
-    children: (
-      <>
-        <TopNav.Item href="#">Avaleht</TopNav.Item>
-        <TopNav.Item
-          isActive
-          submenu={
-            <>
-              <TopNav.Group title="Abielu">
-                <TopNav.SubItem href="#">Abiellumine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Abielu lahutamine</TopNav.SubItem>
-              </TopNav.Group>
-              <TopNav.Group title="Dokumendid">
-                <TopNav.SubItem href="#">Lastega perede nõustamine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Lapsendamine</TopNav.SubItem>
-              </TopNav.Group>
-            </>
-          }
-        >
-          Perekond
-        </TopNav.Item>
-        <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
-        <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
-        <TopNav.Item href="#">Minu andmed</TopNav.Item>
-      </>
-    ),
-  },
+const DesktopOnly = ({
+  children,
+  subject = 'submenu',
+  mobile,
+}: {
+  children: React.ReactNode;
+  subject?: string;
+  mobile?: React.ReactNode;
+}) =>
+  !isBreakpointBelow(useBreakpoint(), 'md') ? (
+    <>{children}</>
+  ) : mobile ? (
+    <>{mobile}</>
+  ) : (
+    <Text color="secondary">This story shows the desktop {subject}. Open it on a screen at least 768px wide.</Text>
+  );
+
+export const Submenu: StoryObj = {
+  parameters: { noToggle: true, layout: 'padded' },
+  render: () => (
+    <DesktopOnly>
+      <StoryTable
+        fill
+        head="Submenu"
+        rows={[
+          submenuRow('Full width – 7 groups', 'full', renderGroups(familyGroups, 'Kooselu registreerimine')),
+          submenuRow('Full width – 5 groups', 'full', renderGroups(familyGroups.slice(0, 5), 'Abielu lahutamine')),
+          submenuRow('Content width – 2 groups', 'content', renderGroups([marriage, documents])),
+          submenuRow('Content width – 1 group, no title', 'content', renderGroups([{ links: marriage.links }])),
+        ]}
+      />
+    </DesktopOnly>
+  ),
 };
 
-/**
- * `submenuFit="content"` makes the panel only as wide as its content and aligns it directly under
- * the active item, instead of stretching to the full nav width. It is **not** a smaller / tighter
- * variant — the padding is identical to the default; only the width and horizontal position differ.
- */
-export const ContentWidthMegaMenu: Story = {
-  render: Template,
-  decorators: [reserveSubmenuSpace],
-  args: {
-    ariaLabel: 'Primary',
-    submenuFit: 'content',
-    children: (
-      <>
-        <TopNav.Item href="#">Avaleht</TopNav.Item>
-        <TopNav.Item
-          isActive
-          submenu={
-            <>
-              <TopNav.Group title="Abielu">
-                <TopNav.SubItem href="#">Abiellumine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Abielu lahutamine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Kooselu registreerimine</TopNav.SubItem>
-              </TopNav.Group>
-              <TopNav.Group title="Dokumendid">
-                <TopNav.SubItem href="#">Lastega perede nõustamine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Lapsendamine</TopNav.SubItem>
-                <TopNav.SubItem href="#">Terviseprobleemiga laps</TopNav.SubItem>
-              </TopNav.Group>
-            </>
-          }
-        >
-          Perekond
-        </TopNav.Item>
-        <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
-        <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
-        <TopNav.Item href="#">Liiklus ja sõidukid</TopNav.Item>
-        <TopNav.Item href="#">Minu andmed</TopNav.Item>
-      </>
-    ),
-  },
+export const ShowIcon: StoryObj = {
+  name: 'Show icon',
+  parameters: { noToggle: true, layout: 'padded' },
+  render: () => submenuPanel(renderGroups([{ ...marriage, icon: 'favorite' }])),
 };
 
+export const HasTitle: StoryObj = {
+  name: 'Has title',
+  parameters: { noToggle: true, layout: 'padded' },
+  render: () => (
+    <StoryTable
+      head="Has title"
+      rows={[
+        { label: 'True', content: submenuPanel(renderGroups([marriage])) },
+        { label: 'False', content: submenuPanel(renderGroups([{ links: marriage.links }])) },
+      ]}
+    />
+  ),
+};
+
+const responsivenessStyles = `
+  .story-top-nav-frame-area {
+    padding: var(--layout-grid-gutters-16);
+  }
+
+  .story-top-nav-frame {
+    display: block;
+    width: 375px;
+    height: 25rem;
+    border: var(--tedi-borders-01) solid var(--general-border-primary);
+  }
+
+  /* Below the mobile breakpoint: only the mobile page, across the whole screen. */
+  @media (width < 48rem) {
+    .story-top-nav-frame-area {
+      padding: 0;
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table {
+      display: block;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table > :not(:last-child) {
+      display: none;
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table > :last-child {
+      padding: 0;
+      overflow: visible;
+    }
+
+    .story-top-nav-frame {
+      width: 100%;
+      height: 100vh;
+      border: 0;
+    }
+  }
+`;
+
 /**
- * `TopNav.Group` without a `title` — the heading is omitted entirely. Shown here with the
- * content-width fit (`submenuFit="content"`).
+ * Below `mobileBreakpoint` the items move to the mobile menu, the same one the side navigation uses. The mobile row
+ * shows the page in a 375px wide frame; on a small screen the story shows only that page.
  */
-export const SubmenuGroupWithoutTitle: Story = {
-  render: Template,
-  decorators: [reserveSubmenuSpace],
-  args: {
-    ariaLabel: 'Primary',
-    submenuFit: 'content',
-    children: (
-      <>
-        <TopNav.Item href="#">Avaleht</TopNav.Item>
-        <TopNav.Item
-          isActive
-          submenu={
-            <TopNav.Group>
-              <TopNav.SubItem href="#">Abiellumine</TopNav.SubItem>
-              <TopNav.SubItem href="#">Abielu lahutamine</TopNav.SubItem>
-              <TopNav.SubItem href="#">Kooselu registreerimine</TopNav.SubItem>
-            </TopNav.Group>
-          }
-        >
-          Perekond
-        </TopNav.Item>
-        <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
-        <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
-        <TopNav.Item href="#">Liiklus ja sõidukid</TopNav.Item>
-        <TopNav.Item href="#">Minu andmed</TopNav.Item>
-      </>
-    ),
+export const Responsiveness: StoryObj = {
+  parameters: {
+    noToggle: true,
+    // axe cannot reach into the frame; the page in it is the "Responsiveness frame" story, which is checked as a
+    // story of its own.
+    a11y: { config: { rules: [{ id: 'frame-tested', enabled: false }] } },
   },
+  render: () => (
+    <div className="story-top-nav-frame-area">
+      <style>{responsivenessStyles}</style>
+      <StoryTable
+        fill
+        head="Mode"
+        rows={[
+          {
+            label: 'Desktop',
+            content: (
+              <div className="story-top-nav-fill">
+                <UsageExampleBlock ariaLabel="Peamenüü">{familyItems()}</UsageExampleBlock>
+              </div>
+            ),
+          },
+          {
+            label: 'Mobile',
+            content: (
+              <iframe
+                className="story-top-nav-frame"
+                title="Mobile"
+                src="iframe.html?id=tedi-ready-layout-topnav--responsiveness-frame&viewMode=story"
+              />
+            ),
+          },
+        ]}
+      />
+    </div>
+  ),
+};
+
+/** The page `Responsiveness` frames. */
+/** The frame is a page of its own, so it takes its theme from the page around it. */
+const FramedPage = ({ children }: { children: React.ReactNode }) => {
+  const theme = usePageTheme(window.parent.document);
+
+  return (
+    <FrameThemeContext.Provider value={theme}>
+      <div
+        className={`tedi-theme--${theme}`}
+        style={{ minHeight: '100vh', background: 'var(--general-surface-primary)' }}
+      >
+        {children}
+      </div>
+    </FrameThemeContext.Provider>
+  );
+};
+
+export const ResponsivenessFrame: StoryObj = {
+  name: 'Responsiveness frame',
+  tags: ['!dev', '!autodocs'],
+  parameters: { noToggle: true, layout: 'fullscreen' },
+  render: () => (
+    <FramedPage>
+      <UsageExampleBlock ariaLabel="Peamenüü" profileLabel="Profiil">
+        {familyItems()}
+      </UsageExampleBlock>
+    </FramedPage>
+  ),
 };
 
 const itemStateRows = ['Default', 'Hover', 'Active', 'Selected', 'Focus'] as const;
 type ItemStateRow = (typeof itemStateRows)[number];
 
-const itemColumns: Array<{ key: string; icon?: string; withSubmenu?: boolean }> = [
-  { key: 'plain' },
-  { key: 'with-icon', icon: 'home' },
-  { key: 'with-submenu', icon: 'home', withSubmenu: true },
+const itemColumns: Array<{ key: string; label: string; icon?: string; withSubmenu?: boolean }> = [
+  { key: 'plain', label: 'Avaleht' },
+  { key: 'with-icon', label: 'Töölaud', icon: 'home' },
+  { key: 'with-submenu', label: 'Perekond', icon: 'home', withSubmenu: true },
 ];
 
 const itemStateClass = (state: ItemStateRow, column: string) =>
   `tedi-sb-horiz-nav-item--${state.toLowerCase()}-${column}`;
 
-export const ItemStates: StoryObj = {
+const subItemStateClass = (state: ItemStateRow) => `tedi-sb-horiz-nav-subitem--${state.toLowerCase()}`;
+
+const statesStyles = `
+  .story-top-nav-title {
+    margin-bottom: var(--layout-grid-gutters-08);
+  }
+
+  .story-top-nav-table + .story-top-nav-title {
+    margin-top: var(--layout-grid-gutters-24);
+  }
+`;
+
+const StatesTitle = ({ children }: { children: string }) => (
+  <Heading element="h3" modifiers="h4" className="story-top-nav-title">
+    {children}
+  </Heading>
+);
+
+export const States: StoryObj = {
   render: () => (
-    <VerticalSpacing size={0.5}>
-      {itemStateRows.map((state) => (
-        <Row key={state}>
-          <Col width={2} className="flex align-items-center">
-            <Text modifiers="bold">{state}</Text>
-          </Col>
-          <Col className="flex align-items-center">
-            <ul style={{ display: 'flex', gap: '1rem', listStyle: 'none', margin: 0, padding: 0 }}>
-              {itemColumns.map(({ key, icon, withSubmenu }) => (
+    <>
+      <style>{statesStyles}</style>
+      <StatesTitle>Top navigation item</StatesTitle>
+      <StoryTable
+        head="State"
+        rows={itemStateRows.map((state) => ({
+          label: state,
+          content: (
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', listStyle: 'none', margin: 0, padding: 0 }}>
+              {itemColumns.map(({ key, label, icon, withSubmenu }) => (
                 <TopNav.Item
                   key={key}
                   href="#"
@@ -405,128 +654,311 @@ export const ItemStates: StoryObj = {
                   isActive={state === 'Selected'}
                   className={itemStateClass(state, key)}
                 >
-                  Item
+                  {label}
                 </TopNav.Item>
               ))}
             </ul>
-          </Col>
-        </Row>
-      ))}
-    </VerticalSpacing>
+          ),
+        }))}
+      />
+      <StatesTitle>Top navigation subitem</StatesTitle>
+      <StoryTable
+        head="State"
+        rows={itemStateRows.map((state) => ({
+          label: state,
+          content: submenuPanel(
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, width: '240px' }}>
+              <TopNav.SubItem href="#" isActive={state === 'Selected'} className={subItemStateClass(state)}>
+                Abiellumine
+              </TopNav.SubItem>
+            </ul>
+          ),
+        }))}
+      />
+      <StatesTitle>Top navigation subgroup</StatesTitle>
+      <StoryTable
+        head="State"
+        rows={[
+          {
+            label: 'Default',
+            content: submenuPanel(renderGroups([{ ...marriage, links: marriage.links.slice(0, 2) }])),
+          },
+        ]}
+      />
+    </>
   ),
   parameters: {
-    noHeader: true,
+    noToggle: true,
     layout: 'padded',
     pseudo: {
-      hover: itemColumns.map(({ key }) => `.${itemStateClass('Hover', key)}`),
-      active: itemColumns.map(({ key }) => `.${itemStateClass('Active', key)}`),
-      focusVisible: itemColumns.map(({ key }) => `.${itemStateClass('Focus', key)}`),
+      hover: [...itemColumns.map(({ key }) => `.${itemStateClass('Hover', key)}`), `.${subItemStateClass('Hover')}`],
+      active: [...itemColumns.map(({ key }) => `.${itemStateClass('Active', key)}`), `.${subItemStateClass('Active')}`],
+      focusVisible: [
+        ...itemColumns.map(({ key }) => `.${itemStateClass('Focus', key)}`),
+        `.${subItemStateClass('Focus')}`,
+      ],
     },
   },
 };
 
-const subItemStateClass = (state: ItemStateRow) => `tedi-sb-horiz-nav-subitem--${state.toLowerCase()}`;
+const headerLanguages = [
+  { 'aria-label': 'Estonian', label: 'EST', locale: 'et' as const },
+  { 'aria-label': 'English', label: 'ENG', locale: 'en' as const },
+  { 'aria-label': 'Russian', label: 'RUS', locale: 'ru' as const },
+];
 
-export const SubItemStates: StoryObj = {
+const headerRepresentatives: Representative[] = [
+  { id: '1', name: 'Mari Maasikas', description: '49504080934', icon: { name: 'person', size: 24 } },
+  { id: '2', name: 'Juulia Sarapuu', description: '62004122984', icon: { name: 'supervised_user_circle', size: 24 } },
+];
+
+/** The theme a page is painted in, read from its root element and kept up to date. */
+const usePageTheme = (page: Document) => {
+  const [theme, setTheme] = useState('default');
+
+  useEffect(() => {
+    const root = page.documentElement;
+    const read = () => setTheme(root.classList.contains('tedi-theme--dark') ? 'dark' : 'default');
+    const observer = new MutationObserver(read);
+
+    read();
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, [page]);
+
+  return theme;
+};
+
+/** The theme of a framed page, which differs from the one of its own document. */
+const FrameThemeContext = createContext<string | null>(null);
+
+/** A page header with the mobile menu toggle, above the navigation. */
+const UsageExampleBlock = ({
+  ariaLabel,
+  children,
+  keepOpen = false,
+  profileLabel = 'Minu profiil',
+}: {
+  ariaLabel: string;
+  children: React.ReactNode;
+  keepOpen?: boolean;
+  profileLabel?: string;
+}) => {
+  const [open, setOpen] = useState(false);
+  const pageTheme = usePageTheme(document);
+  const dark = (useContext(FrameThemeContext) ?? pageTheme) === 'dark';
+  const example = (
+    <>
+      <Header
+        toggle={
+          <HideAt md>
+            <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />
+          </HideAt>
+        }
+      >
+        <Header.Logo logo={<img src={dark ? 'header-logo-white.svg' : 'header-logo.svg'} alt="Logo" />} href="#" />
+        <Header.Center>{null}</Header.Center>
+        <Header.Actions>
+          <ShowAt lg>
+            <Header.Role representatives={headerRepresentatives} label="Isikukood:" />
+            <HeaderSeparator axis="vertical" />
+          </ShowAt>
+          <Header.Language languages={headerLanguages} currentLanguage="EST" />
+          <ShowAt lg>
+            <HeaderSeparator axis="vertical" />
+          </ShowAt>
+          <Header.Profile label={profileLabel}>
+            <Text>Mari Maasikas</Text>
+          </Header.Profile>
+        </Header.Actions>
+      </Header>
+      <TopNav ariaLabel={ariaLabel} isMobileOpen={open} onMenuToggle={setOpen}>
+        {children}
+      </TopNav>
+    </>
+  );
+
+  return keepOpen ? <KeepOpen>{example}</KeepOpen> : <div onMouseDown={keepOtherNavsOpen}>{example}</div>;
+};
+
+const usageExamples: Array<{ label: string; ariaLabel: string; keepOpen?: boolean; items: React.ReactNode }> = [
+  { label: 'Default', ariaLabel: 'Navigatsioon suletud', items: familyItems() },
+  {
+    label: 'With submenu',
+    ariaLabel: 'Alammenüü avatud',
+    keepOpen: true,
+    items: familyItems(renderGroups(familyGroups, 'Kooselu registreerimine')),
+  },
+  {
+    label: 'Icons left',
+    ariaLabel: 'Ikoonid vasakul',
+    items: (
+      <>
+        <TopNav.Item href="#" icon="home">
+          Töölaud
+        </TopNav.Item>
+        <TopNav.Item href="#" icon="list_alt">
+          Minu taotlused
+        </TopNav.Item>
+        <TopNav.Item href="#" icon="insert_chart">
+          Ülevaade
+        </TopNav.Item>
+      </>
+    ),
+  },
+  {
+    label: 'Icon right',
+    ariaLabel: 'Ikoon paremal',
+    items: (
+      <>
+        <TopNav.Item href="#">Töölaud</TopNav.Item>
+        <TopNav.Item href="#">Taotlused</TopNav.Item>
+        <TopNav.Item href="#">Dokumendid</TopNav.Item>
+        <TopNav.Item href="#" iconRight="arrow_outward">
+          Haridus
+        </TopNav.Item>
+      </>
+    ),
+  },
+  {
+    label: 'Slot end with tag',
+    ariaLabel: 'Silt lõpus',
+    items: (
+      <>
+        <TopNav.Item href="#">
+          Töölaud <Tag>Uus</Tag>
+        </TopNav.Item>
+        <TopNav.Item href="#">Taotlused</TopNav.Item>
+        <TopNav.Item href="#">Dokumendid</TopNav.Item>
+        <TopNav.Item href="#" iconRight="arrow_outward">
+          Haridus
+        </TopNav.Item>
+      </>
+    ),
+  },
+  {
+    label: 'Slot end with tags and counter',
+    ariaLabel: 'Sildid ja loendur lõpus',
+    items: (
+      <>
+        <TopNav.Item href="#">Töölaud</TopNav.Item>
+        <TopNav.Item href="#">
+          Isikuandmed{' '}
+          <StatusBadge color="success" icon="check">
+            Kinnitatud
+          </StatusBadge>
+        </TopNav.Item>
+        <TopNav.Item href="#">Dokumendid</TopNav.Item>
+        <TopNav.Item href="#">
+          Sõnumid <Tag>3</Tag>
+        </TopNav.Item>
+      </>
+    ),
+  },
+];
+
+const mobileExampleStyles = `
+  .story-top-nav-mobile-only,
+  .story-top-nav-mobile-example {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-grid-gutters-08);
+    align-items: flex-start;
+  }
+
+  .story-top-nav-mobile-only {
+    gap: var(--layout-grid-gutters-24);
+  }
+
+  .story-top-nav-mobile-example,
+  .story-top-nav-mobile-nav {
+    align-self: stretch;
+  }
+
+  /* The mobile menu in place, not over the page. */
+  .story-top-nav-mobile-nav > nav {
+    position: static;
+    width: 100%;
+    min-height: auto;
+  }
+`;
+
+export const UsageExample: StoryObj = {
+  name: 'Usage example',
+  parameters: { noToggle: true, layout: 'padded' },
   render: () => (
-    <div
-      style={{
-        padding: '1.5rem',
-        backgroundColor: 'var(--navigation-horizontal-submenu-background)',
-      }}
+    <DesktopOnly
+      subject="navigation"
+      mobile={
+        <div className="story-top-nav-mobile-only">
+          <style>{mobileExampleStyles}</style>
+          {usageExamples.map(({ label, ariaLabel, items }) => (
+            <div key={label} className="story-top-nav-mobile-example">
+              <Tag color="secondary">{label}</Tag>
+              <div className="story-top-nav-mobile-nav">
+                <TopNav
+                  ariaLabel={`${ariaLabel}, mobiil`}
+                  isMobileOpen
+                  onMenuToggle={() => undefined}
+                  showMobileOverlay={false}
+                >
+                  {items}
+                </TopNav>
+              </div>
+            </div>
+          ))}
+        </div>
+      }
     >
-      <VerticalSpacing size={0.5}>
-        {itemStateRows.map((state) => (
-          <Row key={state}>
-            <Col width={2} className="flex align-items-center">
-              <Text modifiers="bold" color="white">
-                {state}
-              </Text>
-            </Col>
-            <Col>
-              <ul style={{ listStyle: 'none', margin: 0, padding: 0, width: '240px' }}>
-                <TopNav.SubItem href="#" isActive={state === 'Selected'} className={subItemStateClass(state)}>
-                  Placeholder link
-                </TopNav.SubItem>
-              </ul>
-            </Col>
-          </Row>
+      <VerticalSpacing size={1}>
+        {usageExamples.map(({ label, ariaLabel, keepOpen, items }) => (
+          // A section, so that its header is not one more banner landmark of the page; framed to set it apart from
+          // the page in the dark theme too.
+          <section
+            key={label}
+            aria-label={label}
+            style={{
+              padding: 'var(--layout-grid-gutters-16)',
+              border: 'var(--tedi-borders-01) solid var(--general-border-primary)',
+              borderRadius: 'var(--card-radius-rounded)',
+            }}
+          >
+            <UsageExampleBlock ariaLabel={ariaLabel} keepOpen={keepOpen}>
+              {items}
+            </UsageExampleBlock>
+          </section>
         ))}
       </VerticalSpacing>
-    </div>
-  ),
-  parameters: {
-    noHeader: true,
-    layout: 'padded',
-    pseudo: {
-      hover: `.${subItemStateClass('Hover')}`,
-      active: `.${subItemStateClass('Active')}`,
-      focusVisible: `.${subItemStateClass('Focus')}`,
-    },
-  },
-};
-
-export const GroupVariants: StoryObj = {
-  parameters: { noHeader: true, layout: 'padded' },
-  render: () => (
-    <div
-      style={{
-        padding: '1.5rem',
-        backgroundColor: 'var(--navigation-horizontal-submenu-background)',
-      }}
-    >
-      <VerticalSpacing size={1.5}>
-        <Row>
-          <Col width={2} className="flex align-items-center">
-            <Text modifiers="bold" color="white">
-              Default
-            </Text>
-          </Col>
-          <Col>
-            <TopNav.Group title="Abielu">
-              <TopNav.SubItem href="#">Abiellumine</TopNav.SubItem>
-              <TopNav.SubItem href="#">Abielu lahutamine</TopNav.SubItem>
-              <TopNav.SubItem href="#">Kooselu registreerimine</TopNav.SubItem>
-            </TopNav.Group>
-          </Col>
-        </Row>
-        <Row>
-          <Col width={2} className="flex align-items-center">
-            <Text modifiers="bold" color="white">
-              With icon
-            </Text>
-          </Col>
-          <Col>
-            <TopNav.Group title="Abielu" icon="favorite_border">
-              <TopNav.SubItem href="#">Abiellumine</TopNav.SubItem>
-              <TopNav.SubItem href="#">Abielu lahutamine</TopNav.SubItem>
-              <TopNav.SubItem href="#">Kooselu registreerimine</TopNav.SubItem>
-            </TopNav.Group>
-          </Col>
-        </Row>
-      </VerticalSpacing>
-    </div>
+    </DesktopOnly>
   ),
 };
 
 /**
- * Forces mobile mode (`mobileBreakpoint="xxl"`) so the drawer + header toggle
+ * Overrides the default `maxWidth` (`'xxl'`) with a tighter `'lg'`.
+ */
+export const ConstrainedInnerWidth: Story = {
+  name: 'Constrained inner width',
+  render: Template,
+  args: {
+    ariaLabel: 'Peamenüü',
+    maxWidth: 'lg',
+    children: familyItems(renderGroups([marriage, documents])),
+  },
+};
+
+/**
+ * Forces mobile mode (`mobileBreakpoint="xxl"`) so the drawer + toggle
  * interaction is visible on a desktop canvas without resizing.
  */
 export const ControlledMobile: Story = {
-  parameters: { noHeader: true },
+  name: 'Controlled mobile',
+  parameters: { noToggle: true },
   render: function ControlledMobile() {
     const [open, setOpen] = useState(false);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <Header toggle={<SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />}>
-          <Header.Logo logo={headerLogo} href="#" />
-          <Header.Center>{null}</Header.Center>
-          <Header.Actions>
-            <Header.Language languages={headerLanguages} currentLanguage="EST" />
-          </Header.Actions>
-        </Header>
-        <TopNav ariaLabel="Primary" mobileBreakpoint="xxl" isMobileOpen={open} onMenuToggle={setOpen}>
+      <div>
+        <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} />
+        <TopNav ariaLabel="Peamenüü" mobileBreakpoint="xxl" isMobileOpen={open} onMenuToggle={setOpen}>
           <TopNav.Item href="#" isActive>
             Avaleht
           </TopNav.Item>
@@ -538,8 +970,8 @@ export const ControlledMobile: Story = {
   },
 };
 
-const stickyDemoNav = (
-  <TopNav ariaLabel="Primary">
+const stickyDemoItems = (
+  <>
     <TopNav.Item href="#" isActive>
       Avaleht
     </TopNav.Item>
@@ -547,8 +979,10 @@ const stickyDemoNav = (
     <TopNav.Item href="#">Hüvitised ja toetused</TopNav.Item>
     <TopNav.Item href="#">Töö ja töösuhted</TopNav.Item>
     <TopNav.Item href="#">Minu andmed</TopNav.Item>
-  </TopNav>
+  </>
 );
+
+const stickyDemoNav = <TopNav ariaLabel="Peamenüü">{stickyDemoItems}</TopNav>;
 
 const stickyDemoFiller = (
   <VerticalSpacing size={1}>
@@ -562,38 +996,37 @@ const stickyDemoFiller = (
 );
 
 /**
- * Wrap the nav in a `position: sticky; top: 0` container to pin it.
- *
- * **Note:** below `mobileBreakpoint` the bar collapses into the mobile drawer,
- * so the sticky demo isn't meaningful on a mobile viewport — preview this on
- * desktop.
+ * Sticking is left to the page, so the navigation can stick together with the header: put them in a
+ * `position: sticky` container.
  */
 export const Sticky: StoryObj = {
-  parameters: { noHeader: true },
+  parameters: { noToggle: true, docs: { story: { inline: false, height: '24rem' } } },
   render: () => (
-    <div style={{ height: '600px', overflowY: 'auto', border: '1px dashed var(--general-border-primary)' }}>
-      <div style={{ position: 'sticky', top: 0, zIndex: 10 }}>{stickyDemoNav}</div>
+    <>
+      <div style={{ position: 'sticky', top: 0, zIndex: 10 }}>
+        <UsageExampleBlock ariaLabel="Peamenüü" profileLabel="Profiil">
+          {stickyDemoItems}
+        </UsageExampleBlock>
+      </div>
       <div style={{ padding: '1.5rem' }}>{stickyDemoFiller}</div>
-    </div>
+    </>
   ),
 };
 
 /**
- * Pin via `Affix` once the nav reaches the top of the viewport.
- *
- * **Note:** below `mobileBreakpoint` the bar collapses into the mobile drawer,
- * so the sticky demo isn't meaningful on a mobile viewport — preview this on
- * desktop.
+ * Pin via `Affix` once the nav reaches the top of the viewport. Below `mobileBreakpoint` the bar is the mobile
+ * menu and nothing sticks, so a small screen shows a note instead.
  */
 export const StickyOnScroll: StoryObj = {
-  parameters: { noHeader: true },
+  name: 'Sticky on scroll',
+  parameters: { noToggle: true, docs: { story: { inline: false, height: '24rem' } } },
   render: () => (
-    <div style={{ height: '600px', overflowY: 'auto', border: '1px dashed var(--general-border-primary)' }}>
+    <DesktopOnly subject="navigation">
       <div style={{ padding: '1.5rem' }}>
         <Text>Scroll down — once the nav reaches the top of the viewport it sticks via `Affix`.</Text>
       </div>
       <Affix top={0}>{stickyDemoNav}</Affix>
       <div style={{ padding: '1.5rem' }}>{stickyDemoFiller}</div>
-    </div>
+    </DesktopOnly>
   ),
 };

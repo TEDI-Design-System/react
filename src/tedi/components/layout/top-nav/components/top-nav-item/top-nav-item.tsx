@@ -38,6 +38,11 @@ type TopNavItemOwnProps = {
    */
   icon?: string | IconWithoutBackgroundProps;
   /**
+   * Optional trailing icon, e.g. `arrow_outward` for an external link — material-symbol name or
+   * full `IconWithoutBackgroundProps`.
+   */
+  iconRight?: string | IconWithoutBackgroundProps;
+  /**
    * Marks this item as the current page. Renders `aria-current="page"`,
    * applies the active visual, and (when the item has a submenu) surfaces
    * the mega-menu panel below the bar.
@@ -59,13 +64,25 @@ type TopNavItemOwnProps = {
    * Additional class name applied to the trigger element.
    */
   className?: string;
-  /** @internal Set by the parent to indicate the item carries submenu content. */
+  /**
+   * Set by `TopNav`: the item carries submenu content.
+   * @internal
+   */
   hasSubmenu?: boolean;
-  /** @internal When true and the submenu is open, render the submenu inside this `<li>` instead of as a full-width panel. */
+  /**
+   * Set by `TopNav`: renders the open submenu inside this `<li>` instead of as a full-width panel.
+   * @internal
+   */
   renderSubmenuInline?: boolean;
-  /** @internal Parent-controlled submenu visibility. Defaults to `isActive` when undefined (standalone use / link items). */
+  /**
+   * Set by `TopNav`: whether the submenu is open. Follows `isActive` when undefined (standalone use, link items).
+   * @internal
+   */
   isSubmenuOpen?: boolean;
-  /** @internal Shared id used to link the toggle button (`aria-controls`) to the submenu panel (`id`). */
+  /**
+   * Set by `TopNav`: id that links the toggle button (`aria-controls`) to the submenu panel.
+   * @internal
+   */
   panelId?: string;
 };
 
@@ -82,6 +99,7 @@ const TopNavItemComponent = forwardRef(
       children,
       href,
       icon,
+      iconRight,
       isActive = false,
       hasSubmenu = false,
       disabled = false,
@@ -145,13 +163,24 @@ const TopNavItemComponent = forwardRef(
         <Component {...componentProps}>
           {icon && (
             <Icon
-              className={styles['tedi-top-nav__icon']}
               {...(typeof icon === 'string' ? { name: icon } : icon)}
+              className={cn(styles['tedi-top-nav__icon'], typeof icon === 'string' ? undefined : icon.className)}
               size={typeof icon === 'string' ? 18 : icon.size ?? 18}
               color="inherit"
             />
           )}
           {children}
+          {iconRight && (
+            <Icon
+              {...(typeof iconRight === 'string' ? { name: iconRight } : iconRight)}
+              className={cn(
+                styles['tedi-top-nav__icon'],
+                typeof iconRight === 'string' ? undefined : iconRight.className
+              )}
+              size={typeof iconRight === 'string' ? 18 : iconRight.size ?? 18}
+              color="inherit"
+            />
+          )}
           {hasSubmenu && (
             <Icon
               className={cn(styles['tedi-top-nav__icon'], styles['tedi-top-nav__chevron'], {

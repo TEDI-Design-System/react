@@ -183,6 +183,86 @@ describe('TopNav', () => {
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
   });
 
+  it('reports the mobile drawer closing through `onMenuToggle` when it is controlled', () => {
+    setBreakpoint('sm');
+    const onMenuToggle = jest.fn();
+    render(
+      <TopNav ariaLabel="Primary" isMobileOpen onMenuToggle={onMenuToggle}>
+        <TopNav.Item href="/">Dashboard</TopNav.Item>
+      </TopNav>
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
+
+    expect(onMenuToggle).toHaveBeenCalledTimes(1);
+    expect(onMenuToggle).toHaveBeenCalledWith(false);
+  });
+
+  it('marks the active sub-item as the current page', () => {
+    render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item
+          isActive
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/a" isActive>
+                Active
+              </TopNav.SubItem>
+              <TopNav.SubItem href="/b">Other</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    expect(screen.getByRole('link', { name: 'Active' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Other' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('renders `iconRight` after the label in the mobile drawer', () => {
+    setBreakpoint('sm');
+    render(
+      <TopNav ariaLabel="Primary" isMobileOpen>
+        <TopNav.Item href="/">Dashboard</TopNav.Item>
+        <TopNav.Item href="/education" iconRight="arrow_outward">
+          Education
+        </TopNav.Item>
+        <TopNav.Item href="/docs" iconRight={{ name: 'open_in_new' }}>
+          Docs
+        </TopNav.Item>
+      </TopNav>
+    );
+    const icons = screen.getAllByRole('img', { hidden: true }).map((icon) => icon.textContent);
+    expect(icons).toEqual(['arrow_outward', 'open_in_new']);
+    expect(screen.getByRole('link', { name: /Education/ })).toHaveTextContent('Educationarrow_outward');
+  });
+
+  it('keeps the icon class in the mobile drawer and leaves `iconRight` off an item with a submenu', () => {
+    setBreakpoint('sm');
+    const { container } = render(
+      <TopNav ariaLabel="Primary" isMobileOpen>
+        <TopNav.Item href="/docs" iconRight={{ name: 'open_in_new', className: 'own' }}>
+          Docs
+        </TopNav.Item>
+        <TopNav.Item
+          iconRight="arrow_outward"
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/a">A</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    expect(screen.getByText('open_in_new')).toHaveClass('tedi-top-nav__mobile-icon', 'own');
+    expect(container).not.toHaveTextContent('arrow_outward');
+  });
+
   it('passes submenu groups and sub-items into the mobile drawer', () => {
     setBreakpoint('sm');
     render(
@@ -306,6 +386,75 @@ describe('TopNav', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Family/ }));
     expect(container.querySelector('.tedi-top-nav__chevron')).not.toHaveClass('tedi-top-nav__chevron--open');
+  });
+
+  it('leads Tab from the submenu button into the full-width panel and on to the next item', () => {
+    render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item href="/">Home</TopNav.Item>
+        <TopNav.Item
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/a">First</TopNav.SubItem>
+              <TopNav.SubItem href="/b">Last</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+        <TopNav.Item href="/next">Next</TopNav.Item>
+      </TopNav>
+    );
+
+    const trigger = screen.getByRole('button', { name: /Family/ });
+    fireEvent.click(trigger);
+
+    const first = screen.getByRole('link', { name: 'First' });
+    const last = screen.getByRole('link', { name: 'Last' });
+    const next = screen.getByRole('link', { name: 'Next' });
+    const tab = (from: HTMLElement, shiftKey = false) => {
+      from.focus();
+      return fireEvent.keyDown(from, { key: 'Tab', shiftKey });
+    };
+
+    // fireEvent returns false when the event's default was prevented.
+    expect(tab(trigger)).toBe(false);
+    expect(first).toHaveFocus();
+
+    tab(first, true);
+    expect(trigger).toHaveFocus();
+
+    tab(last);
+    expect(next).toHaveFocus();
+
+    tab(next, true);
+    expect(last).toHaveFocus();
+
+    expect(tab(first)).toBe(true);
+    expect(first).toHaveFocus();
+  });
+
+  it('leaves Tab alone in the content-width submenu', () => {
+    render(
+      <TopNav ariaLabel="Primary" submenuFit="content">
+        <TopNav.Item
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/a">First</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    const trigger = screen.getByRole('button', { name: /Family/ });
+    fireEvent.click(trigger);
+    trigger.focus();
+
+    expect(fireEvent.keyDown(trigger, { key: 'Tab' })).toBe(true);
+    expect(trigger).toHaveFocus();
   });
 
   it('closes the open submenu when a sub-item link is activated (navigation)', () => {
@@ -434,6 +583,59 @@ describe('TopNav', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('ignores Escape while focus is in another part of the page', () => {
+    render(
+      <>
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item
+            submenu={
+              <TopNav.Group title="More">
+                <TopNav.SubItem href="/m">Item</TopNav.SubItem>
+              </TopNav.Group>
+            }
+          >
+            Family
+          </TopNav.Item>
+        </TopNav>
+        <button type="button">Outside</button>
+      </>
+    );
+    const trigger = screen.getByRole('button', { name: /Family/ });
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    fireEvent.click(trigger);
+    outside.focus();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(outside).toHaveFocus();
+  });
+
+  it('ignores an Escape that was already handled', () => {
+    render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/m">Item</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+    const trigger = screen.getByRole('button', { name: /Family/ });
+    fireEvent.click(trigger);
+    screen.getByRole('link', { name: 'Item' }).focus();
+
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true });
+    event.preventDefault();
+    document.dispatchEvent(event);
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('renders the Group title with the requested heading level', () => {
@@ -705,6 +907,70 @@ describe('TopNav', () => {
       expect(container.querySelector('[data-name="icon"]')).toBeInTheDocument();
     });
 
+    it('renders `iconRight` after the label and before the chevron, at size 18 by default', () => {
+      const { container, rerender } = render(
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item href="/" iconRight="arrow_outward">
+            Home
+          </TopNav.Item>
+        </TopNav>
+      );
+      expect(screen.getByRole('link', { name: /Home/ })).toHaveTextContent('Homearrow_outward');
+      expect(container.querySelector('[data-name="icon"]')).toHaveClass('tedi-icon--size-18');
+
+      rerender(
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item href="/" iconRight={{ name: 'arrow_outward', size: 24 }}>
+            Home
+          </TopNav.Item>
+        </TopNav>
+      );
+      expect(container.querySelector('[data-name="icon"]')).toHaveClass('tedi-icon--size-24');
+
+      rerender(
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item href="/" iconRight={{ name: 'arrow_outward' }}>
+            Home
+          </TopNav.Item>
+        </TopNav>
+      );
+      expect(container.querySelector('[data-name="icon"]')).toHaveClass('tedi-icon--size-18');
+
+      rerender(
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item
+            iconRight="arrow_outward"
+            submenu={
+              <TopNav.Group>
+                <TopNav.SubItem href="/a">A</TopNav.SubItem>
+              </TopNav.Group>
+            }
+          >
+            Home
+          </TopNav.Item>
+        </TopNav>
+      );
+      expect(screen.getByRole('button', { name: /Home/ })).toHaveTextContent('Homearrow_outwardkeyboard_arrow_down');
+    });
+
+    it('keeps its own icon class when an icon object brings a `className`', () => {
+      const { container } = render(
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item
+            href="/"
+            icon={{ name: 'home', className: 'own-left' }}
+            iconRight={{ name: 'arrow_outward', className: 'own-right' }}
+          >
+            Home
+          </TopNav.Item>
+        </TopNav>
+      );
+      const [left, right] = Array.from(container.querySelectorAll('[data-name="icon"]'));
+
+      expect(left).toHaveClass('tedi-top-nav__icon', 'own-left');
+      expect(right).toHaveClass('tedi-top-nav__icon', 'own-right');
+    });
+
     it('falls back to size 18 when `icon` is an object without `size`', () => {
       const { container } = render(
         <TopNav ariaLabel="Primary">
@@ -713,7 +979,7 @@ describe('TopNav', () => {
           </TopNav.Item>
         </TopNav>
       );
-      expect(container.querySelector('[data-name="icon"]')).toBeInTheDocument();
+      expect(container.querySelector('[data-name="icon"]')).toHaveClass('tedi-icon--size-18');
     });
 
     // Direct render (bypassing parent's cloneElement) exercises the default
@@ -819,7 +1085,7 @@ describe('TopNav', () => {
       expect(heading.querySelector('[data-name="icon"]')).toBeInTheDocument();
     });
 
-    it('falls back to size 16 when icon object omits `size`', () => {
+    it('falls back to size 18 when icon object omits `size`', () => {
       render(
         <TopNav ariaLabel="Primary">
           <TopNav.Item
@@ -834,7 +1100,9 @@ describe('TopNav', () => {
           </TopNav.Item>
         </TopNav>
       );
-      expect(screen.getByRole('heading', { name: /Marriage/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Marriage/ }).querySelector('[data-name="icon"]')).toHaveClass(
+        'tedi-icon--size-18'
+      );
     });
 
     it('does not render the icon when `title` is omitted (icon ignored without title)', () => {
