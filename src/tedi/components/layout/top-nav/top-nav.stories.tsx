@@ -933,43 +933,6 @@ export const UsageExample: StoryObj = {
   ),
 };
 
-/**
- * Overrides the default `maxWidth` (`'xxl'`) with a tighter `'lg'`.
- */
-export const ConstrainedInnerWidth: Story = {
-  name: 'Constrained inner width',
-  render: Template,
-  args: {
-    ariaLabel: 'Peamenüü',
-    maxWidth: 'lg',
-    children: familyItems(renderGroups([marriage, documents])),
-  },
-};
-
-/**
- * Forces mobile mode (`mobileBreakpoint="xxl"`) so the drawer + toggle
- * interaction is visible on a desktop canvas without resizing.
- */
-export const ControlledMobile: Story = {
-  name: 'Controlled mobile',
-  parameters: { noToggle: true },
-  render: function ControlledMobile() {
-    const [open, setOpen] = useState(false);
-    return (
-      <div>
-        <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} />
-        <TopNav ariaLabel="Peamenüü" mobileBreakpoint="xxl" isMobileOpen={open} onMenuToggle={setOpen}>
-          <TopNav.Item href="#" isActive>
-            Avaleht
-          </TopNav.Item>
-          <TopNav.Item href="#">Perekond</TopNav.Item>
-          <TopNav.Item href="#">Hüvitised</TopNav.Item>
-        </TopNav>
-      </div>
-    );
-  },
-};
-
 const stickyDemoItems = (
   <>
     <TopNav.Item href="#" isActive>
