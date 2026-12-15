@@ -329,11 +329,7 @@ export const TableCard = (props: TableCardProps): JSX.Element => {
             [styles['tedi-table-card__header--select-title']]: titleAsSelectionLabel,
           })}
         >
-          {titleAsSelectionLabel ? (
-            <HeadingTag className={styles['tedi-table-card__heading']}>{selectionCheckbox}</HeadingTag>
-          ) : (
-            selectionCheckbox
-          )}
+          {!titleAsSelectionLabel && selectionCheckbox}
           {collapsible ? (
             <div ref={headerRowRef} className={styles['tedi-table-card__collapse-row']}>
               <span className={styles['tedi-table-card__title-group']}>
@@ -368,7 +364,10 @@ export const TableCard = (props: TableCardProps): JSX.Element => {
               />
             </div>
           ) : (
-            <>
+            <div className={styles['tedi-table-card__header-main']}>
+              {titleAsSelectionLabel && (
+                <HeadingTag className={styles['tedi-table-card__heading']}>{selectionCheckbox}</HeadingTag>
+              )}
               {(title || subtitle) && !titleAsSelectionLabel && (
                 <span className={styles['tedi-table-card__title-group']}>
                   {title && (
@@ -390,7 +389,7 @@ export const TableCard = (props: TableCardProps): JSX.Element => {
                 </span>
               )}
               {endSlot && <div className={styles['tedi-table-card__end-slot']}>{endSlot}</div>}
-            </>
+            </div>
           )}
         </Card.Content>
       )}

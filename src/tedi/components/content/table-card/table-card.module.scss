@@ -10,8 +10,21 @@
 
   &__header {
     display: flex;
+    gap: var(--layout-grid-gutters-08);
+    align-items: center;
+  }
+
+  // A checkbox without a visible label adds no spacing of its own; the header gap follows it.
+  &__header > [data-name='check'] {
+    --form-checkbox-radio-inner-spacing: 0;
+  }
+
+  &__header-main {
+    display: flex;
+    flex: 1;
     gap: var(--layout-grid-gutters-12);
     align-items: center;
+    min-width: 0;
   }
 
   &__header--select-title [data-name='check'] {
