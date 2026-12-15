@@ -4,9 +4,14 @@ import React from 'react';
 import { FileUploadFile } from '../../../helpers';
 import { Text } from '../../base/typography/text/text';
 import Button from '../../buttons/button/button';
-import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
-import { ExampleCard, ExampleSteps, FieldWidth, PropertyTable } from '../file-upload/examples/property-table';
+import {
+  ExampleCard,
+  ExampleSteps,
+  FieldWidth,
+  halfWidthClassName,
+  PropertyTable,
+} from '../file-upload/examples/property-table';
 import { SelectOnLoad } from '../file-upload/examples/select-on-load';
 import { Select } from '../select/select';
 import Textarea from '../textarea/textarea';
@@ -283,12 +288,12 @@ const progressByFile: Record<string, number> = { '3': 64 };
   ),
 };
 
-const stateRows: Array<{ id: string; label: string; className?: string; props?: Partial<FileDropzoneProps> }> = [
+const stateRows: Array<{ id: string; label: string; zoneClassName?: string; props?: Partial<FileDropzoneProps> }> = [
   { id: 'default', label: 'Default' },
-  { id: 'hover', label: 'Hover', className: 'dz-hover' },
-  { id: 'active', label: 'Active', className: 'dz-active' },
-  { id: 'focus', label: 'Focus', className: 'dz-focus' },
-  { id: 'drop-over', label: 'Drop over', className: styles['tedi-file-dropzone--drop-over'] },
+  { id: 'hover', label: 'Hover', zoneClassName: 'dz-hover' },
+  { id: 'active', label: 'Active', zoneClassName: 'dz-active' },
+  { id: 'focus', label: 'Focus', zoneClassName: 'dz-focus' },
+  { id: 'drop-over', label: 'Drop over', zoneClassName: styles['tedi-file-dropzone--drop-over'] },
   {
     id: 'error',
     label: 'Error',
@@ -301,10 +306,16 @@ export const States: Story = {
   render: () => (
     <PropertyTable
       property="State"
-      rows={stateRows.map(({ id, label, className, props }) => ({
+      rows={stateRows.map(({ id, label, zoneClassName, props }) => ({
         value: label,
         content: (
-          <FileDropzone id={`state-${id}`} name={`state-${id}`} maxSize={MAX_SIZE} className={className} {...props} />
+          <FileDropzone
+            id={`state-${id}`}
+            name={`state-${id}`}
+            maxSize={MAX_SIZE}
+            zoneClassName={zoneClassName}
+            {...props}
+          />
         ),
         width: 'field',
       }))}
@@ -359,19 +370,16 @@ export const UsageExample: Story = {
       </Text>
       <Select id="usage-example-service" label="Teenus" options={services} required />
       <Textarea id="usage-example-description" label="Lühikirjeldus" />
-      <Row gutterX={3}>
-        <Col md={6}>
-          <FileDropzone
-            id="usage-example-files"
-            name="usage-example-files"
-            label="Manused"
-            hideLabel
-            multiple
-            maxSize={MAX_SIZE}
-            defaultFiles={usageFiles}
-          />
-        </Col>
-      </Row>
+      <FileDropzone
+        id="usage-example-files"
+        name="usage-example-files"
+        label="Manused"
+        hideLabel
+        multiple
+        maxSize={MAX_SIZE}
+        defaultFiles={usageFiles}
+        zoneClassName={halfWidthClassName}
+      />
     </VerticalSpacing>
   ),
 };
@@ -414,7 +422,7 @@ export const UploadFlow: Story = {
               name="flow-drop-over"
               multiple
               maxSize={MAX_SIZE}
-              className={styles['tedi-file-dropzone--drop-over']}
+              zoneClassName={styles['tedi-file-dropzone--drop-over']}
             />
           ),
           width: 'field',

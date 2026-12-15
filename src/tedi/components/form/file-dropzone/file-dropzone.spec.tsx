@@ -64,6 +64,18 @@ describe('FileDropzone', () => {
     expect(screen.getByText('Upload File')).toBeInTheDocument();
   });
 
+  it('puts className on the root and zoneClassName on the drop zone alone', () => {
+    const { container } = render(
+      <FileDropzone id="classes" name="file" label="Upload File" className="own-root" zoneClassName="own-zone" />
+    );
+    const zone = screen.getByRole('button', { name: /Upload File/ });
+
+    expect(container.firstElementChild).toHaveClass('own-root');
+    expect(zone).toHaveClass('own-zone');
+    expect(zone).not.toHaveClass('own-root');
+    expect(container.firstElementChild).not.toHaveClass('own-zone');
+  });
+
   it('renders the dropzone with a helper text', () => {
     render(<FileDropzone id="2" name="file" label="Upload File" helper={{ text: 'Helper text' }} />);
     expect(screen.getByText('Helper text')).toBeInTheDocument();

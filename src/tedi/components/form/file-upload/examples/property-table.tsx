@@ -48,6 +48,9 @@ export const ExampleCard = ({ children }: { children: React.ReactNode }): JSX.El
   <div className={styles['example-steps__card']}>{children}</div>
 );
 
+/** Half a form's width, for an element inside a component, such as FileDropzone's `zoneClassName`. */
+export const halfWidthClassName = styles['example-half-width'];
+
 /** Gives a form field Figma's example width, 400px, or less on a narrow screen. */
 export const FieldWidth = ({ children }: { children: React.ReactNode }): JSX.Element => (
   <div className={styles['property-table__field']}>{children}</div>

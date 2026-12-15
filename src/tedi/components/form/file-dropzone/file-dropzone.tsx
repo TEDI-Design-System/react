@@ -30,9 +30,15 @@ export interface FileDropzoneProps extends UseFileUploadProps, UseFileUploadDupl
    */
   id?: string;
   /**
-   * Additional CSS class names to apply to the dropzone for custom styling
+   * Class names for the component's root element, which holds the label, drop zone, messages and
+   * file list.
    */
   className?: string;
+  /**
+   * Class names for the drop zone alone, not its label, file list or messages. Use it to make the
+   * zone narrower while the files keep the full width.
+   */
+  zoneClassName?: string;
   /**
    * The name attribute for the file input, used for form submission and identifying the field.
    */
@@ -120,6 +126,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     hideLabel = false,
     instructions = getLabel('file-dropzone.instructions'),
     className,
+    zoneClassName,
     disabled = false,
     hint,
     error,
@@ -265,12 +272,12 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     { [styles['tedi-file-dropzone--invalid']]: feedback.invalid },
     { [styles['tedi-file-dropzone--valid']]: !!feedback.success },
     { [styles['tedi-file-dropzone--drop-over']]: isDragActive },
-    className
+    zoneClassName
   );
 
   // One root, so a parent's spacing treats the field, its hint and its files as one item.
   return (
-    <div data-name="file-dropzone">
+    <div data-name="file-dropzone" className={className}>
       {label && (
         <div>
           <Label

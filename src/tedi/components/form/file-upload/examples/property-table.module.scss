@@ -113,3 +113,12 @@
   border: var(--tedi-borders-01) solid var(--general-border-primary);
   border-radius: var(--card-radius-rounded);
 }
+
+// Half a form's width with Figma's 16px gap between halves, full width on phones.
+.example-half-width {
+  width: calc(50% - var(--layout-grid-gutters-08));
+
+  @include breakpoints.media-breakpoint-down(md) {
+    width: 100%;
+  }
+}
