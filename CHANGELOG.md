@@ -1,3 +1,10 @@
+# [22.0.0-rc.9](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.8...react-22.0.0-rc.9) (2026-12-15)
+
+
+### Bug Fixes
+
+* **button:** restrict visual type and color pairs [#1221](https://github.com/TEDI-Design-System/react/issues/1221) ([#1235](https://github.com/TEDI-Design-System/react/issues/1235)) ([ebd3d37](https://github.com/TEDI-Design-System/react/commit/ebd3d37a7f1ffd6432d7147fdb1979dc11bb8c1e))
+
 # [22.0.0-rc.8](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.7...react-22.0.0-rc.8) (2026-12-15)
 
 
