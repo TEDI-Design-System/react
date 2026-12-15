@@ -116,8 +116,7 @@
   align-content: center;
   align-items: center;
   min-height: var(--navigation-vertical-item-min-height-small);
-  padding: var(--layout-grid-gutters-04) var(--navigation-vertical-item-padding-right) var(--layout-grid-gutters-04)
-    var(--layout-grid-gutters-08);
+  padding: var(--layout-grid-gutters-04) var(--layout-grid-gutters-08);
 
   .tedi-sidenav-secondary__link {
     flex: 1 0 0;
@@ -128,7 +127,7 @@
     border-radius: var(--button-radius-sm);
 
     &:focus-visible {
-      box-shadow: var(--sidenav-focus-ring-link-secondary);
+      box-shadow: var(--sidenav-focus-ring-inset);
     }
   }
 
@@ -147,7 +146,7 @@
 
       &:focus-visible {
         border-radius: var(--button-radius-sm);
-        box-shadow: var(--sidenav-focus-ring-link);
+        box-shadow: var(--sidenav-focus-ring-inset);
       }
     }
 
@@ -162,7 +161,7 @@
 
       &:focus-visible {
         border-radius: var(--button-radius-sm);
-        box-shadow: var(--sidenav-focus-ring-link);
+        box-shadow: var(--sidenav-focus-ring-inset);
       }
     }
   }
@@ -235,7 +234,7 @@
   align-items: center;
   align-self: stretch;
   justify-content: center;
-  width: 1.5rem;
+  width: 2rem;
   min-height: 1.5rem;
   padding: 0;
   color: var(--general-icon-secondary);
@@ -257,7 +256,7 @@
   &:focus-visible {
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--sidenav-focus-ring-link-secondary);
+    box-shadow: var(--sidenav-focus-ring-inset);
   }
 
   .tedi-sidenav-secondary__caret {

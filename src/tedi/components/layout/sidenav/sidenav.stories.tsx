@@ -1,6 +1,6 @@
 import { Decorator, Meta, StoryFn, StoryObj } from '@storybook/react-vite';
 import cn from 'classnames';
-import { ComponentProps, Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   getPrimaryComponentProps,
@@ -836,35 +836,6 @@ const variationStyles = `
     max-width: 100%;
   }
 
-  /* The mobile examples of a story on a small screen, one below the other. */
-  .tedi-sidenav-mobile-only,
-  .tedi-sidenav-mobile-only__example {
-    display: flex;
-    flex-direction: column;
-    gap: var(--layout-grid-gutters-08);
-    align-items: flex-start;
-  }
-
-  .tedi-sidenav-mobile-only {
-    gap: var(--layout-grid-gutters-24);
-  }
-
-  .tedi-sidenav-mobile-only__example,
-  .tedi-sidenav-mobile-only__nav {
-    align-self: stretch;
-  }
-
-  .tedi-sidenav-mobile-only__nav > nav {
-    width: 100%;
-    min-height: auto;
-  }
-
-  /* Room for a menu whose views differ in height. */
-  .tedi-sidenav-mobile-only__nav--tall {
-    display: flex;
-    min-height: 16rem;
-  }
-
   .tedi-sidenav-table__mobile > nav {
     width: 100%;
     min-height: auto;
@@ -947,28 +918,18 @@ const Variations = ({ children, perRow }: { children: ReactNode; perRow?: 3 }) =
 
 // The property and state tables show the desktop nav. Below `lg`, where the nav is the mobile one by
 // default, a note replaces them: a desktop nav squeezed onto a small screen would take the mobile
-// menu's token values and show a state that does not exist in the product. A story with mobile
-// examples of its own passes them as `mobile`, shown there in place of the note.
+// menu's token values and show a state that does not exist in the product.
 const DesktopOnly = ({
   children,
   note = 'This story shows the desktop side navigation. Open it on a screen at least 992px wide.',
   fullscreen = false,
-  mobile,
 }: {
   children: ReactNode;
   note?: string;
   /** Pads the note in a story without Storybook's padding. */
   fullscreen?: boolean;
-  mobile?: ReactNode;
 }) =>
-  !isBreakpointBelow(useBreakpoint(), 'lg') ? (
-    <>{children}</>
-  ) : mobile ? (
-    <>
-      <style>{variationStyles}</style>
-      <div className="tedi-sidenav-mobile-only">{mobile}</div>
-    </>
-  ) : (
+  isBreakpointBelow(useBreakpoint(), 'lg') ? (
     <>
       <style>{layoutStyles}</style>
       <Text
@@ -978,30 +939,9 @@ const DesktopOnly = ({
         {note}
       </Text>
     </>
+  ) : (
+    <>{children}</>
   );
-
-/** An example of a story that also works on a small screen: its name above the mobile nav. */
-const MobileExample = ({
-  label,
-  tall,
-  ...nav
-}: { label: string; tall?: boolean } & Pick<
-  ComponentProps<typeof SideNav.Mobile>,
-  'navItems' | 'divided' | 'header' | 'footer' | 'showHeadingIcon'
->) => (
-  <div className="tedi-sidenav-mobile-only__example">
-    <Tag color="secondary">{label}</Tag>
-    <MobileTokens className={cn('tedi-sidenav-mobile-only__nav', { 'tedi-sidenav-mobile-only__nav--tall': tall })}>
-      <SideNav.Mobile
-        ariaLabel={`Main navigation, ${label}, mobile`}
-        isOpen
-        onClose={() => undefined}
-        showOverlay={false}
-        {...nav}
-      />
-    </MobileTokens>
-  </div>
-);
 
 const VariationNav = ({
   label,
@@ -1398,25 +1338,7 @@ const headerExample = {
 export const Header: Story = {
   parameters: { layout: 'padded' },
   render: () => (
-    <DesktopOnly
-      mobile={[
-        { label: 'Logo' },
-        { label: 'Logo and slot', slot: headerSlot },
-        { label: 'Separator = True' },
-        { label: 'Separator = False', separator: false },
-      ].map(({ label, slot, separator }) => (
-        <MobileExample
-          key={label}
-          label={label}
-          navItems={exampleShortLabelMenuItems}
-          header={
-            <SideNav.Header logo={headerLogo} separator={separator}>
-              {slot}
-            </SideNav.Header>
-          }
-        />
-      ))}
-    >
+    <DesktopOnly>
       <Variations>
         <VariationNav label="Logo" header={null} {...headerExample} />
         <VariationNav label="Logo and slot" header={headerSlot} {...headerExample} />
@@ -1552,20 +1474,9 @@ const footerExamples: FooterExample[] = [
  */
 export const Footer: Story = {
   parameters: { layout: 'padded' },
-  // The examples are taller than the screen, so a sticky footer would leave its nav and follow the page.
+  // The table is taller than the screen, so a sticky footer in it would leave its nav and follow the page.
   render: () => (
-    <DesktopOnly
-      mobile={footerExamples.map(({ label, footer, navItems = exampleHeaderFooterMenuItems, compact }) => (
-        <MobileExample
-          key={label}
-          label={label}
-          navItems={navItems}
-          divided={!compact}
-          header={<SideNav.Header logo={headerLogo} />}
-          footer={<SideNav.Footer sticky={false}>{footer}</SideNav.Footer>}
-        />
-      ))}
-    >
+    <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
       <style>{variationStyles}</style>
       <div className="tedi-sidenav-table tedi-sidenav-table--footer">
         <div className="tedi-sidenav-table__head">Example</div>
@@ -1736,21 +1647,13 @@ const mobileDemoStyles = `
  * `showMobileHeadingIcon` adds the item's icon to that heading, or to the item's link when it has
  * its own page and leads the view. The mobile menus are laid out in place: without the icon on
  * the left and with it on the right. Open "Tervise ajalugu" on each to compare. It is a group
- * title in the first table and has its own page in the second. On a small screen the four menus
- * are one below the other.
+ * title in the first table and has its own page in the second.
  */
 export const MobileHeadingIcon: Story = {
   parameters: { layout: 'padded' },
   name: 'Mobile heading icon',
   render: () => (
-    <DesktopOnly
-      mobile={mobileHeadingRows.flatMap(({ parent, navItems }) =>
-        [false, true].map((showIcon) => {
-          const label = `${parent}, ${showIcon ? 'with icon' : 'without icon'}`;
-          return <MobileExample key={label} label={label} navItems={navItems} showHeadingIcon={showIcon} tall />;
-        })
-      )}
-    >
+    <DesktopOnly note="These examples are shown side by side. Open this story on a screen at least 992px wide.">
       <style>{mobileDemoStyles}</style>
       {mobileHeadingRows.map(({ parent, navItems }) => (
         <div className="tedi-sidenav-mobile-demo__table" key={parent}>
@@ -2098,4 +2001,88 @@ export const SecondarySidenavOnScrolledPage: Story = {
     isCollapsible: true,
     defaultCollapsed: true,
   },
+};
+
+/**
+ * A side navigation with a header that follows the screen size, as it does on a page. On a wide
+ * screen it is the desktop nav. On a small screen it is the mobile menu, opened with
+ * `SideNav.Toggle`.
+ */
+export const ResponsiveHeader: Story = {
+  name: 'Responsive header',
+  parameters: { controls: { disable: true } },
+  render: (args) => <DemoNav {...args} />,
+  args: {
+    ariaLabel: 'Peamenüü',
+    navItems: exampleShortLabelMenuItems,
+    isCollapsible: true,
+    header: <SideNav.Header logo={headerLogo}>{headerSlot}</SideNav.Header>,
+  },
+  decorators: [mobileViewportDecorator],
+};
+
+/**
+ * A side navigation with a footer that follows the screen size, as it does on a page. On a wide
+ * screen it is the desktop nav. On a small screen it is the mobile menu, opened with
+ * `SideNav.Toggle`.
+ */
+export const ResponsiveFooter: Story = {
+  name: 'Responsive footer',
+  parameters: { controls: { disable: true } },
+  render: (args) => (
+    <>
+      <style>{variationStyles}</style>
+      <DemoNav {...args} />
+    </>
+  ),
+  args: {
+    ariaLabel: 'Peamenüü',
+    navItems: exampleShortLabelMenuItems,
+    isCollapsible: true,
+    header: <SideNav.Header logo={headerLogo} />,
+    footer: (
+      <SideNav.Footer collapsedItem={footerUserMenuCollapsed}>
+        <div className="tedi-sidenav-variation__footer-row">
+          {footerUserMenu}
+          <Button visualType="neutral" color="inverted" icon="settings">
+            Seaded
+          </Button>
+        </div>
+      </SideNav.Footer>
+    ),
+  },
+  decorators: [mobileViewportDecorator],
+};
+
+// One real nav for trying `showMobileHeadingIcon` in the mobile menu, with "Tervise ajalugu" as
+// the parent to open.
+const responsiveMobileHeadingIcon = (navItems: SideNavItemProps[]): Story => ({
+  parameters: { controls: { include: ['showMobileHeadingIcon'] } },
+  render: (args) => <DemoNav {...args} />,
+  args: {
+    ariaLabel: 'Peamenüü',
+    showMobileHeadingIcon: true,
+    navItems: mobileHeadingItems(navItems),
+  },
+  decorators: [mobileViewportDecorator],
+});
+
+/**
+ * A side navigation that follows the screen size, for trying `showMobileHeadingIcon` in the mobile
+ * menu: open this story on a small screen, as the setting has no effect on the desktop nav. Open
+ * "Tervise ajalugu", a group title, to see the icon next to the heading of its view.
+ */
+export const ResponsiveMobileHeadingIconParentIsAGroupTitle: Story = {
+  ...responsiveMobileHeadingIcon(exampleSecondLevelMenuItems),
+  name: 'Responsive mobile heading icon: parent is a group title',
+};
+
+/**
+ * A side navigation that follows the screen size, for trying `showMobileHeadingIcon` in the mobile
+ * menu: open this story on a small screen, as the setting has no effect on the desktop nav. Open
+ * "Tervise ajalugu", which has its own page, to see the icon on its link at the top of its view.
+ */
+export const ResponsiveMobileHeadingIconParentHasItsOwnPage: Story = {
+  ...responsiveMobileHeadingIcon(exampleSecondLevelMenuItemsLinks),
+  name: 'Responsive mobile heading icon: parent has its own page',
 };

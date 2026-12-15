@@ -16,17 +16,18 @@
   --collapsed-menu-width: 6rem;
   --collapsed-icons-only-menu-width: 4rem;
 
-  // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, and
-  // --navigation-vertical-item-primary-border-focus, once core has them.
+  // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, once core
+  // has them.
   // The ring is drawn inside the item: items fill the width of the nav and of the secondary sidenav,
   // which clip anything drawn outside them.
   --sidenav-focus-ring-inset: inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
     inset 0 0 0 4px var(--general-effect-colors-focus-outset-inner-shadow);
 
-  // A single line, for the link and the arrow button of a parent with its own page.
-  --sidenav-focus-ring-link: inset 0 0 0 var(--tedi-borders-02) var(--navigation-vertical-item-text-focus);
-  --sidenav-focus-ring-link-secondary: inset 0 0 0 var(--tedi-borders-02)
-    var(--general-effect-colors-focus-outset-outer-shadow);
+  // TODO(core#189): --navigation-group-title-padding-top, -padding-bottom and
+  // -padding-y-collapsed, once core has them.
+  --sidenav-group-title-padding-top: var(--layout-grid-gutters-16);
+  --sidenav-group-title-padding-bottom: var(--layout-grid-gutters-02);
+  --sidenav-group-title-padding-y-collapsed: var(--layout-grid-gutters-02);
 }
 
 // TODO(core#189): remove once core has the `selected-hover` token. In the dark theme the selected
@@ -44,8 +45,10 @@
   --sidenav-item-min-height: var(--navigation-vertical-item-min-height-large);
   --sidenav-link-padding-y: var(--layout-grid-gutters-08);
   --sidenav-link-padding-right: var(--layout-grid-gutters-12);
-  --sidenav-split-padding-right: var(--layout-grid-gutters-12);
-  --sidenav-caret-button-size: 2rem;
+  --sidenav-split-padding-right: var(--layout-grid-gutters-08);
+
+  // TODO(core#189): --navigation-vertical-arrow-button-width (and -width-sm below) once core has it.
+  --sidenav-caret-button-size: 2.5rem;
   --sidenav-sublink-padding-y: var(--layout-grid-gutters-08);
 
   position: relative;
@@ -338,7 +341,7 @@
 
   &:focus-visible {
     background-color: transparent;
-    box-shadow: var(--sidenav-focus-ring-link);
+    box-shadow: var(--sidenav-focus-ring-inset);
   }
 }
 
@@ -384,7 +387,7 @@
     z-index: 1;
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--sidenav-focus-ring-link);
+    box-shadow: var(--sidenav-focus-ring-inset);
   }
 }
 
@@ -414,8 +417,7 @@
   --sidenav-item-gap: var(--navigation-vertical-item-inner-spacing-sm);
   --sidenav-link-padding-y: var(--layout-grid-gutters-04);
   --sidenav-link-padding-right: var(--layout-grid-gutters-08);
-  --sidenav-split-padding-right: var(--navigation-vertical-item-padding-right);
-  --sidenav-caret-button-size: 1.5rem;
+  --sidenav-caret-button-size: 2rem;
   --sidenav-tree-branch-width: calc(var(--sidenav-tree-container) / 2 + 2px);
 
   .tedi-sidenav__sub-item .tedi-sidenav__link {
@@ -577,7 +579,7 @@ button.tedi-sidenav__link.tedi-sidenav__back-button {
 }
 
 .tedi-sidenav--collapsed .tedi-sidenav__group-heading {
-  padding: var(--layout-grid-gutters-02) var(--navigation-vertical-item-padding-x-sm);
+  padding: var(--sidenav-group-title-padding-y-collapsed) var(--navigation-vertical-item-padding-x-sm);
 
   .tedi-sidenav__subheading {
     display: none;
@@ -599,7 +601,8 @@ button.tedi-sidenav__link.tedi-sidenav__back-button {
   display: flex;
   gap: var(--layout-grid-gutters-04);
   align-items: center;
-  padding: var(--layout-grid-gutters-16) var(--navigation-vertical-item-padding-right) var(--layout-grid-gutters-02);
+  padding: var(--sidenav-group-title-padding-top) var(--navigation-vertical-item-padding-right)
+    var(--sidenav-group-title-padding-bottom);
   font-size: var(--body-extra-small-bold-size);
   font-weight: var(--body-extra-small-bold-weight);
   line-height: var(--body-extra-small-bold-line-height);
@@ -744,7 +747,7 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
 
   &:focus-visible {
     background-color: transparent;
-    box-shadow: var(--sidenav-focus-ring-link);
+    box-shadow: var(--sidenav-focus-ring-inset);
   }
 }
 
@@ -784,6 +787,6 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   &:focus-visible {
     outline: var(--tedi-borders-02) solid transparent;
     outline-offset: calc(-1 * var(--tedi-borders-02));
-    box-shadow: var(--sidenav-focus-ring-link);
+    box-shadow: var(--sidenav-focus-ring-inset);
   }
 }
