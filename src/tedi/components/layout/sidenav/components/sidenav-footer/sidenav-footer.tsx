@@ -1,11 +1,22 @@
 import cn from 'classnames';
 import React, { forwardRef } from 'react';
 
+import { BreakpointSupport, useBreakpointProps } from '../../../../../helpers';
 import { Icon } from '../../../../base/icon/icon';
 import { useSideNavContext } from '../../sidenav-context';
 import styles from './sidenav-footer.module.scss';
 
-export interface SideNavFooterProps {
+type SideNavFooterBreakpointProps = {
+  /**
+   * Keeps the footer in view at the bottom while a long menu scrolls. Turn off for a tall footer,
+   * so it scrolls in after the last item. Set it per breakpoint for a footer that is sticky on
+   * desktop only: `sticky={false} lg={{ sticky: true }}`.
+   * @default true
+   */
+  sticky?: boolean;
+};
+
+export interface SideNavFooterProps extends BreakpointSupport<SideNavFooterBreakpointProps> {
   /**
    * Footer content, e.g. account or language actions
    */
@@ -15,12 +26,6 @@ export interface SideNavFooterProps {
    * Without it, the footer is hidden on the collapsed rail.
    */
   collapsedItem?: React.ReactNode;
-  /**
-   * Keeps the footer in view at the bottom while a long menu scrolls. Turn off for a tall footer,
-   * so it scrolls in after the last item.
-   * @default true
-   */
-  sticky?: boolean;
   /**
    * Additional class name
    */
@@ -32,7 +37,9 @@ export interface SideNavFooterProps {
  *
  * Use it only when the page has no Header component; with a Header, the user actions belong there.
  */
-export const SideNavFooter = ({ children, collapsedItem, sticky = true, className }: SideNavFooterProps) => {
+export const SideNavFooter = (props: SideNavFooterProps) => {
+  const { getCurrentBreakpointProps } = useBreakpointProps(props.defaultServerBreakpoint);
+  const { children, collapsedItem, sticky = true, className } = getCurrentBreakpointProps<SideNavFooterProps>(props);
   const { isCollapsed } = useSideNavContext();
 
   if (isCollapsed && !collapsedItem) {

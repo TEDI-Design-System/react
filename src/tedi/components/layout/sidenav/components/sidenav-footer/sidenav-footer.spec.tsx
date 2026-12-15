@@ -1,7 +1,14 @@
 import { render, screen } from '@testing-library/react';
 
+import useBreakpoint from '../../../../../helpers/hooks/use-breakpoint';
 import { SideNavContext } from '../../sidenav-context';
 import { SideNavFooter, SideNavFooterCollapsedItem, SideNavFooterTitle } from './sidenav-footer';
+
+jest.mock('../../../../../helpers/hooks/use-breakpoint', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../../../../helpers/hooks/use-breakpoint'),
+  default: jest.fn(),
+}));
 
 const renderFooter = (footer: React.ReactNode, isCollapsed = false) =>
   render(
@@ -17,6 +24,8 @@ const collapsedItem = (
 );
 
 describe('SideNavFooter', () => {
+  beforeEach(() => (useBreakpoint as jest.Mock).mockReturnValue('xs'));
+
   it('forwards a ref to the collapsed item, so it can anchor a menu', () => {
     const ref = { current: null as HTMLButtonElement | null };
     render(
@@ -48,6 +57,22 @@ describe('SideNavFooter', () => {
     );
 
     expect((container.firstChild as HTMLElement).className).not.toContain('tedi-sidenav-footer--sticky');
+  });
+
+  it('takes sticky per breakpoint', () => {
+    const footer = (
+      <SideNavFooter sticky={false} lg={{ sticky: true }}>
+        <button>Mari Maasikas</button>
+      </SideNavFooter>
+    );
+    const isSticky = (container: HTMLElement) =>
+      (container.firstChild as HTMLElement).className.includes('tedi-sidenav-footer--sticky');
+
+    (useBreakpoint as jest.Mock).mockReturnValue('md');
+    expect(isSticky(renderFooter(footer).container)).toBe(false);
+
+    (useBreakpoint as jest.Mock).mockReturnValue('xl');
+    expect(isSticky(renderFooter(footer).container)).toBe(true);
   });
 
   it('shows only the collapsed item while collapsed', () => {

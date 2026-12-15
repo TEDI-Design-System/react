@@ -162,6 +162,17 @@
   white-space: nowrap;
 }
 
+// While the nav widens, a label stays on one line and is cut at the edge of the nav.
+@media (prefers-reduced-motion: no-preference) {
+  .tedi-sidenav--expanding .tedi-sidenav__list {
+    overflow-x: clip;
+  }
+
+  .tedi-sidenav--expanding .tedi-sidenav__title {
+    white-space: nowrap;
+  }
+}
+
 .tedi-sidenav--collapsed .tedi-sidenav__bullet,
 .tedi-sidenav--collapsed .tedi-sidenav__item span[class^='row'] span[class^='col']:last-child {
   display: none;
@@ -263,6 +274,12 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+// The mobile menu swaps levels at once: its rows are reused between levels, so nothing animates
+// from the previous level's size.
+.tedi-sidenav--mobile .tedi-sidenav__item {
+  transition: none;
 }
 
 .tedi-sidenav__item div[class^='tedi-collapse__content'] {

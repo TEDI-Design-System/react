@@ -80,6 +80,9 @@ const meta: Meta<typeof SideNav> = {
       type: 'figma',
       url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=6380-61718&m=dev',
     },
+    status: {
+      type: [{ name: 'breakpointSupport', url: '?path=/docs/helpers-usebreakpointprops--usebreakpointprops' }],
+    },
   },
 };
 
@@ -1709,10 +1712,10 @@ export const SecondaryItemTextSize: Story = {
 };
 
 const secondaryExampleStyles = `
-  /* A column fits the rail and its secondary sidenav. */
+  /* A column fits a secondary sidenav. */
   .tedi-sidenav-variations--secondary .tedi-sidenav-variations {
     --tedi-sidenav-variation-min: calc(
-      var(--navigation-vertical-item-width-default) + 6rem + 2 * var(--layout-grid-gutters-16)
+      var(--navigation-vertical-item-width-default) + 2 * var(--layout-grid-gutters-16)
     );
   }
 
@@ -1720,9 +1723,22 @@ const secondaryExampleStyles = `
     height: 22.5rem;
   }
 
-  /* The examples show the secondary sidenav, so the rail stays collapsed. */
+  /* Only the secondary sidenav of each example: the rail it opens from is hidden. */
+  .tedi-sidenav-secondary-example [data-name="sidenav"] {
+    width: var(--navigation-vertical-item-width-default);
+    min-height: 100%;
+    background: transparent;
+  }
+
+  .tedi-sidenav-secondary-example [data-name="sidenav"] > ul,
   .tedi-sidenav-secondary-example [data-sidenav-collapse] {
     display: none;
+  }
+
+  .tedi-sidenav-secondary-example [data-name="sidenav"] > [class*="tedi-sidenav-secondary"] {
+    position: static !important;
+    width: 100% !important;
+    height: 100% !important;
   }
 `;
 

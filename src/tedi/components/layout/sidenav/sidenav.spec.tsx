@@ -203,6 +203,26 @@ describe('SideNav', () => {
       expect(nav()).not.toHaveClass('tedi-sidenav--icons-only');
     });
 
+    test('marks the nav as expanding until it has widened, and not while collapsing', () => {
+      jest.useFakeTimers();
+      render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed />);
+      const expandingClass = 'tedi-sidenav--expanding';
+
+      expect(nav()).not.toHaveClass(expandingClass);
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      expect(nav()).toHaveClass(expandingClass);
+
+      act(() => jest.advanceTimersByTime(300));
+      expect(nav()).not.toHaveClass(expandingClass);
+
+      fireEvent.click(screen.getByTestId('collapse-toggle'));
+      expect(nav()).toHaveClass(collapsedClass);
+      expect(nav()).not.toHaveClass(expandingClass);
+
+      jest.useRealTimers();
+    });
+
     test('keeps its own state from defaultCollapsed', () => {
       const onCollapseToggle = jest.fn();
       render(

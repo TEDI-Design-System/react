@@ -169,6 +169,9 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
   footer?: React.ReactNode;
 };
 
+/** How long the nav takes to widen, the same as its width transition in the styles. */
+const EXPAND_DURATION = 300;
+
 /**
  * Vertical site navigation with up to three levels. On small viewports it becomes a drill-in
  * mobile menu; on desktop it can be collapsed to a rail of icons.
@@ -242,10 +245,23 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
   const isCollapsed = !isMobileView && (isCollapseControlled ? !!isCollapsedProp : internalCollapsed);
 
   const [wasCollapsed, setWasCollapsed] = useState(isCollapsed);
+  const [isExpanding, setIsExpanding] = useState(false);
   if (wasCollapsed !== isCollapsed) {
     setWasCollapsed(isCollapsed);
     setOpenSecondaryId(null);
+    setIsExpanding(!isCollapsed);
   }
+
+  // The labels stay on one line while the nav widens, so they do not wrap and jump on the way.
+  useEffect(() => {
+    if (!isExpanding) {
+      return;
+    }
+
+    const timer = setTimeout(() => setIsExpanding(false), EXPAND_DURATION);
+
+    return () => clearTimeout(timer);
+  }, [isExpanding]);
 
   useEffect(() => {
     if (!isControlled) {
@@ -295,6 +311,7 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
   const BEM = cn(styles['tedi-sidenav'], className, {
     [styles['tedi-sidenav--divided']]: divided,
     [styles['tedi-sidenav--collapsed']]: isCollapsed,
+    [styles['tedi-sidenav--expanding']]: isExpanding,
     [styles['tedi-sidenav--icons-only']]: isCollapsed && collapsedIconsOnly,
   });
 
