@@ -3,10 +3,10 @@ import React from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
 import { Icon } from '../../base/icon/icon';
+import { Label } from '../../content/label/label';
 import { Col, Row } from '../../layout/grid';
 import { ChoiceInputProps } from '../choice-input.types';
 import FeedbackText from '../feedback-text/feedback-text';
-import FormLabel from '../form-label/form-label';
 import styles from './checkbox.module.scss';
 import { CheckboxGroupContext } from './checkbox-group/checkbox-group-context';
 
@@ -206,16 +206,17 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
         </Col>
         {label && (
           <Col>
-            <FormLabel
+            <Label
+              {...labelProps}
               className={LabelBEM}
-              id={resolvedId}
+              htmlFor={resolvedId}
               data-testid="checkbox-label"
-              hideLabel={hideLabel}
-              label={label}
+              visuallyHidden={hideLabel}
               tooltip={tooltip}
               required={required}
-              labelProps={labelProps}
-            />
+            >
+              {label}
+            </Label>
           </Col>
         )}
       </Row>

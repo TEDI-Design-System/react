@@ -6,10 +6,10 @@ import { FileUploadFile, useFileUpload, UseFileUploadProps } from '../../../help
 import { useLabels } from '../../../providers/label-provider';
 import { Icon } from '../../base/icon/icon';
 import { Button } from '../../buttons/button/button';
+import { Label } from '../../content/label/label';
 import { List } from '../../content/list';
 import { Attachment, AttachmentProps } from '../../misc/attachment/attachment';
 import FeedbackText, { FeedbackTextProps } from '../feedback-text/feedback-text';
-import FormLabel from '../form-label/form-label';
 import styles from './file-dropzone.module.scss';
 
 export type FileDropzoneAttachmentProps =
@@ -193,12 +193,9 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
             display="inline"
             className={styles['tedi-file-dropzone__label-icon']}
           />
-          <FormLabel
-            id={resolvedId}
-            required={required}
-            label={label}
-            className={styles['tedi-file-dropzone__label']}
-          />
+          <Label htmlFor={resolvedId} required={required} className={styles['tedi-file-dropzone__label']}>
+            {label}
+          </Label>
         </div>
       </div>
       {(errorFeedback || hintFeedback) && (

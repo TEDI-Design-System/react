@@ -51,6 +51,32 @@ describe('Label component', () => {
     expect(label).toHaveClass('custom-class');
   });
 
+  it('does not hide the label by default', () => {
+    render(
+      <>
+        <Label htmlFor="input">Label</Label>
+        <input id="input" />
+      </>
+    );
+    expect(screen.getByText('Label')).not.toHaveClass('tedi-label--visually-hidden');
+  });
+
+  it.each([
+    [true, 'tedi-label--visually-hidden'],
+    ['reserve-space', 'tedi-label--reserve-space'],
+  ] as const)('applies the class for visuallyHidden=%s and keeps the input named', (visuallyHidden, className) => {
+    render(
+      <>
+        <Label htmlFor="input" visuallyHidden={visuallyHidden}>
+          Label
+        </Label>
+        <input id="input" />
+      </>
+    );
+    expect(screen.getByText('Label')).toHaveClass(className);
+    expect(screen.getByRole('textbox', { name: 'Label' })).toBeInTheDocument();
+  });
+
   it('handles breakpoint props correctly for isBold', () => {
     (useBreakpointProps as jest.Mock).mockReturnValue({
       getCurrentBreakpointProps: jest.fn(() => ({

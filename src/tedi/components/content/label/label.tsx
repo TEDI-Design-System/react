@@ -23,6 +23,8 @@ export type LabelModifiers = Extract<
  */
 export type LabelModifierProps = BreakpointSupport<{ modifiers?: LabelModifiers[] | LabelModifiers }>;
 
+export type LabelVisuallyHidden = boolean | 'reserve-space';
+
 type LabelBreakpointProps = {
   /**
    * If true, applies a bold font weight to the label text.
@@ -41,6 +43,13 @@ type LabelBreakpointProps = {
    * from breaking across multiple lines and distorting form layouts.
    */
   modifiers?: LabelModifiers[] | LabelModifiers;
+  /**
+   * Hides the label visually while keeping it in the accessibility tree, so the
+   * control it names stays named. `'reserve-space'` also keeps the label's line
+   * of layout, to align the field with labelled siblings in the same row.
+   * @default false
+   */
+  visuallyHidden?: LabelVisuallyHidden;
 };
 
 export interface LabelProps
@@ -78,6 +87,7 @@ export const Label = forwardRef<HTMLLabelElement | HTMLSpanElement, LabelProps>(
     modifiers,
     required,
     tooltip,
+    visuallyHidden,
     ...rest
   } = getCurrentBreakpointProps<LabelProps>(props);
 
@@ -87,6 +97,8 @@ export const Label = forwardRef<HTMLLabelElement | HTMLSpanElement, LabelProps>(
     styles['tedi-label'],
     isBold && styles['tedi-label--bold'],
     isSmall && styles['tedi-label--small'],
+    visuallyHidden === 'reserve-space' && styles['tedi-label--reserve-space'],
+    visuallyHidden === true && styles['tedi-label--visually-hidden'],
     modifiersArray?.map((modifier) => `text-${modifier}`),
     className
   );

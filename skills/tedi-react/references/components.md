@@ -87,7 +87,7 @@ Try the first; if it doesn't exist, the component is a directory barrel and the 
 
 Two things to expect when reading them:
 
-- **Props are inherited.** Interfaces routinely `extends BreakpointSupport<...>`, `FormLabelProps`,
+- **Props are inherited.** Interfaces routinely `extends BreakpointSupport<...>`, `FormFieldLabelProps`,
   `TextFieldProps`, `ButtonProps<C>`. The full surface spans the `extends` chain, not one
   interface. `Button`'s own file, for instance, is a three-line re-export, and its props live in
   `button-content.d.ts`.

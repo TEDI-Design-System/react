@@ -1,5 +1,5 @@
+import type { LabelModifierProps } from '../content/label/label';
 import { FeedbackTextProps } from './feedback-text/feedback-text';
-import { FormLabelProps } from './form-label/form-label';
 
 export type ChoiceInputVariant = 'default' | 'card';
 export type ChoiceInputCardVariant = 'primary' | 'secondary';
@@ -71,7 +71,7 @@ interface ChoiceInputBaseProps {
    * Use `modifiers` to control how the label text wraps or breaks
    * (e.g. `{ modifiers: 'nowrap' }`).
    */
-  labelProps?: FormLabelProps['labelProps'];
+  labelProps?: LabelModifierProps;
   /**
    *  Input size
    */
