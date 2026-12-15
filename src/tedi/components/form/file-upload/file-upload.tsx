@@ -280,7 +280,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
 
   // One root, so a parent's spacing treats the field, its hint and its files as one item.
   return (
-    <div data-name="file-upload">
+    <div data-name="file-upload" className={styles['tedi-file-upload__wrapper']}>
       <div className={styles['tedi-file-upload__label-wrapper']}>
         {!shouldHideLabel && label && (
           <FormLabel

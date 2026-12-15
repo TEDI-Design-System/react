@@ -53,12 +53,25 @@ export const FieldWidth = ({ children }: { children: React.ReactNode }): JSX.Ele
   <div className={styles['property-table__field']}>{children}</div>
 );
 
+// The toolbar theme is a class on the preview's root, which the frame's own preview only learns from its URL.
+const currentTheme = (): string =>
+  Array.from(document.documentElement.classList)
+    .find((name) => name.startsWith('tedi-theme--'))
+    ?.slice('tedi-theme--'.length) ?? 'default';
+
 /**
  * Shows a story in a phone-wide frame. The component picks its mobile layout from the width of the
  * window, so on a wide page only a frame of its own gives it that layout and the mobile tokens.
  */
 export const MobileFrame = ({ storyId, title }: { storyId: string; title: string }): JSX.Element => {
   const ref = React.useRef<HTMLIFrameElement>(null);
+  const [theme, setTheme] = React.useState(currentTheme);
+
+  React.useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(currentTheme()));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   React.useEffect(() => {
     const frame = ref.current;
@@ -92,7 +105,7 @@ export const MobileFrame = ({ storyId, title }: { storyId: string; title: string
     <iframe
       ref={ref}
       className={cn(styles['property-table__phone'], styles['property-table__frame'])}
-      src={`iframe.html?id=${storyId}&viewMode=story`}
+      src={`iframe.html?id=${storyId}&viewMode=story&globals=theme:${theme}`}
       title={title}
     />
   );

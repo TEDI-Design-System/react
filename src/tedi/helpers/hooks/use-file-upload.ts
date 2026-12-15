@@ -293,20 +293,22 @@ const countBy = <T>(items: T[]): Map<T, number> =>
 // `/` cannot be part of a file name, so this never meets a real one.
 const toDetailKey = (file: FileUploadFile): string => `${file.name}/${file.size}/${file.lastModified}`;
 
-// A file is followed by its id. Without one it is followed by its name, so a copy still counts as
-// the same file, unless files share the name: those are told apart by size and mtime, or else
-// followed as objects. Never by their order, which a removal would shift.
-const uploadKeysOf = (files: FileUploadFile[]): unknown[] => {
+// Without an id, a file is tracked by its name and by name, size and mtime, whichever are unique,
+// so removing a namesake doesn't lose it.
+const uploadKeysOf = (files: FileUploadFile[]): unknown[][] => {
   const named = files.filter((file) => file.id === undefined && file.name !== undefined);
   const names = countBy(named.map((file) => file.name));
   const details = countBy(named.map(toDetailKey));
 
   return files.map((file) => {
-    if (file.id !== undefined) return file.id;
-    if (file.name === undefined) return file;
-    if (names.get(file.name) === 1) return file.name;
+    if (file.id !== undefined) return [file.id];
+    if (file.name === undefined) return [file];
 
-    return details.get(toDetailKey(file)) === 1 ? toDetailKey(file) : file;
+    const keys: unknown[] = [];
+    if (details.get(toDetailKey(file)) === 1) keys.push(toDetailKey(file));
+    if (names.get(file.name) === 1) keys.push(file.name);
+
+    return keys.length ? keys : [file];
   });
 };
 
@@ -478,8 +480,8 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
     const keys = uploadKeysOf(actualFiles);
 
     actualFiles.forEach((file, index) => {
-      const key = keys[index];
-      const before = uploadStates.current.get(key);
+      const fileKeys = keys[index];
+      const before = fileKeys.map((key) => uploadStates.current.get(key)).find(Boolean);
       const quoted = `'${file.name ?? ''}'`;
       const invalid = isInvalidFile(file);
 
@@ -491,7 +493,8 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
         uploaded.push(quoted);
       }
 
-      next.set(key, { loading: !!file.isLoading, invalid });
+      const state = { loading: !!file.isLoading, invalid };
+      fileKeys.forEach((key) => next.set(key, state));
     });
     uploadStates.current = next;
 

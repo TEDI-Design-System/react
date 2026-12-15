@@ -163,13 +163,18 @@ export const WithAttachment: Story = {
 <FileDropzone name="files" multiple showFileSize defaultFiles={files} />
 
 // Attachment props
+const progressByFile: Record<string, number> = { '3': 64 };
+
 <FileDropzone
   name="files"
   multiple
   showFileSize
   maxSize={200 * 1024 ** 2}
   defaultFiles={files}
-  attachmentProps={(file) => ({ icon: 'description', progress: progressByFile[file.id] })}
+  attachmentProps={(file) => ({
+    icon: 'description',
+    progress: file.id ? progressByFile[file.id] : undefined,
+  })}
 />`,
       },
     },

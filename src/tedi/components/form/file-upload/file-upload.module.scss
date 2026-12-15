@@ -48,6 +48,11 @@ $container-height-small: 2rem;
   }
 }
 
+.tedi-file-upload__wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
 .tedi-file-upload__container {
   display: flex;
   flex-direction: column;

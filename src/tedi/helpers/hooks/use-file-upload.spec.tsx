@@ -897,6 +897,18 @@ describe('useFileUpload — an upload the consumer reports back', () => {
     ).toBe(`file-upload.uploaded ${q('a.pdf')} 1`);
   });
 
+  it('keeps following a file when its namesake is removed as it finishes', () => {
+    expect(
+      announcedAfter(
+        [
+          { name: 'a.pdf', size: 1, isLoading: true },
+          { name: 'a.pdf', size: 2 },
+        ],
+        [{ name: 'a.pdf', size: 1 }]
+      )
+    ).toBe(`file-upload.uploaded ${q('a.pdf')} 1`);
+  });
+
   it('does not pass the upload state of a removed file on to its namesake', () => {
     const namesake = { name: 'a.pdf' };
 
