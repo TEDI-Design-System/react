@@ -54,6 +54,12 @@ Rules:
   coming back, the component is missing a sub-component. Wide responsive content (tabs, tables) goes
   in a flex `div`, not a `Col`: a `Col` is a flex item with `min-width: auto`, so it can't shrink
   below its content and the component never gets a narrow width to collapse into.
+- **Framing goes in decorators.** The width or card a story is framed in is not markup a consumer
+  writes, so it must not reach "Show code". Add `decorators: [fieldWidth]` or
+  `[fieldWidth, exampleCard]` (`form/file-upload/examples/property-table`) to the story, and set
+  `parameters: { docs: { source: { excludeDecorators: true } } }` on the meta. A story passes a class
+  from the stories' own stylesheet only to demonstrate a class prop such as `zoneClassName`: the
+  class is the consumer's to define, so the hand-written snippet shows the same rule.
 - **No component machinery in a stories file.** If a story needs hand-written ARIA wiring, keyboard
   handling, overlay positioning or focus management, the component is missing that behaviour. Raise
   it instead of building it in the story: stories have no tests or API review. Never put a code

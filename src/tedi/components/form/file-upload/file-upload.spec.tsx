@@ -615,20 +615,20 @@ describe('FileUpload component', () => {
     expect(calls).toEqual(['change', 'delete']);
   });
 
-  it('leaves the file alone, and does not call onDelete, when the same file is picked again', () => {
+  it('replaces a failed single file with the same file picked again, so the upload can be retried', () => {
+    const onChange = jest.fn();
     const onDelete = jest.fn();
-    const file = new File(['a'], 'same.jpg', { type: 'image/jpeg', lastModified: 1 });
+    const pick = () => new File(['a'], 'same.jpg', { type: 'image/jpeg', lastModified: 1 });
+    const failed = Object.assign(pick(), { id: '1', isValid: false, error: 'Upload failed' });
 
-    render(<FileUpload {...defaultProps} multiple={false} onDelete={onDelete} />);
-    const input = screen.getByLabelText(/Upload files/i);
+    render(<FileUpload {...defaultProps} multiple={false} files={[failed]} onChange={onChange} onDelete={onDelete} />);
+    fireEvent.change(screen.getByLabelText(/Upload files/i), { target: { files: [pick()] } });
 
-    fireEvent.change(input, { target: { files: [file] } });
-    fireEvent.change(input, {
-      target: { files: [new File(['a'], 'same.jpg', { type: 'image/jpeg', lastModified: 1 })] },
-    });
-
-    expect(screen.getByText('same.jpg')).toBeInTheDocument();
-    expect(onDelete).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const [retried] = onChange.mock.calls[0][0];
+    expect(retried).not.toBe(failed);
+    expect(retried).toEqual(expect.objectContaining({ name: 'same.jpg', isValid: true }));
+    expect(onDelete).toHaveBeenCalledWith(failed);
   });
 
   it('keeps a valid file when a rejected one is picked with keepRejectedFiles, and says why', () => {

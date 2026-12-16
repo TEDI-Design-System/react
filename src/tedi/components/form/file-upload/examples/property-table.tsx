@@ -1,4 +1,5 @@
 /* istanbul ignore file */
+import { Decorator } from '@storybook/react-vite';
 import cn from 'classnames';
 import React, { Fragment } from 'react';
 
@@ -43,17 +44,32 @@ export const ExampleSteps = ({ steps }: ExampleStepsProps): JSX.Element => (
   </ol>
 );
 
-/** One example in a card, as in Figma's behaviour examples. */
-export const ExampleCard = ({ children }: { children: React.ReactNode }): JSX.Element => (
-  <div className={styles['example-steps__card']}>{children}</div>
+/**
+ * Frames a story in a card, as in Figma's behaviour examples. A decorator, so the card stays out of
+ * the story's snippet: the meta sets `docs.source.excludeDecorators`. Listed after `fieldWidth`, it
+ * goes around it.
+ */
+export const exampleCard: Decorator = (Story) => (
+  <div className={styles['example-steps__card']}>
+    <Story />
+  </div>
 );
 
-/** Half a form's width, for an element inside a component, such as FileDropzone's `zoneClassName`. */
+/**
+ * Half a form's width, for a class prop that styles one part of a component, such as FileDropzone's
+ * `zoneClassName`. The class is the consumer's to define, so the story's snippet shows this rule.
+ */
 export const halfWidthClassName = styles['example-half-width'];
 
-/** Gives a form field Figma's example width, 400px, or less on a narrow screen. */
-export const FieldWidth = ({ children }: { children: React.ReactNode }): JSX.Element => (
-  <div className={styles['property-table__field']}>{children}</div>
+/**
+ * Frames a story at Figma's example width for a form field, 400px, or less on a narrow screen. A
+ * decorator, so the width stays out of the story's snippet: the meta sets
+ * `docs.source.excludeDecorators`.
+ */
+export const fieldWidth: Decorator = (Story) => (
+  <div className={styles['property-table__field']}>
+    <Story />
+  </div>
 );
 
 // The toolbar theme is a class on the preview's root, which the frame's own preview only learns from its URL.

@@ -45,7 +45,8 @@ export interface RejectedFile {
 export type FileUploadValidator = (file: File) => string | null | undefined;
 
 /**
- * What happens when a listed file is selected again. A single-file field always skips.
+ * What happens when a listed file is selected again. A single-file field has no second row to
+ * rename into, so it treats `rename` as `skip`.
  *
  * - `skip` — leave the list alone. Matched on name, size, modification time and folder path, so
  *   different files sharing a name are both kept.
@@ -111,7 +112,7 @@ export interface UseFileUploadProps {
 export interface UseFileUploadDuplicatesProps {
   /**
    * What happens when a listed file is selected again: `skip` it, `rename` the newcomer, or
-   * `replace` the listed file. A single-file field always skips.
+   * `replace` the listed file. A single-file field treats `rename` as `skip`.
    * @default skip
    */
   duplicates?: FileUploadDuplicates;
@@ -571,8 +572,9 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
     : undefined;
   const uploadErrorHelper = errorHelper ?? restrictionsHint;
 
-  // A single-file field has no list to rename or replace in, so it skips the same file picked again.
-  const strategy = multiple ? duplicates : 'skip';
+  // A single-file field holds one file, so it has no second row to rename into. `replace` stays:
+  // it lets the user pick the same file again, to retry a failed upload.
+  const strategy = !multiple && duplicates === 'rename' ? 'skip' : duplicates;
 
   /**
    * Splits off the repeats `skip` leaves out. It matches on more than the name, since two different

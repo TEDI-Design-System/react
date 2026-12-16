@@ -168,9 +168,30 @@ describe('useFileUpload — replacing the file of a single-file field', () => {
     expect(result.current.innerFiles[0].size).toBe(9);
   });
 
-  it.each(['rename', 'replace'] as const)('skips the same file picked again under %s too', (duplicates) => {
+  it('replaces the file with the same file picked again under replace, so a failed upload can be retried', () => {
     jest.useFakeTimers();
-    const { result } = renderHook(() => useFileUpload({ duplicates }));
+    const onDelete = jest.fn();
+    const { result } = renderHook(() => useFileUpload({ duplicates: 'replace', onDelete }));
+
+    act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
+    const listed = result.current.innerFiles[0];
+
+    act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+
+    expect(result.current.innerFiles).toHaveLength(1);
+    expect(result.current.innerFiles[0]).not.toBe(listed);
+    expect(result.current.innerFiles[0]).toEqual(expect.objectContaining({ name: 'scan.pdf', isValid: true }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete).toHaveBeenCalledWith(listed);
+    expect(result.current.announcement).toBe('file-upload.added 1');
+  });
+
+  it('skips the same file picked again under rename too: there is no second row to rename into', () => {
+    jest.useFakeTimers();
+    const { result } = renderHook(() => useFileUpload({ duplicates: 'rename' }));
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     const listed = result.current.innerFiles[0];

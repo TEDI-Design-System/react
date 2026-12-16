@@ -6,9 +6,9 @@ import { Text } from '../../base/typography/text/text';
 import Button from '../../buttons/button/button';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
 import {
-  ExampleCard,
+  exampleCard,
   ExampleSteps,
-  FieldWidth,
+  fieldWidth,
   halfWidthClassName,
   PropertyTable,
 } from '../file-upload/examples/property-table';
@@ -47,6 +47,9 @@ const meta: Meta<typeof FileDropzone> = {
     },
   },
   parameters: {
+    // The width and card a story is framed in are decorators, not markup a consumer writes, so they
+    // stay out of "Show code".
+    docs: { source: { excludeDecorators: true } },
     design: {
       type: 'figma',
       url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?m=dev&node-id=12457-128384',
@@ -57,15 +60,12 @@ const meta: Meta<typeof FileDropzone> = {
 export default meta;
 type Story = StoryObj<typeof FileDropzone>;
 
-const Template: StoryFn<FileDropzoneProps> = (args) => (
-  <FieldWidth>
-    <FileDropzone {...args} />
-  </FieldWidth>
-);
+const Template: StoryFn<FileDropzoneProps> = (args) => <FileDropzone {...args} />;
 
 const MAX_SIZE = 30 * 1024 ** 2;
 
 export const Default: Story = {
+  decorators: [fieldWidth],
   render: Template,
   args: {
     maxSize: MAX_SIZE,
@@ -358,8 +358,49 @@ const usageFiles: FileUploadFile[] = [
   { id: '5', name: 'Kodukülastusakt_21.08.2024.pdf' },
 ];
 
+/**
+ * `zoneClassName` puts a class of your own on the drop zone alone, so the zone can be narrower than
+ * the file list. The class is yours to define: the snippet shows the rule this example uses.
+ */
 export const UsageExample: Story = {
   name: 'Usage example',
+  parameters: {
+    docs: {
+      source: {
+        code: `<VerticalSpacing size={1}>
+  <Text modifiers="italic" color="secondary">
+    <Text element="span" color="danger">*</Text>
+    Tärniga märgitud väljad on kohustuslikud
+  </Text>
+  <Select id="usage-example-service" label="Teenus" options={services} required />
+  <Textarea id="usage-example-description" label="Lühikirjeldus" />
+  <FileDropzone
+    id="usage-example-files"
+    name="usage-example-files"
+    label="Manused"
+    hideLabel
+    multiple
+    maxSize={30 * 1024 ** 2}
+    defaultFiles={files}
+    zoneClassName="usage-example-zone"
+  />
+</VerticalSpacing>
+
+/* In your stylesheet: half the form with a 16px gap, full width below md
+
+.usage-example-zone {
+  width: calc(50% - var(--layout-grid-gutters-08));
+}
+
+@media (max-width: 767.98px) {
+  .usage-example-zone {
+    width: 100%;
+  }
+}
+*/`,
+      },
+    },
+  },
   render: () => (
     <VerticalSpacing size={1}>
       <Text modifiers="italic" color="secondary">
@@ -467,6 +508,7 @@ export const UploadFlow: Story = {
  */
 export const ValidationDiscardingRejectedFiles: Story = {
   name: 'Validation: discarding rejected files',
+  decorators: [fieldWidth, exampleCard],
   parameters: {
     docs: {
       source: {
@@ -476,19 +518,15 @@ export const ValidationDiscardingRejectedFiles: Story = {
   },
   render: () => (
     <SelectOnLoad fileNames={['Kodukülastusakt_Triin.png']}>
-      <ExampleCard>
-        <FieldWidth>
-          <FileDropzone
-            id="file-dropzone-discarding"
-            name="file-discarding"
-            multiple
-            showFileSize
-            accept=".pdf,.txt"
-            maxSize={1024 ** 2}
-            defaultFiles={[FLOW_FILE, { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 }]}
-          />
-        </FieldWidth>
-      </ExampleCard>
+      <FileDropzone
+        id="file-dropzone-discarding"
+        name="file-discarding"
+        multiple
+        showFileSize
+        accept=".pdf,.txt"
+        maxSize={1024 ** 2}
+        defaultFiles={[FLOW_FILE, { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 }]}
+      />
     </SelectOnLoad>
   ),
 };
@@ -499,6 +537,7 @@ export const ValidationDiscardingRejectedFiles: Story = {
  */
 export const ValidationKeepingRejectedFiles: Story = {
   name: 'Validation: keeping rejected files',
+  decorators: [fieldWidth, exampleCard],
   parameters: {
     docs: {
       source: {
@@ -507,25 +546,21 @@ export const ValidationKeepingRejectedFiles: Story = {
     },
   },
   render: () => (
-    <ExampleCard>
-      <FieldWidth>
-        <FileDropzone
-          id="file-dropzone-keeping"
-          name="file-keeping"
-          multiple
-          showFileSize
-          accept=".pdf,.txt"
-          keepRejectedFiles
-          defaultFiles={[
-            FLOW_FILE,
-            { id: '5', name: 'Kodukülastusakt_Triin_4.pdf', isValid: false, error: 'Fail on liiga suur' },
-            { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 },
-            { id: '3', name: 'Kodukülastusakt_Triin_3.pdf', size: 943_718 },
-            { id: '4', name: 'Kodukülastusakt_Triin.png', isValid: false, error: 'Failiformaat ei ole lubatud' },
-          ]}
-        />
-      </FieldWidth>
-    </ExampleCard>
+    <FileDropzone
+      id="file-dropzone-keeping"
+      name="file-keeping"
+      multiple
+      showFileSize
+      accept=".pdf,.txt"
+      keepRejectedFiles
+      defaultFiles={[
+        FLOW_FILE,
+        { id: '5', name: 'Kodukülastusakt_Triin_4.pdf', isValid: false, error: 'Fail on liiga suur' },
+        { id: '2', name: 'Kodukülastusakt_Triin_2.pdf', size: 1_258_291 },
+        { id: '3', name: 'Kodukülastusakt_Triin_3.pdf', size: 943_718 },
+        { id: '4', name: 'Kodukülastusakt_Triin.png', isValid: false, error: 'Failiformaat ei ole lubatud' },
+      ]}
+    />
   ),
 };
 
@@ -535,6 +570,7 @@ export const ValidationKeepingRejectedFiles: Story = {
  */
 export const WithValidator: Story = {
   name: 'With validator',
+  decorators: [fieldWidth, exampleCard],
   args: {
     id: 'file-dropzone-validator',
     name: 'file-validator',
@@ -547,11 +583,7 @@ export const WithValidator: Story = {
   },
   render: (args) => (
     <SelectOnLoad fileNames={['taotlus scan lk 1.png']}>
-      <ExampleCard>
-        <FieldWidth>
-          <FileDropzone {...args} />
-        </FieldWidth>
-      </ExampleCard>
+      <FileDropzone {...args} />
     </SelectOnLoad>
   ),
 };
@@ -618,6 +650,7 @@ export const WithRestrictions: Story = {
  */
 export const ControlledClearing: Story = {
   name: 'Controlled clearing',
+  decorators: [fieldWidth],
   parameters: { chromatic: { disableSnapshot: true } },
   render: (args) => {
     const [files, setFiles] = React.useState<FileUploadFile[]>([
@@ -627,15 +660,13 @@ export const ControlledClearing: Story = {
     ]);
 
     return (
-      <FieldWidth>
-        <VerticalSpacing size={1}>
-          <FileDropzone {...args} files={files} onChange={setFiles} />
-          <div>
-            <Button onClick={() => setFiles([])}>Clear files</Button>
-          </div>
-          <pre>{JSON.stringify({ files: files.map((file) => file.name) }, null, 2)}</pre>
-        </VerticalSpacing>
-      </FieldWidth>
+      <VerticalSpacing size={1}>
+        <FileDropzone {...args} files={files} onChange={setFiles} />
+        <div>
+          <Button onClick={() => setFiles([])}>Clear files</Button>
+        </div>
+        <pre>{JSON.stringify({ files: files.map((file) => file.name) }, null, 2)}</pre>
+      </VerticalSpacing>
     );
   },
   args: {

@@ -167,6 +167,9 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     maxSize,
     validator,
     multiple,
+    // A single-file field swaps its file for the one picked, the same file included, so a failed
+    // upload can be retried.
+    duplicates: multiple ? 'skip' : 'replace',
     keepRejectedFiles,
     defaultFiles,
     onChange,
