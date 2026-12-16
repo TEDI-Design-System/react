@@ -1,3 +1,10 @@
+# [22.0.0-rc.11](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.10...react-22.0.0-rc.11) (2026-12-16)
+
+
+### Features
+
+* **table-card:** add TableCardStack for joined cards [#1193](https://github.com/TEDI-Design-System/react/issues/1193) ([#1239](https://github.com/TEDI-Design-System/react/issues/1239)) ([80ce515](https://github.com/TEDI-Design-System/react/commit/80ce515980b3cd15c83d72a658455990b5c4961e))
+
 # [22.0.0-rc.10](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.9...react-22.0.0-rc.10) (2026-12-16)
 
 
