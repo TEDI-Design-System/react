@@ -127,6 +127,8 @@
     border-radius: var(--button-radius-sm);
 
     &:focus-visible {
+      outline: var(--sidenav-focus-ring-band);
+      outline-offset: calc(-2 * var(--tedi-borders-02));
       box-shadow: var(--sidenav-focus-ring-inset);
     }
   }
@@ -145,6 +147,8 @@
       }
 
       &:focus-visible {
+        outline: var(--sidenav-focus-ring-band);
+        outline-offset: calc(-2 * var(--tedi-borders-02));
         border-radius: var(--button-radius-sm);
         box-shadow: var(--sidenav-focus-ring-inset);
       }
@@ -160,6 +164,8 @@
       }
 
       &:focus-visible {
+        outline: var(--sidenav-focus-ring-band);
+        outline-offset: calc(-2 * var(--tedi-borders-02));
         border-radius: var(--button-radius-sm);
         box-shadow: var(--sidenav-focus-ring-inset);
       }
@@ -191,9 +197,8 @@
   }
 
   &:focus-visible {
-    // Transparent, so it only shows in forced-colors mode, which drops the shadow.
-    outline: var(--tedi-borders-02) solid transparent;
-    outline-offset: calc(-1 * var(--tedi-borders-02));
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     box-shadow: var(--sidenav-focus-ring-inset);
   }
 
@@ -254,8 +259,8 @@
   }
 
   &:focus-visible {
-    outline: var(--tedi-borders-02) solid transparent;
-    outline-offset: calc(-1 * var(--tedi-borders-02));
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     box-shadow: var(--sidenav-focus-ring-inset);
   }
 

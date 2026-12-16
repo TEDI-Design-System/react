@@ -174,6 +174,18 @@ describe('SideNav secondary sidenav', () => {
       expect(within(panel() as HTMLElement).getByRole('link', { name: 'Eelmised retseptid' })).toBeInTheDocument();
     });
 
+    it('marks the item that holds the current page while its secondary sidenav is closed', () => {
+      const items = groupTitleItems.map((item) =>
+        item.children === 'Minu seaded'
+          ? { ...item, subItems: [{ href: '#', children: 'Profiil', isActive: true }] }
+          : item
+      );
+      renderNav({ navItems: items, isCollapsible: true, defaultCollapsed: true });
+
+      expect(screen.getByRole('button', { name: 'Minu seaded' })).toHaveAttribute('aria-current', 'true');
+      expect(screen.getByRole('button', { name: 'Minu tervise ajalugu' })).not.toHaveAttribute('aria-current');
+    });
+
     it('expands a 2nd-level group title inline', () => {
       renderNav({ navItems: groupTitleItems, isCollapsible: true, defaultCollapsed: true });
       fireEvent.click(screen.getByRole('button', { name: 'Minu tervise ajalugu' }));

@@ -292,6 +292,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
               className={cn(styles['tedi-sidenav__link'], isSecondaryOpen && styles['tedi-sidenav__link--active'])}
               aria-expanded={isSecondaryOpen}
               aria-controls={secondaryId}
+              aria-current={containsActive ? 'true' : undefined}
               aria-label={collapsedName}
               onClick={toggleSecondary}
             >

@@ -95,7 +95,8 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
   isMobileOpen?: boolean;
   /**
    * Shows the toggle that collapses the nav to a rail of icons with short labels. Has no effect in
-   * the mobile view.
+   * the mobile view. While `false`, the nav is expanded whatever `isCollapsed` says, and
+   * `onCollapseToggle` is not called for it.
    * @default false
    */
   isCollapsible?: boolean;
@@ -242,7 +243,10 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
     setOpenSecondaryId(null);
   }
   const openSecondaryId = isMobileView ? null : openSecondaryIdState;
-  const isCollapsed = !isMobileView && (isCollapseControlled ? !!isCollapsedProp : isCollapsible && internalCollapsed);
+  if (!isCollapsible && internalCollapsed) {
+    setInternalCollapsed(false);
+  }
+  const isCollapsed = !isMobileView && isCollapsible && (isCollapseControlled ? !!isCollapsedProp : internalCollapsed);
 
   const [wasCollapsed, setWasCollapsed] = useState(isCollapsed);
   const [isExpanding, setIsExpanding] = useState(false);

@@ -16,12 +16,11 @@
   --collapsed-menu-width: 6rem;
   --collapsed-icons-only-menu-width: 4rem;
 
-  // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, once core
-  // has them.
-  // The ring is drawn inside the item: items fill the width of the nav and of the secondary sidenav,
-  // which clip anything drawn outside them.
-  --sidenav-focus-ring-inset: inset 0 0 0 2px var(--general-effect-colors-focus-outset-outer-shadow),
-    inset 0 0 0 4px var(--general-effect-colors-focus-outset-inner-shadow);
+  // TODO(core#189): use the focus-inset tokens once core has them.
+  // Drawn inside the item, as the nav clips anything outside it. The inner band is an outline:
+  // as a second shadow layer it shows through at rounded corners.
+  --sidenav-focus-ring-inset: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow);
+  --sidenav-focus-ring-band: var(--tedi-borders-02) solid var(--general-effect-colors-focus-outset-inner-shadow);
 
   // TODO(core#189): --navigation-group-title-padding-top, -padding-bottom and
   // -padding-y-collapsed, once core has them.
@@ -119,6 +118,8 @@
     &:has(:focus-visible) {
       position: relative;
       z-index: 1;
+      outline: var(--sidenav-focus-ring-band);
+      outline-offset: calc(-2 * var(--tedi-borders-02));
       background-color: var(--navigation-vertical-item-background-focus);
       box-shadow: var(--sidenav-focus-ring-inset);
     }
@@ -131,9 +132,8 @@
       }
 
       &:focus-visible {
-        // Transparent, so it only shows in forced-colors mode, which drops the shadow.
-        outline: var(--tedi-borders-02) solid transparent;
-        outline-offset: calc(-1 * var(--tedi-borders-02));
+        // The row around it draws the focus ring.
+        outline: none;
         background: transparent;
       }
     }
@@ -357,6 +357,8 @@
   }
 
   &:focus-visible {
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     background-color: transparent;
     box-shadow: var(--sidenav-focus-ring-inset);
   }
@@ -402,8 +404,8 @@
 
   &:focus-visible {
     z-index: 1;
-    outline: var(--tedi-borders-02) solid transparent;
-    outline-offset: calc(-1 * var(--tedi-borders-02));
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     box-shadow: var(--sidenav-focus-ring-inset);
   }
 }
@@ -576,14 +578,16 @@ button.tedi-sidenav__link.tedi-sidenav__back-button {
   }
 
   &:focus-visible {
-    outline: var(--tedi-borders-02) solid transparent;
-    outline-offset: calc(-1 * var(--tedi-borders-02));
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     background-color: var(--navigation-vertical-item-background-focus);
     box-shadow: var(--sidenav-focus-ring-inset);
   }
 }
 
 .tedi-sidenav__sub-item .tedi-sidenav__link:focus-visible {
+  outline: var(--sidenav-focus-ring-band);
+  outline-offset: calc(-2 * var(--tedi-borders-02));
   box-shadow: var(--sidenav-focus-ring-inset);
 }
 
@@ -763,6 +767,8 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   border-radius: var(--button-radius-sm);
 
   &:focus-visible {
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     background-color: transparent;
     box-shadow: var(--sidenav-focus-ring-inset);
   }
@@ -802,8 +808,8 @@ button.tedi-sidenav__link.tedi-sidenav__link--secondary-trigger {
   }
 
   &:focus-visible {
-    outline: var(--tedi-borders-02) solid transparent;
-    outline-offset: calc(-1 * var(--tedi-borders-02));
+    outline: var(--sidenav-focus-ring-band);
+    outline-offset: calc(-2 * var(--tedi-borders-02));
     box-shadow: var(--sidenav-focus-ring-inset);
   }
 }

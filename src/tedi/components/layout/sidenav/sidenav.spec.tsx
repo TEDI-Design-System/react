@@ -232,6 +232,31 @@ describe('SideNav', () => {
       expect(screen.queryByTestId('collapse-toggle')).not.toBeInTheDocument();
     });
 
+    test('stays expanded when isCollapsed is set without isCollapsible', () => {
+      render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible={false} isCollapsed />);
+
+      expect(nav()).not.toHaveClass(collapsedClass);
+      expect(screen.queryByTestId('collapse-toggle')).not.toBeInTheDocument();
+    });
+
+    test('expands a controlled nav when isCollapsible is turned off while collapsed', () => {
+      const { rerender } = render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible isCollapsed />);
+      expect(nav()).toHaveClass(collapsedClass);
+
+      rerender(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible={false} isCollapsed />);
+      expect(nav()).not.toHaveClass(collapsedClass);
+    });
+
+    test('comes back expanded when isCollapsible is turned off and on again', () => {
+      const { rerender } = render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed />);
+
+      rerender(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible={false} defaultCollapsed />);
+      rerender(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed />);
+
+      expect(nav()).not.toHaveClass(collapsedClass);
+      expect(screen.getByTestId('collapse-toggle')).toBeInTheDocument();
+    });
+
     test('keeps its own state from defaultCollapsed', () => {
       const onCollapseToggle = jest.fn();
       render(

@@ -17,7 +17,9 @@ const trailingItems: SideNavItemProps[] = [
   { href: '#', children: 'Minu seaded', icon: 'settings' },
 ];
 
-const healthMenu = (healthHistory: Partial<SideNavItemProps>): SideNavItemProps[] => [
+const healthMenu = (
+  healthHistory: Pick<SideNavItemProps, 'href' | 'subItems' | 'isDefaultOpen' | 'collapsedLabel'>
+): SideNavItemProps[] => [
   ...leadingItems,
   { children: 'Tervise ajalugu', icon: 'account_circle', ...healthHistory },
   ...trailingItems,
@@ -63,7 +65,7 @@ export const exampleNavItems = healthMenu({
   ],
 });
 
-const withGroupTitle = (title: Partial<SideNavItemProps>): SideNavItemProps[][] => {
+const withGroupTitle = (title: Pick<SideNavItemProps, 'subHeading' | 'subHeadingIcon'>): SideNavItemProps[][] => {
   const group: SideNavItemProps[] = [
     { href: '#', children: 'Saatekirjad', icon: 'event', ...title },
     { href: '#', children: 'Retseptid', icon: 'medication' },

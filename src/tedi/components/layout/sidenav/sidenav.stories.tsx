@@ -175,7 +175,7 @@ const Template: StoryFn<typeof SideNav> = (args) => <DemoNav {...args} />;
 const stateNames = ['Default', 'Hover', 'Selected', 'Focus'] as const;
 type StateName = (typeof stateNames)[number] | 'Active';
 
-const stateProps = (state: StateName): Partial<SideNavItemProps> => ({
+const stateProps = (state: StateName): Pick<SideNavItemProps, 'isActive' | 'className'> => ({
   isActive: state === 'Selected',
   className: `tedi-sidenav-state--${state.toLowerCase()}`,
 });
@@ -280,6 +280,12 @@ const stateStyles = `
     width: 1.5rem;
     height: 1.5rem;
     margin: 0;
+  }
+
+  /* The button alone has no selected item around it, so it takes that item's colours here. */
+  .tedi-sidenav-states__arrow-item--selected > button[class*='tedi-sidenav-secondary__toggle'] {
+    color: var(--dropdown-item-active-text);
+    background: var(--_selected-hover);
   }
 
   /* A combined state shows as one tag per part. */
@@ -583,19 +589,23 @@ const ArrowStateTable = () => (
               </div>
             </div>
             <div className="tedi-sidenav-states__examples">
-              {state !== 'Hover selected' && (
-                <div className={cn(secondaryStyles['tedi-sidenav-secondary'], 'tedi-sidenav-states__arrow')}>
-                  <div className={cn('tedi-sidenav-states__arrow-item', stateClass)}>
-                    <button
-                      type="button"
-                      className={secondaryStyles['tedi-sidenav-secondary__toggle']}
-                      aria-label={state}
-                    >
-                      <Icon name="expand_more" color="inherit" />
-                    </button>
-                  </div>
+              <div className={cn(secondaryStyles['tedi-sidenav-secondary'], 'tedi-sidenav-states__arrow')}>
+                <div
+                  className={cn(
+                    'tedi-sidenav-states__arrow-item',
+                    state.endsWith('selected') && 'tedi-sidenav-states__arrow-item--selected',
+                    stateClass
+                  )}
+                >
+                  <button
+                    type="button"
+                    className={secondaryStyles['tedi-sidenav-secondary__toggle']}
+                    aria-label={state}
+                  >
+                    <Icon name="expand_more" color="inherit" />
+                  </button>
                 </div>
-              )}
+              </div>
             </div>
           </Fragment>
         );
