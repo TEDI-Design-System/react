@@ -1,8 +1,9 @@
 import cn from 'classnames';
 import React from 'react';
 
+import { Label } from '../../../../tedi/components/content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../../../../tedi/components/form/form-field-label';
 import { Col, Row } from '../../../../tedi/components/layout/grid';
 import { Tag } from '../../../../tedi/components/tags/tag/tag';
 import { warnDeprecated } from '../../../../tedi/helpers/warn-deprecated/warn-deprecated';
@@ -29,7 +30,7 @@ export interface RejectedFile {
 /**
  * @deprecated Use FileUpload from `@tedi-design-system/react/tedi` instead.
  */
-export interface FileUploadProps extends FormLabelProps {
+export interface FileUploadProps extends FormFieldLabelProps {
   /**
    * Additional classes.
    */
@@ -137,7 +138,12 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     disabled = false,
     maxSize,
     helper = getDefaultHelpers({ accept, maxSize }, getLabel),
-    ...rest
+    label,
+    hideLabel,
+    required,
+    size,
+    tooltip,
+    labelProps,
   } = props;
   const helperId = helper ? helper?.id ?? `${id}-helper` : undefined;
 
@@ -239,7 +245,18 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
         onMouseLeave={() => setHovered(false)}
         className={styles['file-upload__label-wrapper']}
       >
-        <FormLabel id={id} {...rest} renderWithoutLabel={readOnly} className={styles['file-upload__label']} />
+        <Label
+          {...labelProps}
+          as={readOnly ? 'span' : 'label'}
+          htmlFor={id}
+          required={required}
+          visuallyHidden={toVisuallyHidden(hideLabel)}
+          isSmall={size === 'small'}
+          tooltip={tooltip}
+          className={styles['file-upload__label']}
+        >
+          {label}
+        </Label>
       </div>
       {readOnly ? (
         showFiles()

@@ -39,8 +39,13 @@ export interface SharedCardProps {
    */
   padding?: CardContentPadding;
   /**
-   * Background color.
-   * @default primary
+   * Background color. `Card.Content` inherits it from the parent `Card` and falls back to `primary`;
+   * `Card.Header` defaults to `brand-primary`.
+   */
+  backgroundColor?: CardBackground;
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
    */
   background?: CardBackground;
   /**
@@ -96,9 +101,12 @@ type CardBreakpointProps = {
    * Adds a colored accent border to the top or left of the card (e.g. `top-success-primary`, `left-danger-primary`).
    */
   border?: CardBorderType;
-} & Pick<CardContentProps, 'padding' | 'background'>;
+} & Pick<CardContentProps, 'padding' | 'backgroundColor' | 'background'>;
 
 export interface CardProps extends BreakpointSupport<CardBreakpointProps> {
+  /**
+   * Card blocks: `Card.Header`, `Card.Content` or `Card.Notification`.
+   */
   children?: React.ReactNode;
   /**
    * Id applied to the root element (forwarded to the underlying `div`).
@@ -108,7 +116,7 @@ export interface CardProps extends BreakpointSupport<CardBreakpointProps> {
 
 const CardComponent = forwardRef<HTMLDivElement, CardProps>((props, ref): JSX.Element => {
   const { getCurrentBreakpointProps } = useBreakpointProps(props.defaultServerBreakpoint);
-  const { children, className, padding, background, borderRadius, borderless, border, ...rest } =
+  const { children, className, padding, backgroundColor, background, borderRadius, borderless, border, ...rest } =
     getCurrentBreakpointProps<CardProps>(props, { padding: 1 });
 
   const [borderPlacement, borderColor] = getCardBorderPlacementColor(border);
@@ -131,7 +139,7 @@ const CardComponent = forwardRef<HTMLDivElement, CardProps>((props, ref): JSX.El
   );
 
   return (
-    <CardContext.Provider value={{ padding, background }}>
+    <CardContext.Provider value={{ padding, backgroundColor: backgroundColor ?? background }}>
       <div data-name="card" data-testid="tedi-card" {...rest} className={cardBEM} ref={ref}>
         {children}
       </div>

@@ -42,11 +42,11 @@ describe('Card Component', () => {
 
   it('provides context values to child components', () => {
     render(
-      <Card padding={2} background="primary">
+      <Card padding={2} backgroundColor="primary">
         <CardContext.Consumer>
           {(value) => (
             <div>
-              Padding: {value.padding as number}, Background: {value.background}
+              Padding: {value.padding as number}, Background: {value.backgroundColor}
             </div>
           )}
         </CardContext.Consumer>
@@ -55,6 +55,33 @@ describe('Card Component', () => {
 
     const contextInfo = screen.getByText('Padding: 2, Background: primary');
     expect(contextInfo).toBeInTheDocument();
+  });
+
+  it('applies the Card backgroundColor to CardContent', () => {
+    render(
+      <Card backgroundColor="secondary">
+        <CardContent>Content</CardContent>
+      </Card>
+    );
+
+    const content = screen.getByText('Content');
+    expect(content).toHaveClass('tedi-card--background--secondary');
+    expect(content).not.toHaveClass('tedi-card--background--primary');
+  });
+
+  it('supports the deprecated background prop on Card, CardContent and CardHeader', () => {
+    render(
+      <Card background="secondary">
+        <CardHeader background="tertiary">Header</CardHeader>
+        <CardContent>Inherited</CardContent>
+        <CardContent background="accent">Own</CardContent>
+      </Card>
+    );
+
+    expect(screen.getByText('Header')).toHaveClass('tedi-card--background--tertiary');
+    expect(screen.getByText('Inherited')).toHaveClass('tedi-card--background--secondary');
+    expect(screen.getByText('Own')).toHaveClass('tedi-card--background--accent');
+    expect(screen.getByTestId('tedi-card')).not.toHaveAttribute('background');
   });
 
   it('applies border styles correctly', () => {

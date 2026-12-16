@@ -24,14 +24,15 @@ export interface CardContentProps extends BreakpointSupport<SharedCardProps> {
 }
 
 export const CardContent = (props: CardContentProps): JSX.Element => {
-  const { padding: rootPadding, background: rootBackground } = React.useContext(CardContext);
+  const { padding: rootPadding, backgroundColor: rootBackgroundColor } = React.useContext(CardContext);
   const { getCurrentBreakpointProps } = useBreakpointProps(props.defaultServerBreakpoint);
 
   const {
     children,
     className,
     padding,
-    background = 'primary',
+    backgroundColor,
+    background,
     backgroundImage,
     backgroundPosition,
     backgroundSize,
@@ -42,10 +43,10 @@ export const CardContent = (props: CardContentProps): JSX.Element => {
     ...rest
   } = getCurrentBreakpointProps<CardContentProps>(props, {
     padding: rootPadding,
-    background: rootBackground,
   });
 
-  const backgroundClass = background ? styles[`tedi-card--background--${background}`] : '';
+  const resolvedBackgroundColor = backgroundColor ?? background ?? rootBackgroundColor ?? 'primary';
+  const backgroundClass = styles[`tedi-card--background--${resolvedBackgroundColor}`];
   const backgroundStyle: React.CSSProperties = {
     backgroundImage: backgroundImage ? `url(${backgroundImage})` : undefined,
     backgroundPosition,

@@ -24,7 +24,7 @@ import { ExtendedChoiceGroupItemProps } from './components/choice-group-item/cho
  * <a href="https://www.tedi.ee/1ee8444b7/p/796203-checkbox" target="_BLANK">Checkbox Zeroheight ↗</a><br/><hr/>
  * <b>Deprecated</b> — use the compound <code>Radio.Group</code> / <code>Checkbox.Group</code> (with composable <code>Radio</code> / <code>Checkbox</code> children, including <code>variant="card"</code>) instead. <br/>
  * The `ChoiceGroup` component manages the state of input elements with either the radio or checkbox role. <br/>
- * It provides flexibility to show or hide the `FormLabel` for the fieldset and supports displaying a `FormHelper` to provide additional context or guidance for the entire group.
+ * It provides flexibility to show or hide the `Label` for the fieldset and supports displaying a `FormHelper` to provide additional context or guidance for the entire group.
  */
 const meta: Meta<typeof ChoiceGroup> = {
   component: ChoiceGroup,

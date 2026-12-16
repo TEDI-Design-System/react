@@ -102,6 +102,11 @@ type PaginationBreakpointProps = {
    * separately via `borders`.
    * @default white
    */
+  backgroundColor?: PaginationBackground;
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
   background?: PaginationBackground;
   /**
    * Where the separator border is drawn around the pagination strip:
@@ -113,7 +118,7 @@ type PaginationBreakpointProps = {
    * - `'none'` — borderless, for embedded contexts where the outer container
    *   already provides framing.
    *
-   * Ignored when `background='transparent'` — that variant is always borderless.
+   * Ignored when `backgroundColor='transparent'` — that variant is always borderless.
    * @default top
    */
   borders?: PaginationBorders;
@@ -257,7 +262,8 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
   const {
     boundaryCount = 1,
     siblingCount = 1,
-    background = 'white',
+    backgroundColor: backgroundColorProp,
+    background,
     borders = 'top',
     showPrevNextButtons = false,
     showEdgeNavLabels = false,
@@ -265,6 +271,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
     nextIcon = 'arrow_forward',
     arrowVariant = 'default',
   } = getCurrentBreakpointProps<PaginationBreakpointProps>(props);
+  const backgroundColor = backgroundColorProp ?? background ?? 'white';
 
   const { getLabel } = useLabels();
   const breakpoint = useBreakpoint();
@@ -382,8 +389,8 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
 
   const rootClassName = cn(
     styles['tedi-pagination'],
-    styles[`tedi-pagination--bg-${background}`],
-    background !== 'transparent' && styles[`tedi-pagination--borders-${borders}`],
+    styles[`tedi-pagination--bg-${backgroundColor}`],
+    backgroundColor !== 'transparent' && styles[`tedi-pagination--borders-${borders}`],
     {
       [styles['tedi-pagination--no-pager']]: !showPager,
       [styles['tedi-pagination--no-results']]: !showResults,
