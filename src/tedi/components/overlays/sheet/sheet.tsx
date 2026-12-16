@@ -134,8 +134,11 @@ export const Sheet = (props: SheetProps): JSX.Element => {
   useIsomorphicLayoutEffect(() => {
     if (!setGroupOpen) return;
     const trigger = domReference.current;
-    setGroupOpen(baseId, isOpen, trigger ? getActiveElementInRoot(trigger) : document.activeElement);
-  }, [baseId, domReference, isOpen, setGroupOpen]);
+    const focused = trigger ? getActiveElementInRoot(trigger) : document.activeElement;
+    const focusInside =
+      !focused || focused === focused.ownerDocument.body || !!refs.floating.current?.contains(focused);
+    setGroupOpen(baseId, isOpen, { opener: focused, focusInside });
+  }, [baseId, domReference, isOpen, refs.floating, setGroupOpen]);
 
   const trigger = context.elements.domReference;
   const registerTrigger = group?.registerTrigger;

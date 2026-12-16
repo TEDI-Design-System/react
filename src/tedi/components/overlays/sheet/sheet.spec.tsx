@@ -129,8 +129,92 @@ describe('Sheet', () => {
     // A docked sheet closes on Escape only once focus is inside it.
     await waitFor(() => expect(first).toContainElement(document.activeElement as HTMLElement));
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The last sheet slides out like a single sheet before it is removed.
+    expect(first).toHaveAttribute('data-status', 'close');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(firstTrigger).toHaveFocus());
+  });
+
+  it('slides the only open sheet of a group in and out, and switches between sheets instantly', async () => {
+    const user = userEvent.setup();
+    render(
+      <Sheet.Group>
+        {['First', 'Second'].map((title) => (
+          <Sheet key={title}>
+            <Sheet.Trigger toggle={false}>
+              <button type="button">Open {title}</button>
+            </Sheet.Trigger>
+            <Sheet.Content trapFocus={false}>
+              <Sheet.Header title={title} closeButton />
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open First' }));
+    const first = screen.getByRole('dialog', { name: 'First' });
+    expect(first).toHaveAttribute('data-status', 'initial');
+    await waitFor(() => expect(first).toHaveAttribute('data-status', 'open'));
+
+    await user.click(screen.getByRole('button', { name: 'Open Second' }));
+    expect(screen.getByRole('dialog', { name: 'Second' })).toHaveAttribute('data-status', 'open');
+
+    await user.click(within(screen.getByRole('dialog', { name: 'Second' })).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: 'First' })).toHaveAttribute('data-status', 'open');
+
+    await user.click(within(screen.getByRole('dialog', { name: 'First' })).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('dialog', { name: 'First' })).toHaveAttribute('data-status', 'close');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('hands focus to the next sheet only when it was inside the closing one', async () => {
+    const user = userEvent.setup();
+    const Sheets = () => {
+      const [secondOpen, setSecondOpen] = useState(true);
+      return (
+        <Sheet.Group>
+          <button type="button" onClick={() => setSecondOpen(false)}>
+            Finish second
+          </button>
+          <Sheet defaultOpen defaultCollapsed>
+            <Sheet.Content>
+              <Sheet.Header title="First" closeButton dockedCloseButton />
+            </Sheet.Content>
+          </Sheet>
+          <Sheet open={secondOpen} onToggle={setSecondOpen} defaultCollapsed>
+            <Sheet.Content>
+              <Sheet.Header title="Second" closeButton dockedCloseButton />
+            </Sheet.Content>
+          </Sheet>
+        </Sheet.Group>
+      );
+    };
+    const { unmount } = render(<Sheets />);
+
+    // Closed from the page: focus stays on the page.
+    const pageButton = screen.getByRole('button', { name: 'Finish second' });
+    await user.click(pageButton);
+    expect(screen.getByRole('dialog', { name: 'First' })).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(pageButton).toHaveFocus();
+    unmount();
+
+    // Closed from inside: focus moves to the next sheet.
+    render(
+      <Sheet.Group>
+        {['First', 'Second'].map((title) => (
+          <Sheet key={title} defaultOpen defaultCollapsed>
+            <Sheet.Content>
+              <Sheet.Header title={title} closeButton dockedCloseButton />
+            </Sheet.Content>
+          </Sheet>
+        ))}
+      </Sheet.Group>
+    );
+    await user.click(within(screen.getByRole('dialog', { name: 'Second' })).getByRole('button', { name: 'Close' }));
+    const first = screen.getByRole('dialog', { name: 'First' });
+    await waitFor(() => expect(first).toContainElement(document.activeElement as HTMLElement));
   });
 
   it('opens on trigger click and renders body content', () => {

@@ -386,7 +386,11 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
     if (dragRef.current) event.preventDefault();
   };
 
-  const shouldRender = group ? active || open : isMounted;
+  // Switching between grouped sheets is instant. Opening the first one and closing the last one slide like a single sheet.
+  const animated = !group?.switching;
+  const visible = active || (animated && isMounted);
+  const dataStatus = animated ? status : 'open';
+  const shouldRender = group ? visible || open : isMounted;
   if (!shouldRender && !keepMounted) return null;
 
   const panelClassName = cn(
@@ -430,12 +434,12 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
         lockScroll={shouldLockScroll && !isScrollContainerLocked}
         // `FloatingOverlay` sets `overflow: auto` inline, so overriding it needs an inline style too.
         style={{ overflow: 'clip' }}
-        data-status={group && active ? 'open' : status}
+        data-status={dataStatus}
         // Out of the Tab order, the accessibility tree and pointer input while it animates out.
-        {...(!group && status === 'close' && { inert: '' })}
+        {...(animated && status === 'close' && { inert: '' })}
         className={cn(styles['tedi-sheet__overlay'], {
           [styles['tedi-sheet__overlay--no-overlay']]: !showBackdrop,
-          [styles['tedi-sheet__overlay--hidden']]: !active,
+          [styles['tedi-sheet__overlay--hidden']]: !visible,
         })}
       >
         <FloatingFocusManager
@@ -444,13 +448,13 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
           modal={isModal}
           closeOnFocusOut={false}
           returnFocus={returnFocus && !group}
-          initialFocus={group?.direction ? -1 : initialFocus}
+          initialFocus={group?.direction || group?.keepFocus ? -1 : initialFocus}
           visuallyHiddenDismiss={isModal && visuallyHiddenDismiss && active ? getLabel('sheet.close') : undefined}
         >
           <div
             {...getFloatingProps({
               ref: floating,
-              hidden: !active,
+              hidden: !visible,
               'aria-labelledby': ariaLabelledBy,
               'aria-label': ariaLabel,
               'aria-modal': isModal,
@@ -464,7 +468,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
               onDragStart: handleNativeDragStart,
               onContextMenu: resetDrag,
             })}
-            data-status={group && active ? 'open' : status}
+            data-status={dataStatus}
           >
             {showHandle && (
               <div className={styles['tedi-sheet__handle-zone']} data-name="sheet-handle" aria-hidden="true">
