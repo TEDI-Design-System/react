@@ -407,7 +407,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
   const ariaLabel = !ariaLabelledBy ? props['aria-label'] : undefined;
 
   const radiusOverride = radius === 'card' ? 'var(--card-radius-rounded)' : radius === 'none' ? '0' : undefined;
-  const panelStyle: CSSProperties = {
+  const panelStyle: CSSProperties & { '--tedi-sheet-drag-offset'?: string } = {
     ...(radiusOverride ? ({ '--tedi-sheet-radius': radiusOverride } as CSSProperties) : undefined),
     // Like snap points, `minHeight` is dropped while collapsed so the panel can shrink to its header.
     ...(minHeight !== undefined && !collapsed ? { minHeight } : undefined),
@@ -424,7 +424,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
       panelStyle.height = `${currentSnap * 100}dvh`;
     }
   } else if (dragOffset > 0) {
-    panelStyle.transform = `translateY(${dragOffset}px)`;
+    panelStyle['--tedi-sheet-drag-offset'] = `${dragOffset}px`;
     panelStyle.transition = 'none';
   }
 

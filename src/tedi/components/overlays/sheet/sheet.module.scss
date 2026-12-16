@@ -1,3 +1,5 @@
+@use './sheet-mixins' as sheet;
+
 $sheet-enter-duration: 0.35s;
 $sheet-enter-easing: cubic-bezier(0.32, 0.72, 0, 1);
 $sheet-fade-duration: 200ms;
@@ -40,6 +42,7 @@ $sheet-fade-duration: 200ms;
 }
 
 .tedi-sheet__panel {
+  --tedi-sheet-drag-offset: 0px;
   --tedi-sheet-radius: var(--sheet-header-radius-md);
   --tedi-sheet-padding-x: var(--sheet-header-padding-md);
   --tedi-sheet-padding-y: var(--sheet-header-padding-sm);
@@ -56,12 +59,12 @@ $sheet-fade-duration: 200ms;
   background: var(--sheet-body-default);
   border-top-left-radius: var(--tedi-sheet-radius);
   border-top-right-radius: var(--tedi-sheet-radius);
-  box-shadow: 0 1px 5px 0 var(--general-effect-colors-elevation-general-primary);
+  box-shadow: sheet.$shadow;
   transform: translateY(100%);
   transition: transform $sheet-enter-duration $sheet-enter-easing, height $sheet-enter-duration $sheet-enter-easing;
 
   &[data-status='open'] {
-    transform: translateY(0);
+    transform: translateY(var(--tedi-sheet-drag-offset));
   }
 }
 
@@ -89,7 +92,7 @@ $sheet-fade-duration: 200ms;
   justify-content: center;
   width: 6rem;
   height: var(--tedi-dimensions-13);
-  padding-top: var(--tedi-dimensions-04);
+  padding-top: sheet.$handle-offset;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -97,10 +100,7 @@ $sheet-fade-duration: 200ms;
 }
 
 .tedi-sheet__handle {
-  width: var(--sheet-header-drag-indicator-width);
-  height: var(--sheet-header-drag-indicator-height);
-  background: var(--drag-indicator-light);
-  border-radius: var(--tedi-dimensions-13);
+  @include sheet.handle;
 }
 
 .tedi-sheet__panel:has(.tedi-sheet__header--brand) .tedi-sheet__handle {
@@ -109,10 +109,7 @@ $sheet-fade-duration: 200ms;
 
 .tedi-sheet__header,
 .tedi-sheet__header-row {
-  display: flex;
-  gap: var(--layout-grid-gutters-08);
-  align-items: center;
-  justify-content: space-between;
+  @include sheet.header-layout;
 }
 
 .tedi-sheet__header {
@@ -209,18 +206,16 @@ $sheet-fade-duration: 200ms;
 
 .tedi-sheet__header--default {
   color: var(--general-text-primary);
-  background: var(--sheet-header-background-default);
-  border-bottom: var(--tedi-borders-01) solid var(--sheet-border);
+
+  @include sheet.default-header;
 }
 
 .tedi-sheet__title {
   flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+  @include sheet.title;
+
   color: inherit;
-  white-space: nowrap;
 }
 
 .tedi-sheet__header--center {

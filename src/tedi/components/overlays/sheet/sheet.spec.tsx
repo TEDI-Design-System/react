@@ -922,7 +922,7 @@ describe('Sheet', () => {
       fireEvent.pointerUp(handle, { ...pointer, clientY: 500 });
 
       expect(panel.style.transition).toBe('');
-      expect(panel.style.transform).toBe('');
+      expect(panel.style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
       expect(panel.style.height).toBe(snapPoints ? '90dvh' : '');
       expect(onToggle).not.toHaveBeenCalled();
       expect(onSnapPointChange).not.toHaveBeenCalled();
@@ -978,14 +978,14 @@ describe('Sheet', () => {
     const pointer = { pointerId: 1, pointerType: 'mouse', buttons: 1 };
     fireEvent.pointerDown(handle, { ...pointer, clientY: 100 });
     fireEvent.pointerMove(handle, { ...pointer, clientY: 180 });
-    expect(screen.getByRole('dialog')).toHaveStyle({ transform: 'translateY(80px)' });
+    expect(screen.getByRole('dialog')).toHaveStyle({ '--tedi-sheet-drag-offset': '80px' });
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     const reopenedHandle = document.querySelector('[data-name="sheet-handle"]') as HTMLElement;
     fireEvent.pointerMove(reopenedHandle, { ...pointer, buttons: 0, clientY: 300 });
 
-    expect(screen.getByRole('dialog').style.transform).toBe('');
+    expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
     expect(screen.getByRole('dialog').style.transition).toBe('');
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveAttribute('data-status', 'open'));
   });
@@ -1005,11 +1005,11 @@ describe('Sheet', () => {
     fireEvent.pointerDown(handle, { ...pointer, clientY: 100 });
     fireEvent.pointerMove(handle, { ...pointer, clientY: 180 });
     rerender(renderSheet(true));
-    expect(screen.getByRole('dialog').style.transform).toBe('');
+    expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
     rerender(renderSheet(false));
     const restoredHandle = document.querySelector('[data-name="sheet-handle"]') as HTMLElement;
     fireEvent.pointerMove(restoredHandle, { ...pointer, clientY: 300 });
-    expect(screen.getByRole('dialog').style.transform).toBe('');
+    expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
   });
 
   it('blocks a native drag while the sheet is dragged, and only then', () => {
@@ -1050,9 +1050,9 @@ describe('Sheet', () => {
     fireEvent.pointerUp(handle, { ...touch, pointerId: 2, clientY: 700 });
     fireEvent.lostPointerCapture(handle, { ...touch, pointerId: 2 });
     fireEvent.pointerMove(handle, { ...touch, pointerId: 1, clientY: 160 });
-    expect(screen.getByRole('dialog')).toHaveStyle({ transform: 'translateY(60px)' });
+    expect(screen.getByRole('dialog')).toHaveStyle({ '--tedi-sheet-drag-offset': '60px' });
     fireEvent.pointerUp(handle, { ...touch, pointerId: 1, clientY: 160 });
-    expect(screen.getByRole('dialog').style.transform).toBe('');
+    expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
   });
 
   describe('dragging from the header', () => {
@@ -1085,7 +1085,7 @@ describe('Sheet', () => {
       fireEvent.pointerDown(label, { ...touch, clientX: 0, clientY: 100 });
       fireEvent.pointerMove(label, { ...touch, clientX: 0, clientY: 150 });
 
-      expect(screen.getByRole('dialog')).toHaveStyle({ transform: 'translateY(50px)' });
+      expect(screen.getByRole('dialog')).toHaveStyle({ '--tedi-sheet-drag-offset': '50px' });
     });
 
     it('shows the grabbing cursor from the press until the release', () => {
@@ -1115,7 +1115,7 @@ describe('Sheet', () => {
       // A captured pointer's events go to the panel wherever the pointer is.
       const panel = screen.getByRole('dialog');
       fireEvent.pointerMove(panel, { ...touch, clientX: 0, clientY: 150 });
-      expect(panel).toHaveStyle({ transform: 'translateY(50px)' });
+      expect(panel).toHaveStyle({ '--tedi-sheet-drag-offset': '50px' });
     });
 
     it('treats a press that moves less than the start threshold as a tap', () => {
@@ -1124,10 +1124,10 @@ describe('Sheet', () => {
       fireEvent.pointerDown(title, { ...touch, clientX: 0, clientY: 100 });
       fireEvent.pointerMove(title, { ...touch, clientX: 0, clientY: 106 });
 
-      expect(screen.getByRole('dialog').style.transform).toBe('');
+      expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
 
       fireEvent.pointerMove(title, { ...touch, clientX: 0, clientY: 140 });
-      expect(screen.getByRole('dialog')).toHaveStyle({ transform: 'translateY(40px)' });
+      expect(screen.getByRole('dialog')).toHaveStyle({ '--tedi-sheet-drag-offset': '40px' });
     });
 
     it('ignores a mostly horizontal swipe', () => {
@@ -1137,7 +1137,7 @@ describe('Sheet', () => {
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       fireEvent.pointerMove(title, { ...touch, clientX: 0, clientY: 300 });
-      expect(screen.getByRole('dialog').style.transform).toBe('');
+      expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
     });
 
     it('does not drag from the close button', () => {
@@ -1145,7 +1145,7 @@ describe('Sheet', () => {
       swipe(screen.getByRole('button', { name: 'Close' }), { clientY: 300 });
 
       expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByRole('dialog').style.transform).toBe('');
+      expect(screen.getByRole('dialog').style.getPropertyValue('--tedi-sheet-drag-offset')).toBe('');
     });
 
     it('does not drag from the body', () => {
