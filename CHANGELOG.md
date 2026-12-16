@@ -1,3 +1,10 @@
+# [22.0.0-rc.10](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.9...react-22.0.0-rc.10) (2026-12-16)
+
+
+### Features
+
+* **accordion:** add backgroundColor prop to accordion item header and content [#1199](https://github.com/TEDI-Design-System/react/issues/1199) ([#1202](https://github.com/TEDI-Design-System/react/issues/1202)) ([64dbbe1](https://github.com/TEDI-Design-System/react/commit/64dbbe142ee148124e4e4bd71d4f0f06569bf383))
+
 # [22.0.0-rc.9](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.8...react-22.0.0-rc.9) (2026-12-15)
 
 
