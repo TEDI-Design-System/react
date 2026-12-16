@@ -223,6 +223,15 @@ describe('SideNav', () => {
       jest.useRealTimers();
     });
 
+    test('expands when isCollapsible is turned off while collapsed', () => {
+      const { rerender } = render(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible defaultCollapsed />);
+      expect(nav()).toHaveClass(collapsedClass);
+
+      rerender(<SideNav ariaLabel="Menu" navItems={mockNavItems} isCollapsible={false} defaultCollapsed />);
+      expect(nav()).not.toHaveClass(collapsedClass);
+      expect(screen.queryByTestId('collapse-toggle')).not.toBeInTheDocument();
+    });
+
     test('keeps its own state from defaultCollapsed', () => {
       const onCollapseToggle = jest.fn();
       render(

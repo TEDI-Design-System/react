@@ -242,7 +242,7 @@ const SideNavComponent = <C extends React.ElementType = 'a'>(props: SideNavProps
     setOpenSecondaryId(null);
   }
   const openSecondaryId = isMobileView ? null : openSecondaryIdState;
-  const isCollapsed = !isMobileView && (isCollapseControlled ? !!isCollapsedProp : internalCollapsed);
+  const isCollapsed = !isMobileView && (isCollapseControlled ? !!isCollapsedProp : isCollapsible && internalCollapsed);
 
   const [wasCollapsed, setWasCollapsed] = useState(isCollapsed);
   const [isExpanding, setIsExpanding] = useState(false);
