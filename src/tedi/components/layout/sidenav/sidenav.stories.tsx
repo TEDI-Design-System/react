@@ -1937,8 +1937,9 @@ export const ItemStates: Story = {
       <ToggleStateTable />
     </>
   ),
-  parameters: {
-    layout: 'padded',
+  // A global, not a parameter: the addon copies a `pseudo` parameter into the globals, which renders
+  // the story twice and makes the test runner move on before the next story is done.
+  globals: {
     pseudo: {
       hover: [
         '.tedi-sidenav-state--hover [class*="tedi-sidenav__link"]',
@@ -1975,6 +1976,9 @@ export const ItemStates: Story = {
         '.tedi-sidenav-toggle-state--focus button',
       ],
     },
+  },
+  parameters: {
+    layout: 'padded',
     a11y: {
       config: {
         rules: [
