@@ -172,11 +172,11 @@ Accepted values:
 The element rendered for a `TopNav.Item` is chosen automatically:
 
 ```
-| Item config              | Renders                        | Notes                                                                           |
-| ------------------------ | ------------------------------ | ------------------------------------------------------------------------------- |
-| `href` set               | `<a>`                          | Standard navigation link. Carries `aria-current="page"` when active.            |
-| No `href`, has `submenu` | `<button type="button">`       | Toggle-only mega-menu parent. Carries `aria-expanded` + `aria-controls`.        |
-| `as` prop                | The provided element/component | Use when you need a router `NavLink`, etc.                                      |
+| Item config              | Renders                        | Notes                                                                                                           |
+| ------------------------ | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `href` set               | `<a>`                          | Standard navigation link. Carries `aria-current="page"` when active.                                            |
+| No `href`, has `submenu` | `<button type="button">`       | Toggle-only mega-menu parent. Carries `aria-expanded` + `aria-controls`, and `aria-current="true"` when active. |
+| `as` prop                | The provided element/component | Use when you need a router `NavLink`, etc.                                                                      |
 ```
 
 The toggle-only button has **built-in open/close behavior**:
@@ -186,9 +186,10 @@ The toggle-only button has **built-in open/close behavior**:
 - Pressing **Escape** closes the open submenu.
 - If a button-trigger item starts with `isActive`, its submenu opens on mount.
 
-`isActive` always controls the _visual selected_ state and `aria-current` for
-links — it's independent of the toggle's open state for buttons (so a parent
-can stay "selected" while its panel is closed).
+`isActive` always controls the _visual selected_ state and `aria-current`
+(`page` on a link, `true` on a toggle button, which marks the current section). It's
+independent of the toggle's open state, so a parent can stay "selected" while its panel
+is closed.
 
 ---
 
@@ -332,7 +333,7 @@ The full pattern in a real page:
     <ShowAt lg>
       <Separator axis="vertical" />
     </ShowAt>
-    <Header.Profile label="Minu profiil">…</Header.Profile>
+    <Header.Profile label="Profiil">…</Header.Profile>
   </Header.Actions>
 </Header>
 <TopNav ariaLabel="Primary" isMobileOpen={open} onMenuToggle={setOpen}>

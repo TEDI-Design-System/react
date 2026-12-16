@@ -155,6 +155,8 @@ const mobileLabel = (children: ReactNode, iconRight?: TopNavItemProps['iconRight
 const extractMobileSubItem = (element: ReactElement<TopNavSubItemProps>): SideNavItemProps => ({
   children: element.props.children,
   href: element.props.href,
+  target: element.props.target,
+  rel: element.props.rel,
   isActive: element.props.isActive,
   onClick: element.props.onClick as SideNavItemProps['onClick'],
 });
@@ -387,6 +389,8 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
         ),
         disabled: item.props.disabled,
         href: item.props.href,
+        target: item.props.target,
+        rel: item.props.rel,
         icon: item.props.iconLeft,
         isActive: item.props.isActive,
         onClick: item.props.onClick as SideNavItemProps['onClick'],

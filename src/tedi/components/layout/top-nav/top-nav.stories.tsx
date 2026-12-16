@@ -1,5 +1,5 @@
 import { Meta, StoryFn, StoryObj } from '@storybook/react-vite';
-import React, { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, Fragment, useContext, useEffect, useState } from 'react';
 
 import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
 import { Heading } from '../../base/typography/heading/heading';
@@ -15,6 +15,7 @@ import { ShowAt } from '../show-at/show-at';
 import { SideNav } from '../sidenav/sidenav';
 import { VerticalSpacing } from '../vertical-spacing';
 import { TopNav, TopNavProps } from './top-nav';
+import styles from './top-nav.module.scss';
 
 /**
  * Mobile-menu state shared by the toggle the meta decorator renders and every `Template`-based
@@ -292,7 +293,10 @@ const StoryTable = ({
 }) => (
   <>
     <style>{tableStyles}</style>
-    <div className={fill ? 'story-top-nav-table story-top-nav-table--fill' : 'story-top-nav-table'}>
+    <div
+      className={fill ? 'story-top-nav-table story-top-nav-table--fill' : 'story-top-nav-table'}
+      onMouseDown={keepOtherNavsOpen}
+    >
       <div className="story-top-nav-table__head">{head}</div>
       <div className="story-top-nav-table__head">Component</div>
       {rows.map(({ label, content }) => (
@@ -309,6 +313,8 @@ const StoryTable = ({
 
 export const Default: Story = {
   render: Template,
+  // Framed on the docs page, so the mobile menu has a page of its own to open in on a narrow screen.
+  parameters: { docs: { story: { inline: false, height: '24rem' } } },
   args: {
     ariaLabel: 'Peamenüü',
     children: (
@@ -386,36 +392,37 @@ const DesktopOnly = ({ children, subject = 'submenu' }: { children: React.ReactN
 
 const textSizes = ['default', 'small'] as const;
 
+// The classes `textSize="small"` and `submenuTextSize="small"` put on the navigation around its parts.
+const smallText = (small: boolean) => (small ? styles['tedi-top-nav--text-small'] : undefined);
+const smallSubmenuText = (small: boolean) => (small ? styles['tedi-top-nav--submenu-text-small'] : undefined);
+
 export const ItemTextSize: StoryObj = {
   name: 'Item text size',
   parameters: { noToggle: true, layout: 'padded' },
   render: () => (
-    <DesktopOnly subject="text sizes">
-      <StoryTable
-        head="Text size"
-        rows={textSizes.map((size, index) => ({
-          label: size === 'default' ? 'Default' : 'Small',
-          content: (
-            <div style={{ display: 'inline-flex' }} onMouseDown={keepOtherNavsOpen}>
-              <TopNav
-                ariaLabel={`Perekond ${index + 1}`}
-                mobileBreakpoint="xs"
-                maxWidth="none"
-                submenuFit="content"
-                textSize={size}
-              >
-                <TopNav.Item submenu={renderGroups([{ links: marriage.links.slice(0, 1) }])}>Perekond</TopNav.Item>
-              </TopNav>
-            </div>
-          ),
-        }))}
-      />
-    </DesktopOnly>
+    <StoryTable
+      head="Text size"
+      rows={textSizes.map((size) => ({
+        label: size === 'default' ? 'Default' : 'Small',
+        // The item alone, so its arrow shows and nothing opens.
+        content: (
+          <ul
+            className={smallText(size === 'small')}
+            style={{ display: 'flex', listStyle: 'none', margin: 0, padding: 0 }}
+          >
+            <TopNav.Item href="#" hasSubmenu>
+              Perekond
+            </TopNav.Item>
+          </ul>
+        ),
+      }))}
+    />
   ),
 };
 
 export const Separator: Story = {
   render: Template,
+  parameters: { docs: { story: { inline: false, height: '24rem' } } },
   args: {
     ariaLabel: 'Peamenüü',
     children: (
@@ -433,32 +440,6 @@ export const Separator: Story = {
   },
 };
 
-/**
- * Keeps the submenu of an example open, as a press outside the nav would close it. The nav takes
- * every press for one inside it; its item and Escape still close the submenu.
- */
-const KeepOpen = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const keepOpen = (event: MouseEvent) => {
-      const nav = ref.current?.querySelector('[data-name="top-nav"]');
-      const path = event.composedPath();
-
-      if (nav) event.composedPath = () => [...path, nav];
-    };
-
-    document.addEventListener('mousedown', keepOpen, true);
-    return () => document.removeEventListener('mousedown', keepOpen, true);
-  }, []);
-
-  return (
-    <div ref={ref} className={className} onMouseDown={keepOtherNavsOpen}>
-      {children}
-    </div>
-  );
-};
-
 const submenuRow = (
   label: string,
   ariaLabel: string,
@@ -467,11 +448,11 @@ const submenuRow = (
 ) => ({
   label,
   content: (
-    <KeepOpen className="story-top-nav-fill">
+    <div className="story-top-nav-fill" onMouseDown={keepOtherNavsOpen}>
       <TopNav ariaLabel={ariaLabel} mobileBreakpoint="xs" maxWidth="none" submenuFit={submenuFit}>
         {familyItems(submenu)}
       </TopNav>
-    </KeepOpen>
+    </div>
   ),
 });
 
@@ -508,41 +489,22 @@ export const Submenu: StoryObj = {
   ),
 };
 
-/* Only the submenu of the navigation, inside the story's panel. */
-const barelessStyles = `
-  .story-top-nav-bareless [data-name="top-nav"] > :first-child {
-    display: none;
-  }
-
-  .story-top-nav-bareless [data-name="top-nav-submenu"] > div {
-    padding: 0;
-    background: none;
-    box-shadow: none;
-  }
-`;
-
 export const SubitemTextSize: StoryObj = {
   name: 'Subitem text size',
   parameters: { noToggle: true, layout: 'padded' },
   render: () => (
-    <DesktopOnly subject="text sizes">
-      <style>{barelessStyles}</style>
-      <StoryTable
-        head="Text size"
-        rows={textSizes.map((size, index) => ({
-          label: size === 'default' ? 'Default' : 'Small',
-          content: submenuPanel(
-            <KeepOpen className="story-top-nav-bareless">
-              <TopNav ariaLabel={`Abielu ${index + 1}`} mobileBreakpoint="xs" maxWidth="none" submenuTextSize={size}>
-                <TopNav.Item isActive submenu={renderGroups([{ ...marriage, icon: 'favorite' }])}>
-                  Perekond
-                </TopNav.Item>
-              </TopNav>
-            </KeepOpen>
-          ),
-        }))}
-      />
-    </DesktopOnly>
+    <StoryTable
+      head="Text size"
+      rows={textSizes.map((size) => ({
+        label: size === 'default' ? 'Default' : 'Small',
+        // The groups alone, with the class `submenuTextSize="small"` puts on the navigation around them.
+        content: submenuPanel(
+          <div className={size === 'small' ? styles['tedi-top-nav--submenu-text-small'] : undefined}>
+            {renderGroups([{ ...marriage, icon: 'favorite' }])}
+          </div>
+        ),
+      }))}
+    />
   ),
 };
 
@@ -572,8 +534,24 @@ const responsivenessStyles = `
     border: var(--tedi-borders-01) solid var(--general-border-primary);
   }
 
-  /* Below the mobile breakpoint: only the mobile page, across the whole screen. */
-  @media (width < 48rem) {
+  /* The desktop page needs the width of the row: the label goes above its example sooner than in the other tables. */
+  @media (width < 75rem) {
+    .story-top-nav-frame-area .story-top-nav-table {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table__head {
+      display: none;
+    }
+
+    .story-top-nav-frame-area .story-top-nav-table__cell:nth-child(odd) {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+  }
+
+  /* Below the example's mobile breakpoint: only the mobile page, across the whole screen. */
+  @media (width < 62rem) {
     .story-top-nav-frame-area {
       padding: 0;
     }
@@ -623,7 +601,10 @@ export const Responsiveness: StoryObj = {
             label: 'Desktop',
             content: (
               <div className="story-top-nav-fill">
-                <UsageExampleBlock ariaLabel="Peamenüü">{familyItems()}</UsageExampleBlock>
+                {/* The six items need more room than `md` gives them, so this navigation goes mobile below `lg`. */}
+                <UsageExampleBlock ariaLabel="Peamenüü" mobileBreakpoint="lg">
+                  {familyItems()}
+                </UsageExampleBlock>
               </div>
             ),
           },
@@ -643,7 +624,6 @@ export const Responsiveness: StoryObj = {
   ),
 };
 
-/** The page `Responsiveness` frames. */
 /** The frame is a page of its own, so it takes its theme from the page around it. */
 const FramedPage = ({ children }: { children: React.ReactNode }) => {
   const theme = usePageTheme(window.parent.document);
@@ -660,13 +640,14 @@ const FramedPage = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+/** The page `Responsiveness` frames. */
 export const ResponsivenessFrame: StoryObj = {
   name: 'Responsiveness frame',
   tags: ['!dev', '!autodocs'],
   parameters: { noToggle: true, layout: 'fullscreen' },
   render: () => (
     <FramedPage>
-      <UsageExampleBlock ariaLabel="Peamenüü" profileLabel="Profiil">
+      <UsageExampleBlock ariaLabel="Peamenüü" mobileBreakpoint="lg">
         {familyItems()}
       </UsageExampleBlock>
     </FramedPage>
@@ -695,6 +676,30 @@ const statesStyles = `
   .story-top-nav-table + .story-top-nav-title {
     margin-top: var(--layout-grid-gutters-24);
   }
+
+  .story-top-nav-table--sizes {
+    grid-template-columns: minmax(8rem, 200px) repeat(2, minmax(max-content, 1fr));
+  }
+
+  /* Narrow screens: the three columns stay, and the table scrolls sideways. */
+  @media (width < 576px) {
+    .story-top-nav-table--sizes {
+      grid-template-columns: repeat(3, max-content);
+    }
+
+    .story-top-nav-table--sizes .story-top-nav-table__head {
+      display: flex;
+    }
+
+    .story-top-nav-table--sizes .story-top-nav-table__cell:nth-child(odd) {
+      padding-bottom: var(--layout-grid-gutters-16);
+      border-bottom: var(--tedi-borders-01) solid var(--general-border-primary);
+    }
+  }
+
+  .story-top-nav-table--sizes .story-top-nav-table__cell:nth-last-child(-n + 3) {
+    border-bottom: 0;
+  }
 `;
 
 const StatesTitle = ({ children }: { children: string }) => (
@@ -703,17 +708,40 @@ const StatesTitle = ({ children }: { children: string }) => (
   </Heading>
 );
 
+/** A states table with a column for each text size; `cell` renders a row at one size. */
+const SizesTable = ({ rows }: { rows: Array<{ label: string; cell: (small: boolean) => React.ReactNode }> }) => (
+  <>
+    <style>{tableStyles}</style>
+    <style>{statesStyles}</style>
+    <div className="story-top-nav-table story-top-nav-table--sizes">
+      <div className="story-top-nav-table__head">State</div>
+      <div className="story-top-nav-table__head">Default text size</div>
+      <div className="story-top-nav-table__head">Small text size</div>
+      {rows.map(({ label, cell }) => (
+        <Fragment key={label}>
+          <div className="story-top-nav-table__cell">
+            <Tag color="secondary">{label}</Tag>
+          </div>
+          <div className="story-top-nav-table__cell">{cell(false)}</div>
+          <div className="story-top-nav-table__cell">{cell(true)}</div>
+        </Fragment>
+      ))}
+    </div>
+  </>
+);
+
 export const States: StoryObj = {
   render: () => (
     <>
-      <style>{statesStyles}</style>
       <StatesTitle>Top navigation item</StatesTitle>
-      <StoryTable
-        head="State"
+      <SizesTable
         rows={itemStateRows.map((state) => ({
           label: state,
-          content: (
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', listStyle: 'none', margin: 0, padding: 0 }}>
+          cell: (small) => (
+            <ul
+              className={smallText(small)}
+              style={{ display: 'flex', gap: '1rem', listStyle: 'none', margin: 0, padding: 0 }}
+            >
               {itemColumns.map(({ key, label, icon, withSubmenu }) => (
                 <TopNav.Item
                   key={key}
@@ -731,26 +759,28 @@ export const States: StoryObj = {
         }))}
       />
       <StatesTitle>Top navigation subitem</StatesTitle>
-      <StoryTable
-        head="State"
+      <SizesTable
         rows={itemStateRows.map((state) => ({
           label: state,
-          content: submenuPanel(
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, width: '240px' }}>
-              <TopNav.SubItem href="#" isActive={state === 'Selected'} className={subItemStateClass(state)}>
-                Abiellumine
-              </TopNav.SubItem>
-            </ul>
-          ),
+          cell: (small) =>
+            submenuPanel(
+              <ul
+                className={smallSubmenuText(small)}
+                style={{ listStyle: 'none', margin: 0, padding: 0, width: '240px' }}
+              >
+                <TopNav.SubItem href="#" isActive={state === 'Selected'} className={subItemStateClass(state)}>
+                  Abiellumine
+                </TopNav.SubItem>
+              </ul>
+            ),
         }))}
       />
       <StatesTitle>Top navigation subgroup</StatesTitle>
-      <StoryTable
-        head="State"
+      <SizesTable
         rows={[
           {
             label: 'Default',
-            content: submenuPanel(renderGroups([{ ...marriage, links: marriage.links.slice(0, 2) }])),
+            cell: (small) => submenuPanel(<div className={smallSubmenuText(small)}>{renderGroups([marriage])}</div>),
           },
         ]}
       />
@@ -805,11 +835,11 @@ const FrameThemeContext = createContext<string | null>(null);
 const UsageExampleBlock = ({
   ariaLabel,
   children,
-  profileLabel = 'Minu profiil',
+  mobileBreakpoint = 'md',
 }: {
   ariaLabel: string;
   children: React.ReactNode;
-  profileLabel?: string;
+  mobileBreakpoint?: 'md' | 'lg';
 }) => {
   const [open, setOpen] = useState(false);
   const pageTheme = usePageTheme(document);
@@ -818,7 +848,7 @@ const UsageExampleBlock = ({
     <>
       <Header
         toggle={
-          <HideAt md>
+          <HideAt {...{ [mobileBreakpoint]: true }}>
             <SideNav.Toggle menuOpen={open} toggleMenu={setOpen} showLabel label="Menüü" />
           </HideAt>
         }
@@ -834,12 +864,12 @@ const UsageExampleBlock = ({
           <ShowAt lg>
             <HeaderSeparator axis="vertical" />
           </ShowAt>
-          <Header.Profile label={profileLabel}>
+          <Header.Profile label="Profiil">
             <Text>Mari Maasikas</Text>
           </Header.Profile>
         </Header.Actions>
       </Header>
-      <TopNav ariaLabel={ariaLabel} isMobileOpen={open} onMenuToggle={setOpen}>
+      <TopNav ariaLabel={ariaLabel} mobileBreakpoint={mobileBreakpoint} isMobileOpen={open} onMenuToggle={setOpen}>
         {children}
       </TopNav>
     </>
@@ -848,9 +878,59 @@ const UsageExampleBlock = ({
   return <div onMouseDown={keepOtherNavsOpen}>{example}</div>;
 };
 
+/** Writes elements out as the JSX a consumer would type: string, number and boolean props, and elements as props. */
+const jsxSource = (node: React.ReactNode, depth = 0): string => {
+  const pad = '  '.repeat(depth);
+
+  if (typeof node === 'string' || typeof node === 'number') {
+    const text = String(node).trim();
+    return text ? pad + text : '';
+  }
+  if (Array.isArray(node)) {
+    return node
+      .map((child) => jsxSource(child, depth))
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (!React.isValidElement(node)) return '';
+
+  const { children, ...props } = node.props as Record<string, unknown>;
+  if (node.type === Fragment) return jsxSource(children as React.ReactNode, depth);
+
+  const type = node.type as string | { displayName?: string; name?: string; render?: { name?: string } };
+  // The docs build names the sub-components after their export (`TopNavItem`), not as they are used.
+  const name = (
+    typeof type === 'string' ? type : type.displayName ?? type.name ?? type.render?.name ?? 'Component'
+  ).replace(/^TopNav(?=[A-Z])/, 'TopNav.');
+  const attributes = Object.entries(props)
+    .map(([key, value]) => {
+      if (value === true) return key;
+      if (typeof value === 'string') return `${key}="${value}"`;
+      if (typeof value === 'number') return `${key}={${value}}`;
+      if (React.isValidElement(value)) {
+        return `${key}={\n${pad}    <>\n${jsxSource(value, depth + 3)}\n${pad}    </>\n${pad}  }`;
+      }
+      return '';
+    })
+    .filter(Boolean);
+  const open = [`${pad}<${name}`, ...attributes].join(' ');
+  if (typeof children === 'string') return `${open}>${children.trim()}</${name}>`;
+
+  const inner = jsxSource(children as React.ReactNode, depth + 1);
+
+  return inner ? `${open}>\n${inner}\n${pad}</${name}>` : `${open} />`;
+};
+
 /** A page with a header above the navigation. Below `md` the header's toggle opens the items as the mobile menu. */
-const usageStory = (items: React.ReactNode, height = '12rem'): StoryObj => ({
-  parameters: { noToggle: true, docs: { story: { inline: false, height } } },
+const usageStory = (items: React.ReactNode, height = '24rem'): StoryObj => ({
+  parameters: {
+    noToggle: true,
+    docs: {
+      story: { inline: false, height },
+      // The navigation of the example; the header around it is the story's page.
+      source: { language: 'tsx', code: jsxSource(<TopNav ariaLabel="Peamenüü">{items}</TopNav>) },
+    },
+  },
   render: () => <UsageExampleBlock ariaLabel="Peamenüü">{items}</UsageExampleBlock>,
 });
 
@@ -964,9 +1044,7 @@ export const Sticky: StoryObj = {
   render: () => (
     <>
       <div style={{ position: 'sticky', top: 0, zIndex: 10 }}>
-        <UsageExampleBlock ariaLabel="Peamenüü" profileLabel="Profiil">
-          {stickyDemoItems}
-        </UsageExampleBlock>
+        <UsageExampleBlock ariaLabel="Peamenüü">{stickyDemoItems}</UsageExampleBlock>
       </div>
       <div style={{ padding: '1.5rem' }}>{stickyDemoFiller}</div>
     </>

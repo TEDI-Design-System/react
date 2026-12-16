@@ -1,11 +1,12 @@
 import cn from 'classnames';
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { PolymorphicComponentPropWithRef, PolymorphicRef } from '../../../../../helpers/polymorphic/types';
 import { useLabels } from '../../../../../providers/label-provider';
 import { UnknownType } from '../../../../../types/commonTypes';
 import { Icon, IconWithoutBackgroundProps } from '../../../../base/icon/icon';
 import styles from '../../top-nav.module.scss';
+import { useTopNavContext } from '../../top-nav-context';
 
 type TopNavItemLinkProps =
   | {
@@ -29,6 +30,8 @@ type TopNavItemLinkProps =
       submenu?: never;
     };
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 type TopNavItemOwnProps = {
   /**
    * Bar label. Pass a string or any ReactNode that renders inline.
@@ -44,9 +47,8 @@ type TopNavItemOwnProps = {
    */
   iconRight?: string | IconWithoutBackgroundProps;
   /**
-   * Marks this item as the current page. Renders `aria-current="page"`,
-   * applies the active visual, and (when the item has a submenu) surfaces
-   * the mega-menu panel below the bar.
+   * Marks this item as the current page or section. A link gets `aria-current="page"`, a submenu button
+   * `aria-current="true"`; both get the active visual, and an item with a submenu starts with it open.
    * @default false
    */
   isActive?: boolean;
@@ -114,6 +116,7 @@ const TopNavItemComponent = forwardRef(
       ...rest
     } = props;
     const { getLabel } = useLabels();
+    const topNav = useTopNavContext();
     const isToggle = !href && hasSubmenu;
     const Component = (as ?? (isToggle ? 'button' : 'a')) as React.ElementType;
     const submenuOpen = isSubmenuOpen ?? isActive;
@@ -125,6 +128,43 @@ const TopNavItemComponent = forwardRef(
         return;
       }
       onClick?.(event);
+    };
+
+    const inlinePanelRef = useRef<HTMLDivElement>(null);
+
+    useIsomorphicLayoutEffect(() => {
+      if (!showInlineSubmenu) return undefined;
+
+      const fit = () => {
+        const panel = inlinePanelRef.current;
+
+        if (!panel) return;
+
+        const viewport = document.documentElement.clientWidth;
+
+        panel.style.left = '0px';
+        panel.style.maxWidth = `${viewport}px`;
+
+        const { left, right } = panel.getBoundingClientRect();
+        const overflow = right - viewport;
+
+        if (overflow > 0) {
+          panel.style.left = `-${Math.min(overflow, left)}px`;
+        }
+      };
+
+      fit();
+      window.addEventListener('resize', fit);
+
+      return () => window.removeEventListener('resize', fit);
+    }, [showInlineSubmenu]);
+
+    const handleBlur = (event: React.FocusEvent<HTMLLIElement>) => {
+      const next = event.relatedTarget;
+
+      if (next instanceof Node && !event.currentTarget.contains(next)) {
+        topNav?.closeSubmenu();
+      }
     };
 
     const linkClassName = cn(
@@ -141,6 +181,7 @@ const TopNavItemComponent = forwardRef(
           disabled,
           'aria-expanded': submenuOpen,
           'aria-controls': panelId,
+          'aria-current': isActive ? 'true' : undefined,
         }
       : {
           href: disabled ? undefined : href,
@@ -161,6 +202,7 @@ const TopNavItemComponent = forwardRef(
         className={cn(styles['tedi-top-nav__item'], {
           [styles['tedi-top-nav__item--has-inline-submenu']]: showInlineSubmenu,
         })}
+        onBlur={showInlineSubmenu ? handleBlur : undefined}
       >
         <Component {...componentProps}>
           {iconLeft && (
@@ -200,6 +242,7 @@ const TopNavItemComponent = forwardRef(
         </Component>
         {showInlineSubmenu && (
           <div
+            ref={inlinePanelRef}
             id={panelId}
             className={cn(styles['tedi-top-nav__submenu'], styles['tedi-top-nav__submenu--inline'])}
             data-name="top-nav-submenu"

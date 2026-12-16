@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useBreakpoint } from '../../../helpers';
@@ -325,6 +325,41 @@ describe('TopNav', () => {
     expect(screen.getByRole('link', { name: 'Get married' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Divorce' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Adoption' })).not.toBeInTheDocument();
+  });
+
+  it('keeps target, rel and the new-tab text of links in the mobile drawer', () => {
+    setBreakpoint('sm');
+    render(
+      <TopNav ariaLabel="Primary" isMobileOpen>
+        <TopNav.Item href="/">Home</TopNav.Item>
+        <TopNav.Item href="https://example.com" target="_blank" rel="noopener noreferrer" iconRight="arrow_outward">
+          Education
+        </TopNav.Item>
+        <TopNav.Item
+          submenu={
+            <TopNav.Group>
+              <TopNav.SubItem href="https://example.com/b" target="_blank" rel="noopener">
+                Outside
+              </TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    const education = screen.getByRole('link', { name: /Education/ });
+    expect(education).toHaveAttribute('target', '_blank');
+    expect(education).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(education.querySelector('.sr-only')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('target');
+
+    fireEvent.click(screen.getByRole('button', { name: /Family/ }));
+    const outside = screen.getByRole('link', { name: /Outside/ });
+    expect(outside).toHaveAttribute('target', '_blank');
+    expect(outside).toHaveAttribute('rel', 'noopener');
+    expect(outside.querySelector('.sr-only')).not.toBeNull();
   });
 
   it('falls through to the shared Sidenav mobile drawer below the breakpoint', () => {
@@ -925,6 +960,129 @@ describe('TopNav', () => {
     expect(submenu).toBeInTheDocument();
     const activeItem = screen.getByRole('button', { name: /Family/ }).closest('li');
     expect(activeItem).toContainElement(submenu as HTMLElement);
+  });
+
+  it('closes the content-width submenu when focus leaves its item', () => {
+    const { container } = render(
+      <>
+        <TopNav ariaLabel="Primary" submenuFit="content">
+          <TopNav.Item href="/">Home</TopNav.Item>
+          <TopNav.Item
+            isActive
+            submenu={
+              <TopNav.Group title="Marriage">
+                <TopNav.SubItem href="/m">Get married</TopNav.SubItem>
+                <TopNav.SubItem href="/d">Divorce</TopNav.SubItem>
+              </TopNav.Group>
+            }
+          >
+            Family
+          </TopNav.Item>
+        </TopNav>
+        <button>Outside</button>
+      </>
+    );
+    const submenu = () => container.querySelector('[data-name="top-nav-submenu"]');
+
+    act(() => screen.getByRole('button', { name: /Family/ }).focus());
+    act(() => screen.getByRole('link', { name: 'Get married' }).focus());
+    act(() => screen.getByRole('link', { name: 'Divorce' }).focus());
+    expect(submenu()).toBeInTheDocument();
+
+    act(() => screen.getByRole('button', { name: 'Outside' }).focus());
+    expect(submenu()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Family/ })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('marks an active submenu button as the current section, and an open one not', () => {
+    const submenu = (
+      <TopNav.Group title="Marriage">
+        <TopNav.SubItem href="/m">Get married</TopNav.SubItem>
+      </TopNav.Group>
+    );
+    render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item isActive submenu={submenu}>
+          Family
+        </TopNav.Item>
+        <TopNav.Item submenu={submenu}>Work</TopNav.Item>
+      </TopNav>
+    );
+
+    expect(screen.getByRole('button', { name: /Family/ })).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: /Work/ }));
+    expect(screen.getByRole('button', { name: /Work/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Work/ })).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps the content-width submenu in the viewport', () => {
+    let rect = { left: 300, right: 1500 };
+    const rectSpy = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => rect as DOMRect);
+    const widthSpy = jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280);
+
+    const { container } = render(
+      <TopNav ariaLabel="Primary" submenuFit="content">
+        <TopNav.Item
+          isActive
+          submenu={
+            <TopNav.Group title="Marriage">
+              <TopNav.SubItem href="/m">Get married</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+    const panel = container.querySelector('[data-name="top-nav-submenu"]') as HTMLElement;
+
+    expect(panel.style.maxWidth).toBe('1280px');
+    expect(panel.style.left).toBe('-220px');
+
+    rect = { left: 100, right: 1500 };
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(panel.style.left).toBe('-100px');
+
+    rect = { left: 300, right: 900 };
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(panel.style.left).toBe('0px');
+
+    rectSpy.mockRestore();
+    widthSpy.mockRestore();
+  });
+
+  it('keeps the full-width submenu open when focus leaves it', () => {
+    const { container } = render(
+      <>
+        <TopNav ariaLabel="Primary">
+          <TopNav.Item href="/">Home</TopNav.Item>
+          <TopNav.Item
+            isActive
+            submenu={
+              <TopNav.Group title="Marriage">
+                <TopNav.SubItem href="/m">Get married</TopNav.SubItem>
+                <TopNav.SubItem href="/d">Divorce</TopNav.SubItem>
+              </TopNav.Group>
+            }
+          >
+            Family
+          </TopNav.Item>
+        </TopNav>
+        <button>Outside</button>
+      </>
+    );
+
+    act(() => screen.getByRole('link', { name: 'Get married' }).focus());
+    act(() => screen.getByRole('button', { name: 'Outside' }).focus());
+
+    expect(container.querySelector('[data-name="top-nav-submenu"]')).toBeInTheDocument();
   });
 
   it('omits the <h3> heading when a Group has no title', () => {
