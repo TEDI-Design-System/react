@@ -107,6 +107,12 @@
   text-transform: uppercase;
 }
 
+.tedi-sidenav-secondary__group-title--with-icon {
+  display: flex;
+  gap: var(--layout-grid-gutters-08);
+  align-items: center;
+}
+
 .tedi-sidenav-secondary__row {
   display: flex;
   flex-wrap: wrap;

@@ -7,7 +7,14 @@ import { useLabels } from '../../../../../providers/label-provider';
 import { Icon } from '../../../../base/icon/icon';
 import ClosingButton from '../../../../buttons/closing-button/closing-button';
 import Link, { LinkProps } from '../../../../navigation/link/link';
-import { hasActiveItem, linkAttributes, useIsomorphicLayoutEffect, useSideNavContext } from '../../sidenav-context';
+import {
+  hasActiveItem,
+  linkAttributes,
+  SideNavItemGroup,
+  toGroups,
+  useIsomorphicLayoutEffect,
+  useSideNavContext,
+} from '../../sidenav-context';
 import type { SideNavItemProps, SideNavSubItemsTextSize } from '../sidenav-item/sidenav-item';
 import styles from './sidenav-secondary.module.scss';
 
@@ -309,16 +316,11 @@ SideNavSecondary.displayName = 'SideNavSecondary';
 /** Class names of the panel, so items can give their parent link row the panel's look. */
 export const secondaryStyles = styles;
 
-type Group<C extends React.ElementType> = { subHeading?: React.ReactNode; subItems: SideNavItemProps<C>[] };
-
-const toGroups = <C extends React.ElementType>(item: SideNavItemProps<C>): Group<C>[] | null =>
-  item.subItemGroups ?? (item.subItems ? [{ subItems: item.subItems }] : null);
-
 /**
  * Rows of a secondary sidenav: each group's optional title, then its items.
  */
 export const renderSecondaryRows = <C extends React.ElementType>(
-  groups: Group<C>[],
+  groups: SideNavItemGroup<SideNavItemProps<C>>[],
   { as, tree = false }: { as?: C; tree?: boolean }
 ) =>
   groups.map((group, groupIndex) => (
@@ -331,7 +333,19 @@ export const renderSecondaryRows = <C extends React.ElementType>(
       {group.subItems.map((item, index) => (
         <React.Fragment key={index}>
           {item.subHeading && (
-            <li className={styles['tedi-sidenav-secondary__group-title']} role="presentation">
+            <li
+              className={cn(styles['tedi-sidenav-secondary__group-title'], {
+                [styles['tedi-sidenav-secondary__group-title--with-icon']]: item.subHeadingIcon,
+              })}
+              role="presentation"
+            >
+              {item.subHeadingIcon && (
+                <Icon
+                  size={16}
+                  color="inherit"
+                  {...(typeof item.subHeadingIcon === 'string' ? { name: item.subHeadingIcon } : item.subHeadingIcon)}
+                />
+              )}
               {item.subHeading}
             </li>
           )}

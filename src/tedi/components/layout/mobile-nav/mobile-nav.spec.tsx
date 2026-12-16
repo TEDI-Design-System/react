@@ -63,11 +63,86 @@ describe('MobileNav', () => {
     expect(baseProps.onClose).toHaveBeenCalled();
   });
 
+  test('calls a sub-item’s onClick before closing when it has no link', () => {
+    const calls: string[] = [];
+    const onClose = jest.fn(() => calls.push('close'));
+    const onClick = jest.fn(() => calls.push('click'));
+    render(
+      <MobileNav
+        {...baseProps}
+        onClose={onClose}
+        navItems={[{ children: 'Services', subItems: [{ children: 'Log out', onClick }] }]}
+      />
+    );
+    fireEvent.click(screen.getByText('Services'));
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ type: 'click' }));
+    expect(calls).toEqual(['click', 'close']);
+  });
+
+  test('shows the items of subItemGroups in a sub-view, without the group titles', () => {
+    render(
+      <MobileNav
+        {...baseProps}
+        navItems={[
+          {
+            children: 'Services',
+            subItemGroups: [
+              {
+                subHeading: 'Consulting',
+                subItems: [
+                  { children: 'Strategy', href: '/strategy' },
+                  { children: 'Design', href: '/design' },
+                ],
+              },
+              { subHeading: 'Help', subItems: [{ children: 'Tickets', href: '/tickets' }] },
+            ],
+          },
+        ]}
+      />
+    );
+    fireEvent.click(screen.getByText('Services'));
+
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows).toEqual(['Strategy', 'Design', 'Tickets']);
+  });
+
   test('navigates into subItems when clicking a parent item', () => {
     render(<MobileNav {...baseProps} navItems={navItems} />);
     fireEvent.click(screen.getByText('Services'));
     expect(screen.getByText('Consulting')).toBeInTheDocument();
     expect(screen.getByText('Support')).toBeInTheDocument();
+  });
+
+  test('opens on the main menu again after it was closed in a sub-view without a current page', () => {
+    const { rerender } = render(<MobileNav {...baseProps} navItems={navItems} />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByText('Consulting')).toBeInTheDocument();
+
+    rerender(<MobileNav {...baseProps} navItems={navItems} isOpen={false} />);
+    rerender(<MobileNav {...baseProps} navItems={navItems} />);
+
+    expect(screen.queryByText('Consulting')).not.toBeInTheDocument();
+    expect(screen.queryByText('label:sidenav.backToMainMenu')).not.toBeInTheDocument();
+  });
+
+  test('opens on the level of the current page', () => {
+    const items = [
+      { children: 'Home', href: '/' },
+      {
+        children: 'Account',
+        subItems: [
+          { children: 'Settings', href: '/settings', isActive: true },
+          { children: 'Rights', href: '/rights' },
+        ],
+      },
+    ];
+    render(<MobileNav {...baseProps} navItems={items} />);
+
+    expect(screen.getByText('Settings')).toBeInTheDocument();
+    expect(screen.getByText('label:sidenav.backToMainMenu')).toBeInTheDocument();
+    expect(screen.queryByText('Home')).not.toBeInTheDocument();
   });
 
   test('shows back buttons when in nested level', () => {

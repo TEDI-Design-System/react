@@ -9,7 +9,7 @@ import Link, { LinkProps } from '../../../../navigation/link/link';
 import { Tooltip } from '../../../../overlays/tooltip';
 import { SideNavDensity, SideNavTextSize } from '../../sidenav';
 import styles from '../../sidenav.module.scss';
-import { hasActiveItem, useSideNavContext } from '../../sidenav-context';
+import { hasActiveItem, toGroups, useSideNavContext } from '../../sidenav-context';
 import { SideNavDropdown } from '../sidenav-dropdown/sidenav-dropdown';
 import { renderSecondaryRows, secondaryStyles, SideNavSecondary } from '../sidenav-secondary/sidenav-secondary';
 import { SideNavGroupHeading } from './sidenav-group-heading';
@@ -164,7 +164,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
       ? `${collapsedLabel}, ${children}`
       : children;
 
-  const groupsToRender = subItemGroups ?? (subItems ? [{ subItems }] : null);
+  const groupsToRender = toGroups({ subItems, subItemGroups });
   const hasChildren = !!groupsToRender;
   const isLink = !!(rest.href || rest.to);
 
@@ -180,6 +180,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
   const toggleSecondary = () => sideNav.setOpenSecondaryId?.(isSecondaryOpen ? null : secondaryId);
 
   const hasTreeIndicator = level > 1 && hasChildren && !opensSecondary;
+  const holdsCurrentPage = opensSecondary && containsActive && !isActive;
 
   const SideNavItemBEM = cn(
     styles['tedi-sidenav__item'],
@@ -187,7 +188,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     {
       [styles['tedi-sidenav__item--text-small']]: textSize === 'small' && density !== 'default',
       [styles[`tedi-sidenav__item--level-${level}`]]: level > 1,
-      [styles['tedi-sidenav__item--current']]: isActive,
+      [styles['tedi-sidenav__item--current']]: isActive || holdsCurrentPage,
       [styles['tedi-sidenav__item--has-children']]: hasChildren && !opensSecondary,
       [styles['tedi-sidenav__item--with-tree']]: hasTreeIndicator,
     },
@@ -233,7 +234,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
     onClick: handleClick,
     className: cn(styles['tedi-sidenav__link'], isLinkedParent && styles['tedi-sidenav__link--has-children-link']),
     noStyle: true,
-    'aria-current': isActive ? 'page' : undefined,
+    'aria-current': isActive ? 'page' : holdsCurrentPage ? 'true' : undefined,
     'aria-label': isCollapsed ? collapsedName : undefined,
   } as unknown as LinkProps<C>;
 
@@ -338,6 +339,7 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
               )}
               aria-expanded={isSecondaryOpen}
               aria-controls={secondaryId}
+              aria-current={holdsCurrentPage ? 'true' : undefined}
               onClick={toggleSecondary}
             >
               <span className={styles['tedi-sidenav__title']}>{displayTitle}</span>

@@ -10,6 +10,7 @@ import Button from '../../buttons/button/button';
 import { SideNavGroupHeading } from '../sidenav/components/sidenav-item/sidenav-group-heading';
 import { SideNavItem, SideNavItemProps } from '../sidenav/components/sidenav-item/sidenav-item';
 import styles from '../sidenav/sidenav.module.scss';
+import { toGroups } from '../sidenav/sidenav-context';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -40,10 +41,32 @@ const findFixedContainingBlock = (element: HTMLElement | null): HTMLElement | nu
 };
 
 type NavigationLevel<C extends React.ElementType> = {
-  items: SideNavItemProps<C>[];
   parent?: SideNavItemProps<C>;
   renderParentLink?: boolean;
 };
+
+/** The levels down to the one that holds the current page, or `null` when no item is active. */
+const activeTrail = <C extends React.ElementType>(items: SideNavItemProps<C>[]): NavigationLevel<C>[] | null => {
+  for (const item of items) {
+    const subItems = toGroups(item)?.flatMap((group) => group.subItems);
+    const trail = subItems ? activeTrail(subItems) : null;
+
+    if (trail) {
+      return [{ parent: item, renderParentLink: !!(item.href || item.to) }, ...trail];
+    }
+    if (item.isActive) {
+      return [];
+    }
+  }
+
+  return null;
+};
+
+/** The view the menu opens on: the level of the current page, or the main menu. */
+const startingStack = <C extends React.ElementType>(items: SideNavItemProps<C>[]): NavigationLevel<C>[] => [
+  {},
+  ...(activeTrail(items) ?? []),
+];
 
 export type MobileNavProps<C extends React.ElementType = 'a'> = {
   /**
@@ -133,7 +156,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
   footer,
 }: MobileNavProps<C>) => {
   const { getLabel } = useLabels();
-  const [navigationStack, setNavigationStack] = useState<NavigationLevel<C>[]>([{ items: navItems }]);
+  const [navigationStack, setNavigationStack] = useState<NavigationLevel<C>[]>(() => startingStack(navItems));
   const overlayRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const triggers = useRef(new Map<SideNavItemProps<C>, HTMLElement>());
@@ -152,8 +175,8 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
   const { getFloatingProps } = useInteractions([dismiss]);
 
   useEffect(() => {
-    setNavigationStack([{ items: navItems }]);
-  }, [navItems]);
+    setNavigationStack(startingStack(navItems));
+  }, [navItems, isOpen]);
 
   useEffect(() => {
     const target = pendingFocus.current;
@@ -220,6 +243,9 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
   }, [isOpen, showOverlay]);
 
   const currentLevel = navigationStack[navigationStack.length - 1];
+  const currentItems = currentLevel.parent
+    ? toGroups(currentLevel.parent)?.flatMap((group) => group.subItems) ?? []
+    : navItems;
   const isRootLevel = navigationStack.length === 1;
 
   const handleItemClick = (item: SideNavItemProps<C>) => {
@@ -231,13 +257,10 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
       return;
     }
 
-    const nextLevelItems = item.subItemGroups?.flatMap((group) => group.subItems) || item.subItems || [];
-
     pendingFocus.current = 'first';
     setNavigationStack([
       ...navigationStack,
       {
-        items: nextLevelItems,
         parent: item,
         renderParentLink: isLinked,
       },
@@ -332,7 +355,14 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
           <Button
             noStyle
             ref={hasChildren ? setTrigger(item) : undefined}
-            onClick={() => (hasChildren ? handleItemClick(item) : onClose())}
+            onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+              if (hasChildren) {
+                handleItemClick(item);
+                return;
+              }
+              item.onClick?.(event);
+              onClose();
+            }}
             className={styles['tedi-sidenav__link']}
           >
             <span className={styles['tedi-sidenav__title']}>{item.children}</span>
@@ -425,7 +455,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
             )}
           />
         )}
-        {currentLevel.items.map((item, index) => (
+        {currentItems.map((item, index) => (
           <React.Fragment key={item.id || index}>{renderMobileItem(item, navigationStack.length)}</React.Fragment>
         ))}
       </ul>

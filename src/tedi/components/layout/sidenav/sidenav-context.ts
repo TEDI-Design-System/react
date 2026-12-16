@@ -1,4 +1,4 @@
-import { createContext, Dispatch, SetStateAction, useContext, useEffect, useLayoutEffect } from 'react';
+import { createContext, Dispatch, ReactNode, SetStateAction, useContext, useEffect, useLayoutEffect } from 'react';
 
 import { OverlayDelay } from '../../overlays/overlay/overlay';
 
@@ -66,6 +66,12 @@ export const hasActiveItem = (item: MaybeActiveItem): boolean =>
   [...(item.subItems ?? []), ...(item.subItemGroups ?? []).flatMap((group) => group.subItems ?? [])].some(
     hasActiveItem
   );
+
+export type SideNavItemGroup<T> = { subHeading?: ReactNode; subItems: T[] };
+
+/** An item's sub-items as groups: its `subItemGroups`, or its `subItems` as one group without a title. */
+export const toGroups = <T>(item: { subItems?: T[]; subItemGroups?: SideNavItemGroup<T>[] }) =>
+  item.subItemGroups ?? (item.subItems ? [{ subItems: item.subItems }] : null);
 
 const itemOnlyProps = new Set([
   'children',

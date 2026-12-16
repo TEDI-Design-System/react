@@ -151,6 +151,33 @@ describe('SideNav secondary sidenav', () => {
       expect(screen.getByRole('group', { name: 'Haiguslugu' })).toBe(panel());
     });
 
+    it('marks the 2nd-level parent that holds the current page while its secondary sidenav is closed', () => {
+      const withCurrent2026 = (items: SideNavItemProps[]) =>
+        items.map((item) => ({
+          ...item,
+          subItems: item.subItems?.map((subItem) =>
+            subItem.subItems
+              ? {
+                  ...subItem,
+                  subItems: subItem.subItems.map((page) => ({ ...page, isActive: page.children === '2026' })),
+                }
+              : subItem
+          ),
+        }));
+
+      const { unmount } = renderNav({ navItems: withCurrent2026(groupTitleItems) });
+      const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
+      expect(trigger).toHaveAttribute('aria-current', 'true');
+      expect(trigger.closest('li')).toHaveClass('tedi-sidenav__item--current');
+      expect(screen.getByRole('link', { name: 'Eelmised retseptid' })).not.toHaveAttribute('aria-current');
+      unmount();
+
+      renderNav({ navItems: withCurrent2026(linkItems) });
+      const link = screen.getByRole('link', { name: 'Haiguslugu' });
+      expect(link).toHaveAttribute('aria-current', 'true');
+      expect(link.closest('li')).toHaveClass('tedi-sidenav__item--current');
+    });
+
     it('closes from the closing button and returns focus to the trigger', () => {
       renderNav({ navItems: groupTitleItems });
       const trigger = screen.getByRole('button', { name: 'Haiguslugu' });
@@ -360,6 +387,28 @@ describe('SideNav secondary sidenav', () => {
       const rows = Array.from((panel() as HTMLElement).querySelectorAll('li')).map((row) => row.textContent);
 
       expect(rows).toEqual(['Retseptid', 'Raha', 'Arved']);
+    });
+
+    it('shows the icon of an item’s own group title', () => {
+      renderNav({
+        navItems: [
+          {
+            children: 'Ajalugu',
+            icon: 'account_circle',
+            subItems: [
+              { href: '#a', children: 'Retseptid' },
+              { href: '#b', children: 'Arved', subHeading: 'Raha', subHeadingIcon: 'payments' },
+            ],
+          },
+        ],
+        isCollapsible: true,
+        defaultCollapsed: true,
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajalugu' }));
+
+      const title = within(panel() as HTMLElement).getByText('Raha');
+      expect(title).toHaveClass('tedi-sidenav-secondary__group-title--with-icon');
+      expect(title.querySelector('[data-name="icon"]')).toHaveTextContent('payments');
     });
 
     it('leaves Tab to the browser when the trigger is the nav’s last control', () => {
