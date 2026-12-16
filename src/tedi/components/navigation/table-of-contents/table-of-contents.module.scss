@@ -1,3 +1,5 @@
+@use '../../overlays/sheet/sheet-mixins' as sheet;
+
 .tedi-table-of-contents {
   --tedi-table-of-contents-padding: var(--card-padding-md-default);
   --tedi-table-of-contents-list-padding: var(--tedi-table-of-contents-padding);
@@ -162,35 +164,59 @@
   inset-inline: 0;
   bottom: 0;
   z-index: var(--z-index-fixed);
-  display: flex;
-  gap: var(--layout-grid-gutters-08);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--card-padding-md-default);
-  background: var(--card-background-primary);
-  border-top: var(--tedi-borders-01) solid var(--card-border-primary);
-  border-top-left-radius: var(--card-radius-rounded);
-  border-top-right-radius: var(--card-radius-rounded);
 
-  // The opacity delay matches the sheet's close animation, so the bar fades in after the sheet has left.
-  transition: transform 0.25s ease, opacity 0.15s ease 0.3s;
+  @include sheet.header-layout;
 
-  &--static {
-    position: static;
+  min-height: var(--sheet-header-height);
+  padding: var(--sheet-header-padding-sm) var(--sheet-header-padding-md);
+  touch-action: pan-x pinch-zoom;
+  cursor: grab;
+  user-select: none;
+
+  @include sheet.default-header;
+
+  border-radius: var(--sheet-header-radius-md) var(--sheet-header-radius-md) 0 0;
+  box-shadow: sheet.$shadow;
+  transition: transform 0.3s ease;
+
+  &:active {
+    cursor: grabbing;
   }
 
-  &--covered {
-    visibility: hidden;
+  &::before {
+    position: absolute;
+    top: sheet.$handle-offset;
+    left: 50%;
+    content: '';
+
+    @include sheet.handle;
+
+    transform: translateX(-50%);
+  }
+}
+
+.tedi-table-of-contents__bar--static {
+  position: relative;
+  z-index: auto;
+}
+
+.tedi-table-of-contents__bar--open {
+  visibility: hidden;
+}
+
+// Keep the trigger focusable during the closing animation.
+@media (prefers-reduced-motion: no-preference) {
+  .tedi-table-of-contents__bar--covered {
+    pointer-events: none;
     opacity: 0;
-    transition: none;
   }
+}
 
-  &--hidden {
-    transform: translateY(100%);
+.tedi-table-of-contents__bar--hidden {
+  transform: translateY(100%);
 
-    &:focus-within {
-      transform: translateY(0);
-    }
+  &:focus-within {
+    transform: translateY(0);
   }
 }
 
@@ -198,8 +224,57 @@
   .tedi-table-of-contents__bar {
     transition: none;
   }
+
+  .tedi-table-of-contents__panel[data-status='close'] {
+    visibility: hidden;
+  }
 }
 
 .tedi-table-of-contents__bar-title {
-  margin: 0;
+  @include sheet.title;
+}
+
+.tedi-table-of-contents__panel[role][data-status] {
+  --toc-drag: clamp(0px, var(--tedi-sheet-drag-offset), var(--toc-travel));
+
+  display: grid;
+  grid-template-rows: auto 0fr;
+  align-content: start;
+  margin: 0 var(--toc-right) var(--toc-bottom) var(--toc-left);
+  transform: translateY(0);
+  transition-property: grid-template-rows, margin;
+
+  &[data-status='open'] {
+    grid-template-rows: auto 1fr;
+    margin: 0 0 calc(-1 * var(--toc-drag));
+  }
+
+  &[data-swiping] {
+    grid-template-rows: auto var(--toc-row);
+    margin: 0 calc(var(--toc-right) * var(--toc-remaining)) calc(var(--toc-bottom) * var(--toc-remaining))
+      calc(var(--toc-left) * var(--toc-remaining));
+  }
+
+  &[data-status='initial'],
+  &[data-swiping] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-status='close'] {
+      // Match Sheet.Content's close duration.
+      transition-duration: 300ms;
+    }
+  }
+}
+
+// Let the panel clip the list to avoid a gap during expansion.
+.tedi-table-of-contents__panel .tedi-table-of-contents__body {
+  min-height: 0;
+  overflow: visible;
+}
+
+.tedi-table-of-contents__sheet {
+  max-height: calc(90dvh - var(--sheet-header-height));
+  overflow-y: auto;
 }
