@@ -62,7 +62,8 @@
   }
 
   &:focus-visible {
-    outline: none;
+    outline: var(--tedi-borders-02) solid transparent;
+    outline-offset: calc(-1 * var(--tedi-borders-02));
     background-color: var(--navigation-horizontal-item-background-focus);
 
     // TODO(core#189): --general-effect-colors-focus-inset-outer-shadow and -inner-shadow, once core has them.
@@ -234,7 +235,8 @@
   &:focus-visible {
     color: var(--_top-nav-submenu-text-focus);
     text-decoration: none;
-    outline: none;
+    outline: var(--tedi-borders-02) solid transparent;
+    outline-offset: var(--tedi-borders-01);
     border-left-color: var(--navigation-horizontal-submenu-item-border-focus);
     box-shadow: 0 0 0 1px var(--general-effect-colors-focus-outset-inner-shadow),
       0 0 0 3px var(--general-effect-colors-focus-outset-outer-shadow);

@@ -632,6 +632,70 @@ describe('TopNav', () => {
     expect(screen.queryByRole('link', { name: 'Item' })).not.toBeInTheDocument();
   });
 
+  it('closes the open submenu when another link of the bar is followed', () => {
+    const onHomeClick = jest.fn();
+    render(
+      <TopNav ariaLabel="Primary">
+        <TopNav.Item href="/home" onClick={onHomeClick}>
+          Home
+        </TopNav.Item>
+        <TopNav.Item
+          submenu={
+            <TopNav.Group title="More">
+              <TopNav.SubItem href="/m">Item</TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    const trigger = screen.getByRole('button', { name: /Family/ });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Home' }));
+
+    expect(onHomeClick).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps router links in the mobile menu', () => {
+    setBreakpoint('sm');
+    const RouterLink = ({ to, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { to?: string }) => (
+      <a data-router href={to} {...rest} />
+    );
+    render(
+      <TopNav ariaLabel="Primary" isMobileOpen>
+        <TopNav.Item as={RouterLink} to="/home">
+          Home
+        </TopNav.Item>
+        <TopNav.Item
+          submenu={
+            <TopNav.Group>
+              <TopNav.SubItem as={RouterLink} to="/marriage">
+                Marriage
+              </TopNav.SubItem>
+            </TopNav.Group>
+          }
+        >
+          Family
+        </TopNav.Item>
+      </TopNav>
+    );
+
+    const home = screen.getByRole('link', { name: 'Home' });
+    expect(home).toHaveAttribute('data-router');
+    expect(home).toHaveAttribute('href', '/home');
+
+    fireEvent.click(screen.getByRole('button', { name: /Family/ }));
+
+    const marriage = screen.getByRole('link', { name: 'Marriage' });
+    expect(marriage).toHaveAttribute('data-router');
+    expect(marriage).toHaveAttribute('href', '/marriage');
+  });
+
   it('closes an open submenu when clicking outside the nav', () => {
     render(
       <div>

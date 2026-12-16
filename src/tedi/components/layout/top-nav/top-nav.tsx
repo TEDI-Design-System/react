@@ -152,14 +152,26 @@ const mobileLabel = (children: ReactNode, iconRight?: TopNavItemProps['iconRight
   </span>
 );
 
-const extractMobileSubItem = (element: ReactElement<TopNavSubItemProps>): SideNavItemProps => ({
-  children: element.props.children,
-  href: element.props.href,
-  target: element.props.target,
-  rel: element.props.rel,
-  isActive: element.props.isActive,
-  onClick: element.props.onClick as SideNavItemProps['onClick'],
-});
+/** The link props of an item, router ones (`as`, `to`) included: everything but what the bar alone uses. */
+const linkProps = (props: object, barOnly: string[]) =>
+  Object.fromEntries(Object.entries(props).filter(([key]) => !barOnly.includes(key)));
+
+const ITEM_BAR_ONLY_PROPS = [
+  'className',
+  'iconLeft',
+  'iconRight',
+  'submenu',
+  'hasSubmenu',
+  'renderSubmenuInline',
+  'isSubmenuOpen',
+  'panelId',
+];
+
+const extractMobileSubItem = (element: ReactElement<TopNavSubItemProps>): SideNavItemProps =>
+  ({
+    ...linkProps(element.props, ['className']),
+    onClick: element.props.onClick as SideNavItemProps['onClick'],
+  } as SideNavItemProps);
 
 /**
  * The submenu as the next level of the mobile menu: a group with a title is a parent row that opens its links, a group
@@ -382,20 +394,19 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
 
   const mobileItems = useMemo<SideNavItemProps[]>(
     () =>
-      items.map((item) => ({
-        children: mobileLabel(
-          item.props.children,
-          Children.count(item.props.submenu) > 0 ? undefined : item.props.iconRight
-        ),
-        disabled: item.props.disabled,
-        href: item.props.href,
-        target: item.props.target,
-        rel: item.props.rel,
-        icon: item.props.iconLeft,
-        isActive: item.props.isActive,
-        onClick: item.props.onClick as SideNavItemProps['onClick'],
-        subItems: extractMobileSubItems(item.props.submenu),
-      })),
+      items.map(
+        (item) =>
+          ({
+            ...linkProps(item.props, ITEM_BAR_ONLY_PROPS),
+            children: mobileLabel(
+              item.props.children,
+              Children.count(item.props.submenu) > 0 ? undefined : item.props.iconRight
+            ),
+            icon: item.props.iconLeft,
+            onClick: item.props.onClick as SideNavItemProps['onClick'],
+            subItems: extractMobileSubItems(item.props.submenu),
+          } as SideNavItemProps)
+      ),
     [items]
   );
 
@@ -454,7 +465,10 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
                       consumerOnClick?.(event);
                       setOpenButtonIndex((current) => (current === itemIndex ? null : itemIndex));
                     }
-                  : consumerOnClick;
+                  : (event: React.MouseEvent | React.KeyboardEvent) => {
+                      consumerOnClick?.(event);
+                      setOpenButtonIndex(null);
+                    };
                 return React.cloneElement(child, {
                   key: index,
                   hasSubmenu,
