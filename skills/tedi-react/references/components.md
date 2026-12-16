@@ -193,6 +193,9 @@ files. This is the part of this document worth maintaining by hand.
 - **`TableCard`'s `collapsible` needs a `title`.** The header becomes the disclosure toggle; `rows`,
   `summary` and `children` collapse together while the `actions` footer stays visible. `layout`
   (`horizontal` key/value vs `vertical` stacked) and the column / grid props are breakpoint-aware.
+- **Put `TableCard`s directly inside `TableCardStack` to join them.** The stack merges the borders of
+  its direct child cards only, so a wrapper element around a card keeps it separate. Do not add
+  spacing between the children.
 
 - **`SideNav` takes its menu as data and its header and footer as slots.** Items go in `navItems`
   (up to three levels through `subItems` / `subItemGroups`); `header` and `footer` take a
