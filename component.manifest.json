@@ -809,13 +809,13 @@
       "category": "form",
       "sourcePath": "src/tedi/components/form/file-upload/file-upload",
       "status": [],
-      "description": "Button-triggered multi-file upload control with validation, size limits, and per-file progress/loading states.",
+      "description": "Button-triggered file upload field with type, size and custom validation, hint/error/success feedback, and per-file loading states.",
       "keyProps": [
-        "id",
         "name",
+        "label",
         "accept",
-        "multiple",
-        "maxSize"
+        "maxSize",
+        "validator"
       ]
     },
     {
@@ -824,13 +824,13 @@
       "category": "form",
       "sourcePath": "src/tedi/components/form/file-dropzone/file-dropzone",
       "status": [],
-      "description": "Drag-and-drop file upload area with validation, size limits, and per-file feedback via Attachment rows.",
+      "description": "Drag-and-drop file field with a field label above the zone, type, size and custom validation, duplicate handling, and Attachment rows that show each rejected file's reason.",
       "keyProps": [
         "name",
         "label",
         "accept",
-        "multiple",
-        "maxSize"
+        "maxSize",
+        "validator"
       ]
     },
     {
