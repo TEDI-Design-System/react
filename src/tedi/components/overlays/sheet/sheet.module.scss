@@ -107,15 +107,99 @@ $sheet-fade-duration: 200ms;
   background: var(--tedi-alpha-white-50);
 }
 
-.tedi-sheet__header {
+.tedi-sheet__header,
+.tedi-sheet__header-row {
   display: flex;
   gap: var(--layout-grid-gutters-08);
   align-items: center;
   justify-content: space-between;
+}
+
+.tedi-sheet__header {
+  flex-shrink: 0;
   min-height: var(--tedi-sheet-header-min-height);
   padding: var(--tedi-sheet-padding-y) var(--tedi-sheet-padding-x);
   border-top-left-radius: var(--tedi-sheet-radius);
   border-top-right-radius: var(--tedi-sheet-radius);
+}
+
+.tedi-sheet__header-row {
+  width: 100%;
+}
+
+.tedi-sheet__header--multiple {
+  flex-direction: column;
+  gap: 0;
+  padding-block: 0;
+
+  .tedi-sheet__header-row {
+    min-height: var(--button-md-height);
+  }
+}
+
+.tedi-sheet__navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-top: var(--layout-grid-gutters-08);
+}
+
+.tedi-sheet__position {
+  display: flex;
+}
+
+.tedi-sheet__header--docked {
+  padding-block: 0;
+}
+
+// Equal side columns keep the title centred.
+.tedi-sheet__header--docked-center {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+
+  .tedi-sheet__header-row {
+    justify-content: center;
+  }
+
+  .tedi-sheet__title {
+    flex: 0 1 auto;
+    text-align: center;
+  }
+
+  .tedi-sheet__header-edge:last-child {
+    justify-self: end;
+  }
+}
+
+.tedi-sheet__header-edge {
+  display: flex;
+  align-items: center;
+}
+
+.tedi-sheet__navigation-group {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--layout-grid-gutters-08);
+  align-items: center;
+}
+
+.tedi-sheet__header-center {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--layout-grid-gutters-02);
+  align-items: center;
+  min-width: 0;
+
+  // Clears the drag handle.
+  padding-top: var(--layout-grid-gutters-08);
+}
+
+.tedi-sheet__header-end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
 }
 
 .tedi-sheet__header--brand {
