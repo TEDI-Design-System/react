@@ -1,3 +1,17 @@
+# [22.0.0-rc.17](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.16...react-22.0.0-rc.17) (2026-12-17)
+
+
+### Features
+
+* **community:** remove community Dropdown [#890](https://github.com/TEDI-Design-System/react/issues/890) ([#1275](https://github.com/TEDI-Design-System/react/issues/1275)) ([f6a01e5](https://github.com/TEDI-Design-System/react/commit/f6a01e59629d3946ab7e8ef651791f39d0b9462d))
+
+
+### BREAKING CHANGES
+
+* **community:** community Dropdown, with its DropdownProps and
+DropdownItem types, is removed from @tedi-design-system/react/community.
+Use Dropdown from @tedi-design-system/react/tedi instead.
+
 # [22.0.0-rc.16](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.15...react-22.0.0-rc.16) (2026-12-17)
 
 
