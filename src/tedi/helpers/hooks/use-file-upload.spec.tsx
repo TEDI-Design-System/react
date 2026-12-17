@@ -897,6 +897,42 @@ describe('useFileUpload — an upload the consumer reports back', () => {
     ).toBe(`file-upload.upload-failed ${q('a.pdf')}. Server error`);
   });
 
+  it('announces a retry that fails again, though the file was invalid already', () => {
+    expect(
+      announcedAfter(
+        [{ id: '1', name: 'a.pdf', isValid: false, isLoading: true }],
+        [{ id: '1', name: 'a.pdf', isValid: false, error: 'Server error' }]
+      )
+    ).toBe(`file-upload.upload-failed ${q('a.pdf')}. Server error`);
+  });
+
+  it('says nothing about a file that turns invalid while it is still loading', () => {
+    expect(
+      announcedAfter(
+        [{ id: '1', name: 'a.pdf', isLoading: true }],
+        [{ id: '1', name: 'a.pdf', isValid: false, isLoading: true }]
+      )
+    ).toBe('');
+  });
+
+  it('announces a retry that succeeds', () => {
+    expect(
+      announcedAfter(
+        [{ id: '1', name: 'a.pdf', isValid: false, isLoading: true }],
+        [{ id: '1', name: 'a.pdf', isValid: true }]
+      )
+    ).toBe(`file-upload.uploaded ${q('a.pdf')} 1`);
+  });
+
+  it('says nothing about a file that stays invalid without loading', () => {
+    expect(
+      announcedAfter(
+        [{ id: '1', name: 'a.pdf', isValid: false }],
+        [{ id: '1', name: 'a.pdf', isValid: false, error: 'Server error' }]
+      )
+    ).toBe('');
+  });
+
   it('follows a file without an id by its name, so a changed copy still counts', () => {
     expect(
       announcedAfter([{ name: 'a.pdf', isLoading: true }], [{ name: 'a.pdf', size: 2048, isLoading: false }])

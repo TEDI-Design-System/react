@@ -252,10 +252,14 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     );
   };
 
+  // A multiple field shows even one file as a tag, so without a clear button the last file can
+  // still be removed.
+  const showTags = multiple || getFiles.length > 1;
+  // Each tag has a remove button of its own, so the clear button says it takes all.
+  const clearLabel = getLabel(showTags ? 'file-upload.remove-all' : 'remove');
+
   const showFiles = () => {
-    // A multiple field shows even one file as a tag, so without a clear button the last file can
-    // still be removed.
-    if (multiple || getFiles.length > 1) {
+    if (showTags) {
       if (!getFiles.length) return null;
 
       return (
@@ -351,11 +355,12 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
                           disabled={disabled}
                           onClick={handleClearAndFocus}
                           className={styles['tedi-file-upload__button']}
+                          aria-label={clearLabel}
                         >
                           {getLabel('remove')}
                         </Button>
                       ) : (
-                        <ClosingButton onClick={handleClearAndFocus} iconSize={18} title={getLabel('remove')} />
+                        <ClosingButton onClick={handleClearAndFocus} iconSize={18} title={clearLabel} />
                       )}
                       <Separator axis="vertical" height={1.5} color="primary" />
                     </div>

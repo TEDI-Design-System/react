@@ -568,6 +568,14 @@ export const labelsMap = validateDefaultLabels({
     ru: (file: string) => `Не удалось загрузить файл ${file}`,
   },
 
+  'file-upload.remove-all': {
+    description: 'Accessible name of the clear button, which sits next to the remove button of each file',
+    components: ['FileUpload'],
+    et: 'Eemalda kõik failid',
+    en: 'Remove all files',
+    ru: 'Удалить все файлы',
+  },
+
   'file-upload.cleared': {
     description: 'Announced to screen readers when all files are removed',
     components: ['FileUpload'],

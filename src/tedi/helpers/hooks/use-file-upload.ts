@@ -485,12 +485,13 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       const before = fileKeys.map((key) => uploadStates.current.get(key)).find(Boolean);
       const quoted = `'${file.name ?? ''}'`;
       const invalid = isInvalidFile(file);
+      const settled = !!before && !file.isLoading;
 
-      if (before && !before.invalid && invalid) {
+      if (settled && invalid && (before.loading || !before.invalid)) {
         failed.push(
           [getLabel('file-upload.upload-failed', quoted), file.error?.replace(/[\s.]+$/, '')].filter(Boolean).join('. ')
         );
-      } else if (before?.loading && !file.isLoading && !invalid) {
+      } else if (settled && !invalid && before.loading) {
         uploaded.push(quoted);
       }
 

@@ -344,9 +344,22 @@ describe('FileUpload component', () => {
     expect(screen.queryByLabelText(/Upload files/i)).not.toBeInTheDocument();
   });
 
+  it('names the clear button apart from the remove button of each tag', () => {
+    render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
+
+    expect(screen.getByRole('button', { name: 'file-upload.remove-all' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'remove test.jpg' })).toBeInTheDocument();
+  });
+
+  it('calls the clear button plain remove when the file is not a tag', () => {
+    render(<FileUpload {...defaultProps} multiple={false} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
+
+    expect(screen.getByRole('button', { name: 'remove' })).toBeInTheDocument();
+  });
+
   it('clears all files when clear button is clicked', () => {
     render(<FileUpload {...defaultProps} hasClearButton defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
-    const clearButton = screen.getByRole('button', { name: 'remove' });
+    const clearButton = screen.getByRole('button', { name: 'file-upload.remove-all' });
     fireEvent.click(clearButton);
     expect(defaultProps.onChange).toHaveBeenCalledWith([]);
   });
@@ -443,7 +456,7 @@ describe('FileUpload component', () => {
     );
 
     const clearButton = screen.getByRole('button', {
-      name: 'remove',
+      name: 'file-upload.remove-all',
     });
 
     expect(clearButton).toBeInTheDocument();
@@ -485,7 +498,7 @@ describe('FileUpload component', () => {
 
   it('should update innerFiles when files prop is not provided', () => {
     render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
-    const removeButton = screen.getByRole('button', { name: 'remove' });
+    const removeButton = screen.getByRole('button', { name: 'file-upload.remove-all' });
     fireEvent.click(removeButton);
     expect(screen.queryByText('test.jpg')).not.toBeInTheDocument();
   });
@@ -512,7 +525,7 @@ describe('FileUpload component', () => {
   it('should update innerFiles when files prop is not provided', () => {
     render(<FileUpload {...defaultProps} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
 
-    const removeButton = screen.getByRole('button', { name: 'remove' });
+    const removeButton = screen.getByRole('button', { name: 'file-upload.remove-all' });
     fireEvent.click(removeButton);
 
     expect(screen.queryByText('test.jpg')).not.toBeInTheDocument();
@@ -522,7 +535,7 @@ describe('FileUpload component', () => {
     const onChange = jest.fn();
     render(<FileUpload {...defaultProps} onChange={onChange} defaultFiles={[{ name: 'test.jpg', id: '1' }]} />);
 
-    const removeButton = screen.getByRole('button', { name: 'remove' });
+    const removeButton = screen.getByRole('button', { name: 'file-upload.remove-all' });
     fireEvent.click(removeButton);
 
     expect(onChange).toHaveBeenCalledWith([]);
@@ -741,7 +754,7 @@ describe('FileUpload component', () => {
       expect(screen.getAllByText(/file-upload.extension-rejected/i)[0]).toBeInTheDocument();
     });
 
-    const clearButton = screen.getByRole('button', { name: 'remove' });
+    const clearButton = screen.getByRole('button', { name: 'file-upload.remove-all' });
     fireEvent.click(clearButton);
     await waitFor(() => {
       expect(screen.queryByText('initial.jpg')).not.toBeInTheDocument();
