@@ -1,8 +1,7 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef } from 'react';
+import { type PointerEvent as ReactPointerEvent, useRef } from 'react';
 
-const SWIPE_START_THRESHOLD = 8;
-const SWIPE_EXPAND_THRESHOLD = 40;
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+import { useIsomorphicLayoutEffect } from '../../../../../helpers/hooks/use-isomorphic-layout-effect';
+import { DRAG_EXPAND_THRESHOLD, dragStartThreshold } from '../../../../overlays/sheet/sheet-drag';
 
 interface Swipe {
   start: PointerEvent;
@@ -18,10 +17,10 @@ function updatePanelGeometry(bar: HTMLElement, panel: HTMLElement, list: HTMLEle
   const bottom = bounds.bottom - rect.bottom;
   const travel = Math.max(0, list.getBoundingClientRect().height - bottom);
 
-  panel.style.setProperty('--toc-left', `${rect.left - bounds.left}px`);
-  panel.style.setProperty('--toc-right', `${bounds.right - rect.right}px`);
-  panel.style.setProperty('--toc-bottom', `${bottom}px`);
-  panel.style.setProperty('--toc-travel', `${travel}px`);
+  panel.style.setProperty('--tedi-table-of-contents-bar-left', `${rect.left - bounds.left}px`);
+  panel.style.setProperty('--tedi-table-of-contents-bar-right', `${bounds.right - rect.right}px`);
+  panel.style.setProperty('--tedi-table-of-contents-bar-bottom', `${bottom}px`);
+  panel.style.setProperty('--tedi-table-of-contents-travel', `${travel}px`);
 
   return travel;
 }
@@ -32,8 +31,8 @@ function updateSwipe({ panel, distance, travel }: Swipe) {
   // A high inline bar may already be above the expanded header. Open on release.
   const progress = travel > 0 ? Math.min(1, distance / travel) : 0;
 
-  panel.style.setProperty('--toc-row', `${progress}fr`);
-  panel.style.setProperty('--toc-remaining', String(1 - progress));
+  panel.style.setProperty('--tedi-table-of-contents-row', `${progress}fr`);
+  panel.style.setProperty('--tedi-table-of-contents-remaining', String(1 - progress));
   panel.setAttribute('data-swiping', '');
 }
 
@@ -50,8 +49,8 @@ export function useSheetSwipe(open: boolean, setOpen: (open: boolean) => void, l
 
     listeners.abort();
 
-    panel?.style.removeProperty('--toc-row');
-    panel?.style.removeProperty('--toc-remaining');
+    panel?.style.removeProperty('--tedi-table-of-contents-row');
+    panel?.style.removeProperty('--tedi-table-of-contents-remaining');
     panel?.removeAttribute('data-swiping');
 
     const target = panel ?? barRef.current;
@@ -68,7 +67,7 @@ export function useSheetSwipe(open: boolean, setOpen: (open: boolean) => void, l
 
     if (!swipe.panel) {
       const sideways = Math.abs(event.clientX - swipe.start.clientX);
-      if (Math.max(Math.abs(up), sideways) < SWIPE_START_THRESHOLD) return;
+      if (Math.max(Math.abs(up), sideways) < dragStartThreshold(event)) return;
       if (up <= sideways) return resetSwipe();
       setOpen(true);
     }
@@ -89,7 +88,7 @@ export function useSheetSwipe(open: boolean, setOpen: (open: boolean) => void, l
 
     if (
       event.type !== 'pointerup' ||
-      up <= SWIPE_EXPAND_THRESHOLD ||
+      up <= DRAG_EXPAND_THRESHOLD ||
       up <= Math.abs(event.clientX - swipe.start.clientX)
     ) {
       setOpen(false);

@@ -221,7 +221,7 @@ describe('TableOfContents.Collapsible', () => {
       expect(capture.target).toBe(bar);
 
       pointer('pointermove', bar, 156);
-      expect(getPanel().style.getPropertyValue('--toc-row')).toBe('0.5fr');
+      expect(getPanel().style.getPropertyValue('--tedi-table-of-contents-row')).toBe('0.5fr');
       expect(capture.target).toBe(getPanel());
 
       // The bar loses capture to the panel; that does not end the swipe.
@@ -297,14 +297,14 @@ describe('TableOfContents.Collapsible', () => {
       );
       fireEvent.click(trigger());
       const panel = getPanel();
-      expect(panel.style.getPropertyValue('--toc-left')).toBe('12px');
-      expect(panel.style.getPropertyValue('--toc-right')).toBe('12px');
-      expect(panel.style.getPropertyValue('--toc-bottom')).toBe('72px');
-      expect(panel.style.getPropertyValue('--toc-travel')).toBe('240px');
+      expect(panel.style.getPropertyValue('--tedi-table-of-contents-bar-left')).toBe('12px');
+      expect(panel.style.getPropertyValue('--tedi-table-of-contents-bar-right')).toBe('12px');
+      expect(panel.style.getPropertyValue('--tedi-table-of-contents-bar-bottom')).toBe('72px');
+      expect(panel.style.getPropertyValue('--tedi-table-of-contents-travel')).toBe('240px');
 
       listHeight = 246;
       pointer('pointerdown', panel.querySelector('.tedi-sheet__header') as HTMLElement);
-      expect(panel.style.getPropertyValue('--toc-travel')).toBe('174px');
+      expect(panel.style.getPropertyValue('--tedi-table-of-contents-travel')).toBe('174px');
     });
 
     it('opens on release when the inline bar is above the expanded header', () => {
@@ -319,8 +319,8 @@ describe('TableOfContents.Collapsible', () => {
       const bar = getBar(container);
       pointer('pointerdown', bar);
       pointer('pointermove', bar, 90);
-      expect(getPanel().style.getPropertyValue('--toc-travel')).toBe('0px');
-      expect(getPanel().style.getPropertyValue('--toc-row')).toBe('0fr');
+      expect(getPanel().style.getPropertyValue('--tedi-table-of-contents-travel')).toBe('0px');
+      expect(getPanel().style.getPropertyValue('--tedi-table-of-contents-row')).toBe('0fr');
 
       pointer('pointerup', bar, 90);
       expect(screen.getByRole('dialog')).toBeInTheDocument();

@@ -21,7 +21,8 @@ export interface TableOfContentsCollapsibleProps
     'children' | 'heading' | 'ariaLabel' | 'activeId' | 'numbered' | 'divided' | 'defaultOpen' | 'className'
   > {
   /**
-   * Pin the bar to the bottom of the viewport. Set `false` to render it inline.
+   * Pin the bar to the bottom of the viewport. Set `false` to render it inline,
+   * e.g. at the bottom of a full-height layout.
    * @default true
    */
   sticky?: boolean;

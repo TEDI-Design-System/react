@@ -21,12 +21,8 @@ import { useLabels } from '../../../../../providers/label-provider';
 import { StylePortal } from '../../../../../providers/style-provider/style-portal';
 import styles from '../../sheet.module.scss';
 import { useSheetContext } from '../../sheet-context';
+import { DRAG_DISMISS_THRESHOLD, DRAG_EXPAND_THRESHOLD, dragStartThreshold } from '../../sheet-drag';
 
-const DRAG_DISMISS_THRESHOLD = 120;
-const DRAG_EXPAND_THRESHOLD = 40;
-// A press only becomes a drag after moving this far, so a tap on the header stays a tap.
-const DRAG_START_THRESHOLD_TOUCH = 10;
-const DRAG_START_THRESHOLD_MOUSE = 2;
 const DRAG_ZONE_SELECTOR = `.${styles['tedi-sheet__handle-zone']}, .${styles['tedi-sheet__header']}`;
 // Presses on interactive header content never drag.
 const NO_DRAG_SELECTOR = [
@@ -335,8 +331,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
 
     if (!drag.started) {
       const deltaX = event.clientX - drag.startX;
-      const threshold = event.pointerType === 'touch' ? DRAG_START_THRESHOLD_TOUCH : DRAG_START_THRESHOLD_MOUSE;
-      if (Math.max(Math.abs(delta), Math.abs(deltaX)) < threshold) return;
+      if (Math.max(Math.abs(delta), Math.abs(deltaX)) < dragStartThreshold(event)) return;
       // A mostly horizontal swipe isn't a sheet drag.
       if (Math.abs(deltaX) > Math.abs(delta)) {
         resetDrag();
