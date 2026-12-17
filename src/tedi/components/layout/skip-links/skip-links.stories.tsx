@@ -113,10 +113,10 @@ export const UsageExample: Story = {
 
     const navItems = [
       { children: 'Minu töölaud', icon: 'dashboard', href: '#' },
-      { children: 'Vastuvõtud ja saatekirjad', icon: 'calendar_today', href: '#' },
-      { children: 'Retseptid ja meditsiiniseadmed', icon: 'medication', href: '#' },
+      { children: 'Saatekirjad', icon: 'calendar_today', href: '#' },
+      { children: 'Retseptid', icon: 'medication', href: '#' },
       {
-        children: 'Minu tervise ajalugu',
+        children: 'Tervise ajalugu',
         icon: 'history',
         isDefaultOpen: true,
         subItems: [
@@ -126,14 +126,22 @@ export const UsageExample: Story = {
       },
       { children: 'Hammaste tervis', icon: 'dentistry', href: '#' },
       { children: 'Vaktsineerimine', icon: 'vaccines', href: '#' },
-      { children: 'Tervisetõendid ja -⁠deklaratsioonid', icon: 'assignment', href: '#' },
+      { children: 'Tervisetõendid', icon: 'assignment', href: '#' },
       { children: 'Töövõime', icon: 'business_center', href: '#' },
       { children: 'Raviarved', icon: 'credit_card', href: '#' },
       { children: 'Minu seaded', icon: 'settings', href: '#' },
     ];
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', ...((!isMobile || isOpen) && { height: '100vh' }) }}>
+      // Desktop: at least the viewport height, growing with a nav that is taller than it, so the
+      // page scrolls instead of cutting the nav off. Mobile: pinned to the viewport while the menu is open.
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          ...(isMobile ? isOpen && { height: '100vh' } : { minHeight: '100vh' }),
+        }}
+      >
         <SkipLinks links={[{ href: '#usage-example-main', children: 'Liigu edasi põhisisu juurde' }]} />
         <Header toggle={<SideNav.Toggle menuOpen={isOpen} toggleMenu={() => setIsOpen(!isOpen)} />}>
           <Header.Logo

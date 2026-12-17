@@ -48,10 +48,64 @@ describe('MobileNav', () => {
     expect(screen.getByText('Services')).toBeInTheDocument();
   });
 
+  test('divides the main menu by default, and not with divided={false}', () => {
+    const { unmount } = render(<MobileNav {...baseProps} navItems={navItems} />);
+    expect(screen.getByRole('navigation')).toHaveClass('tedi-sidenav--divided');
+    unmount();
+
+    render(<MobileNav {...baseProps} navItems={navItems} divided={false} />);
+    expect(screen.getByRole('navigation')).not.toHaveClass('tedi-sidenav--divided');
+  });
+
   test('calls onClose when clicking a leaf item', () => {
     render(<MobileNav {...baseProps} navItems={navItems} />);
     fireEvent.click(screen.getByText('Home'));
     expect(baseProps.onClose).toHaveBeenCalled();
+  });
+
+  test('calls a sub-item’s onClick before closing when it has no link', () => {
+    const calls: string[] = [];
+    const onClose = jest.fn(() => calls.push('close'));
+    const onClick = jest.fn(() => calls.push('click'));
+    render(
+      <MobileNav
+        {...baseProps}
+        onClose={onClose}
+        navItems={[{ children: 'Services', subItems: [{ children: 'Log out', onClick }] }]}
+      />
+    );
+    fireEvent.click(screen.getByText('Services'));
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ type: 'click' }));
+    expect(calls).toEqual(['click', 'close']);
+  });
+
+  test('shows the items of subItemGroups in a sub-view, without the group titles', () => {
+    render(
+      <MobileNav
+        {...baseProps}
+        navItems={[
+          {
+            children: 'Services',
+            subItemGroups: [
+              {
+                subHeading: 'Consulting',
+                subItems: [
+                  { children: 'Strategy', href: '/strategy' },
+                  { children: 'Design', href: '/design' },
+                ],
+              },
+              { subHeading: 'Help', subItems: [{ children: 'Tickets', href: '/tickets' }] },
+            ],
+          },
+        ]}
+      />
+    );
+    fireEvent.click(screen.getByText('Services'));
+
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows).toEqual(['Strategy', 'Design', 'Tickets']);
   });
 
   test('navigates into subItems when clicking a parent item', () => {
@@ -61,10 +115,172 @@ describe('MobileNav', () => {
     expect(screen.getByText('Support')).toBeInTheDocument();
   });
 
+  test('opens on the main menu again after it was closed in a sub-view without a current page', () => {
+    const { rerender } = render(<MobileNav {...baseProps} navItems={navItems} />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByText('Consulting')).toBeInTheDocument();
+
+    rerender(<MobileNav {...baseProps} navItems={navItems} isOpen={false} />);
+    rerender(<MobileNav {...baseProps} navItems={navItems} />);
+
+    expect(screen.queryByText('Consulting')).not.toBeInTheDocument();
+    expect(screen.queryByText('label:sidenav.backToMainMenu')).not.toBeInTheDocument();
+  });
+
+  test('opens on the level of the current page', () => {
+    const items = [
+      { children: 'Home', href: '/' },
+      {
+        children: 'Account',
+        subItems: [
+          { children: 'Settings', href: '/settings', isActive: true },
+          { children: 'Rights', href: '/rights' },
+        ],
+      },
+    ];
+    render(<MobileNav {...baseProps} navItems={items} />);
+
+    expect(screen.getByText('Settings')).toBeInTheDocument();
+    expect(screen.getByText('label:sidenav.backToMainMenu')).toBeInTheDocument();
+    expect(screen.queryByText('Home')).not.toBeInTheDocument();
+  });
+
   test('shows back buttons when in nested level', () => {
     render(<MobileNav {...baseProps} navItems={navItems} />);
     fireEvent.click(screen.getByText('Services'));
     expect(screen.getByText('label:sidenav.backToMainMenu')).toBeInTheDocument();
+  });
+
+  test('overrides the back-to-main-menu text with backToMainMenuLabel', () => {
+    render(<MobileNav {...baseProps} navItems={navItems} backToMainMenuLabel="Tagasi avalehele" />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByText('Tagasi avalehele')).toBeInTheDocument();
+    expect(screen.queryByText('label:sidenav.backToMainMenu')).not.toBeInTheDocument();
+  });
+
+  test('falls back to the default back-to-main-menu text for an empty backToMainMenuLabel', () => {
+    render(<MobileNav {...baseProps} navItems={navItems} backToMainMenuLabel="" />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByText('label:sidenav.backToMainMenu')).toBeInTheDocument();
+  });
+
+  test('moves focus into the opened view and back to the row that opened it', () => {
+    const deepItems = [
+      { children: 'Home', href: '/home' },
+      {
+        children: 'Services',
+        subItems: [{ children: 'Consulting', subItems: [{ children: 'Strategy', href: '/s' }] }],
+      },
+    ];
+    render(<MobileNav {...baseProps} navItems={deepItems} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Services/ }));
+    expect(screen.getByRole('button', { name: /Consulting/ })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: /Consulting/ }));
+    expect(screen.getByRole('link', { name: 'Strategy' })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'label:sidenav.back, Services' }));
+    expect(screen.getByRole('button', { name: /Consulting/ })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'label:sidenav.backToMainMenu' }));
+    expect(screen.getByRole('button', { name: /Services/ })).toHaveFocus();
+  });
+
+  test('overrides the back-to-menu suffix with backToParentMenuLabel', () => {
+    const deepItems = [
+      { children: 'Home', href: '/home' },
+      {
+        children: 'Services',
+        subItems: [{ children: 'Consulting', subItems: [{ children: 'Strategy', href: '/s' }] }],
+      },
+    ];
+    render(<MobileNav {...baseProps} navItems={deepItems} backToParentMenuLabel="tagasi" />);
+    fireEvent.click(screen.getByText('Services'));
+    fireEvent.click(screen.getByText('Consulting'));
+    expect(screen.getByRole('button', { name: 'Services tagasi' })).toBeInTheDocument();
+  });
+
+  test('shows the parent\u2019s icon before the title of its view only with showHeadingIcon', () => {
+    const items = [navItems[0], { ...navItems[1], icon: 'account_circle' }];
+    const { unmount } = render(<MobileNav {...baseProps} navItems={items} />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByText('Services').querySelector('[data-name="icon"]')).toBeNull();
+    unmount();
+
+    render(<MobileNav {...baseProps} navItems={items} showHeadingIcon />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByText('Services').querySelector('[data-name="icon"]')).toHaveTextContent('account_circle');
+  });
+
+  test('leads the view of a parent with its own page with its icon only with showHeadingIcon', () => {
+    const items = [
+      {
+        children: 'Services',
+        href: '/services',
+        icon: 'account_circle',
+        subItems: [{ children: 'Consulting', href: '#' }],
+      },
+    ];
+    const { unmount } = render(<MobileNav {...baseProps} navItems={items} />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByRole('link', { name: 'Services' }).querySelector('[data-name="icon"]')).toBeNull();
+    unmount();
+
+    render(<MobileNav {...baseProps} navItems={items} showHeadingIcon />);
+    fireEvent.click(screen.getByText('Services'));
+    expect(screen.getByRole('link', { name: /Services/ }).querySelector('[data-name="icon"]')).toHaveTextContent(
+      'account_circle'
+    );
+  });
+
+  describe('sub-views', () => {
+    const linkedItems = [
+      { children: 'Home', href: '/home' },
+      {
+        children: 'Services',
+        href: '/services',
+        subItems: [
+          { children: 'Consulting', href: '/services/consulting' },
+          {
+            children: 'Support',
+            href: '/services/support',
+            subItems: [{ children: 'Tickets', href: '/services/support/tickets' }],
+          },
+        ],
+      },
+    ];
+
+    test('names the per-level back button after the view it returns to', () => {
+      render(<MobileNav {...baseProps} navItems={linkedItems} />);
+      fireEvent.click(screen.getByText('Services'));
+      fireEvent.click(screen.getByRole('button', { name: 'Support' }));
+
+      expect(screen.getByRole('button', { name: 'label:sidenav.back, Services' })).toBeInTheDocument();
+    });
+
+    test('leads a view with its parent link, followed by the items of that level', () => {
+      render(<MobileNav {...baseProps} navItems={linkedItems} />);
+      fireEvent.click(screen.getByText('Services'));
+
+      const links = screen.getAllByRole('link').map((link) => link.textContent);
+      expect(links).toEqual(['Services', 'Consulting']);
+      // The 3rd level is not shown inline.
+      expect(screen.queryByText('Tickets')).not.toBeInTheDocument();
+    });
+
+    test('drills into a link parent from its whole row; its page opens from the view', () => {
+      render(<MobileNav {...baseProps} navItems={linkedItems} />);
+      fireEvent.click(screen.getByText('Services'));
+
+      expect(screen.queryByRole('link', { name: 'Support' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'label:sidenav.toggleSubmenuChildren' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Support' }));
+
+      const links = screen.getAllByRole('link').map((link) => link.textContent);
+      expect(links).toEqual(['Support', 'Tickets']);
+      expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/services/support');
+    });
   });
 
   test('navigates back to root when clicking "Back to main menu"', () => {
@@ -118,6 +334,12 @@ describe('MobileNav', () => {
     fireEvent.click(overlay);
 
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('renders the group title of an item with children', () => {
+    render(<MobileNav {...baseProps} navItems={[navItems[0], { ...navItems[1], subHeading: 'Admin' }]} />);
+
+    expect(screen.getByText('Admin')).toBeInTheDocument();
   });
 
   test('renders without overlay if showOverlay is false', () => {

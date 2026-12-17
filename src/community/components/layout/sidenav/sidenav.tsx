@@ -30,6 +30,9 @@ type ConditionalTypes<C extends React.ElementType = 'a'> =
       navItems: SideNavItem<IntentionalAny>[];
     };
 
+/**
+ * @deprecated Use `SideNavProps` from `@tedi-design-system/react/tedi` instead.
+ */
 export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C> & {
   /**
    * SideNav menu aria-label used for
@@ -65,6 +68,9 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
   className?: string;
 };
 
+/**
+ * @deprecated Use `SideNavItemProps` from `@tedi-design-system/react/tedi` instead.
+ */
 export type SideNavItem<C extends React.ElementType = 'a'> = AnchorProps<C> & {
   /**
    * Icon of the item
