@@ -1,3 +1,10 @@
+# [22.0.0-rc.13](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.12...react-22.0.0-rc.13) (2026-12-17)
+
+
+### Features
+
+* **sheet:** use Sheet for mobile overlays [#1053](https://github.com/TEDI-Design-System/react/issues/1053) ([#1057](https://github.com/TEDI-Design-System/react/issues/1057)) ([33606c6](https://github.com/TEDI-Design-System/react/commit/33606c667b37045e90b24afe11cd27e9ec73cd1a))
+
 # [22.0.0-rc.12](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.11...react-22.0.0-rc.12) (2026-12-17)
 
 
