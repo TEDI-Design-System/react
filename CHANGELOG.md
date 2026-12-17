@@ -1,3 +1,20 @@
+# [22.0.0-rc.16](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.15...react-22.0.0-rc.16) (2026-12-17)
+
+
+### Features
+
+* **file-upload,file-dropzone:** add validator, duplicate handling and folder upload [#999](https://github.com/TEDI-Design-System/react/issues/999) ([#1225](https://github.com/TEDI-Design-System/react/issues/1225)) ([48527d0](https://github.com/TEDI-Design-System/react/commit/48527d072c27291b80c1af37e061b02029480a4a))
+
+
+### BREAKING CHANGES
+
+* **file-upload,file-dropzone:** FileDropzone: rename `label` to `instructions`. `label` is now the field label shown above the zone, and the text inside the zone is `instructions`. TypeScript does not catch this, because both are strings: `<FileDropzone label="Lohista failid siia" />` still compiles and shows that text above the zone.
+* **file-upload,file-dropzone:** the label key `file-dropzone.label` is renamed to `file-dropzone.instructions`.
+* **file-upload,file-dropzone:** FileDropzone `className` now applies to the component's root element, which wraps the label, the zone, its messages and the file list. Use the new `zoneClassName` for styles meant for the zone itself, such as border, min-height or background.
+* **file-upload,file-dropzone:** FileDropzone and FileUpload each render one root element instead of a fragment. A parent's flex or grid `gap` now treats the field, its messages and its file list as one item instead of spacing them apart.
+* **file-upload,file-dropzone:** the label key `file-upload.success-added` is renamed to `file-upload.added`.
+* **file-upload,file-dropzone:** the `toDropzoneAccept` export is removed.
+
 # [22.0.0-rc.15](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.14...react-22.0.0-rc.15) (2026-12-17)
 
 
