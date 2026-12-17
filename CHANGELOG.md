@@ -1,3 +1,18 @@
+# [22.0.0-rc.15](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.14...react-22.0.0-rc.15) (2026-12-17)
+
+
+### Features
+
+* **top-nav:** add iconRight and align with Figma [#1264](https://github.com/TEDI-Design-System/react/issues/1264) ([#1266](https://github.com/TEDI-Design-System/react/issues/1266)) ([7408350](https://github.com/TEDI-Design-System/react/commit/740835087ee0f9975687cb86b3b7218c3512e540))
+
+
+### BREAKING CHANGES
+
+* **top-nav:** TopNav.Item `icon` is renamed to `iconLeft`. No alias is kept; rename the prop
+on every TopNav.Item. TopNav.Group keeps `icon`.
+* **top-nav:** Item and submenu text is 16px by default instead of 14px. Set
+`textSize="small"` and `submenuTextSize="small"` on TopNav to keep the previous size.
+
 # [22.0.0-rc.14](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.13...react-22.0.0-rc.14) (2026-12-17)
 
 
