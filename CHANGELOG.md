@@ -1,3 +1,31 @@
+# [22.0.0-rc.14](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.13...react-22.0.0-rc.14) (2026-12-17)
+
+
+### Features
+
+* **sidenav:** add header, footer and secondary sidenav [#757](https://github.com/TEDI-Design-System/react/issues/757) ([#1249](https://github.com/TEDI-Design-System/react/issues/1249)) ([9a0dd84](https://github.com/TEDI-Design-System/react/commit/9a0dd8445b9b590dd923d832541bf9c849cc9a3e))
+
+
+### BREAKING CHANGES
+
+* **sidenav:** The `sideNavItemSize` prop and the `SideNavItemSize` type are removed. Use
+`density` instead: `default` and `medium` keep their names, `small` becomes `compact`. `medium`
+and `small` used to set 14px text as well; add `textSize="small"` to keep it. The class
+tedi-sidenav__item--small is now tedi-sidenav__item--compact.
+* **sidenav:** `showDividers` is renamed to `divided`, and the class
+tedi-sidenav--has-dividers to tedi-sidenav--divided. Mobile item borders now depend on
+`divided`: a nav with `divided={false}` no longer has them. The --tree-* custom properties are
+renamed to --sidenav-tree-*, and --collapsed-menu-toggle-arrow-top and -right are removed. The
+nav uses min-height: 100% instead of height: 100%.
+* **sidenav:** The collapsed rail and the 3rd level open a secondary sidenav instead of the
+dropdown popup or inline tree, and sub-items no longer render an icon. `isCollapsed` together
+with `isCollapsible` is now controlled; `isCollapsed` alone still sets the starting state.
+* **sidenav:** SideNav.Toggle is labelled "Menüü" from the new sidenav.toggle key instead of
+the open and close texts of header.toggle, and the collapse button uses the new
+sidenav.collapse label. The mobile back button shows the parent's name without the
+sidenav.backtoMenu suffix. TopNav's mobile menu shares MobileNav, so its back button changes
+the same way.
+
 # [22.0.0-rc.13](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.12...react-22.0.0-rc.13) (2026-12-17)
 
 
