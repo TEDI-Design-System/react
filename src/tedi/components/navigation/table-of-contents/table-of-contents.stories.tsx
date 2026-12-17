@@ -429,7 +429,8 @@ export const Collapsible: Story = {
     layout: 'fullscreen',
     fullWidth: true,
   },
-  render: () => {
+  args: { sticky: false },
+  render: ({ sticky }) => {
     const items = tocItems();
 
     const intro = (
@@ -502,7 +503,7 @@ export const Collapsible: Story = {
               </VerticalSpacing>
               {placeholder({ flex: '1 1 auto', marginTop: '1rem' })}
             </div>
-            <TableOfContents.Collapsible heading="Sisukord" activeId="methods" sticky={false}>
+            <TableOfContents.Collapsible heading="Sisukord" activeId="methods" sticky={sticky}>
               {items}
             </TableOfContents.Collapsible>
           </div>
