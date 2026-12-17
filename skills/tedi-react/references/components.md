@@ -122,16 +122,13 @@ files. This is the part of this document worth maintaining by hand.
   primitives. Reach for them only for an always-visible inline calendar or time selector
   (scheduling grid, availability picker), or when building a custom control on top.
 - **`VerticalStepper` for desktop, `CardStepper` for mobile.** They're a pair; swap on a breakpoint
-  via `useBreakpoint`. `CardStepper` renders the full list in a `Modal` as a `VerticalStepper`.
+  via `useBreakpoint`. `CardStepper` renders the full list in a `Sheet` as a `VerticalStepper`.
 - **`OptionContent` is a template, not an item.** It has no role, click or focus handling by design.
   It must go inside an interactive parent (`DropdownItem`, a `Select` option) that owns the role,
   selection and keyboard handling.
 - **`Sheet` is the bottom sheet; `Modal` is the centred dialog.** Reach for `Sheet` on mobile-first
   surfaces — it anchors to the bottom and adds a drag handle, snap points and collapse-to-header that
-  `Modal` has no concept of. It is bottom-only by design (no side/drawer variant). `SheetModal` is a
-  _separate_, Modal-backed variant used internally by `CardStepper` and
-  `TableOfContents.Collapsible`; it is **not** a sub-component of `Sheet`, so don't reach for it when
-  composing one.
+  `Modal` has no concept of. It is bottom-only by design (no side/drawer variant).
 - **`TableCard` is `Table`'s readable mobile form.** Below a breakpoint, render a list of
   `TableCard` (each row a stacked `<dl>` of label / value pairs with its own title / status /
   actions) instead of collapsing columns; swap via `useBreakpoint` + `isBreakpointBelow(bp, 'md')`.
@@ -163,6 +160,10 @@ files. This is the part of this document worth maintaining by hand.
 - **`Sheet` is a compound with an auto-wired title.** Compose `Sheet.Trigger` / `.Content` /
   `.Header` / `.Body` / `.Footer` / `.Closer`. `Sheet.Header`'s `title` is wired to the dialog's
   `aria-labelledby` for you; set `Sheet.Content`'s `aria-label` only when there is no visible title.
+- **`Sheet.Group` lets open sheets share navigation.** Headers gain arrows and a position indicator
+  when at least two sheets are open. Arrows wrap in opening order. Closing the active sheet selects
+  the next sheet, or the previous one if it was last. Switching preserves each open sheet's body
+  and collapsed state. A docked sheet in a group leaves the page interactive so another can open.
 - **`Sheet`'s `keepMounted` preserves state, invisibly.** By default the panel is removed from the
   DOM when closed; `keepMounted` keeps it mounted-but-`hidden`, so form values and scroll position
   survive a close→reopen. Nothing in the type signals that state-preservation difference — and the

@@ -620,6 +620,27 @@ export const labelsMap = validateDefaultLabels({
     en: 'Expand',
     ru: 'Развернуть',
   },
+  'sheet.previous': {
+    description: 'Label for the previous sheet button',
+    components: ['Sheet'],
+    et: 'Eelmine paneel',
+    en: 'Previous sheet',
+    ru: 'Предыдущая панель',
+  },
+  'sheet.next': {
+    description: 'Label for the next sheet button',
+    components: ['Sheet'],
+    et: 'Järgmine paneel',
+    en: 'Next sheet',
+    ru: 'Следующая панель',
+  },
+  'sheet.position': {
+    description: 'Current position in the group of open sheets',
+    components: ['Sheet'],
+    et: (current: number, total: number) => `Paneel ${current} / ${total}`,
+    en: (current: number, total: number) => `Sheet ${current} of ${total}`,
+    ru: (current: number, total: number) => `Панель ${current} из ${total}`,
+  },
   'dateField.disabledDateError': {
     description:
       'Inline error shown when the user types a date that fails the disable matchers (`disablePast`, `disableFuture`, `minDate`, `maxDate`, `disabledMatchers`).',
@@ -1150,6 +1171,13 @@ export const labelsMap = validateDefaultLabels({
     et: 'Lehed',
     en: 'Pages',
     ru: 'Страницы',
+  },
+  'pagination.select-page': {
+    description: 'Heading of the mobile page picker',
+    components: ['Pagination'],
+    et: 'Vali leht',
+    en: 'Select page',
+    ru: 'Выберите страницу',
   },
   'pagination.page': {
     description: 'Label of individual page numbers. The current page is conveyed by `aria-current`, not by the label.',

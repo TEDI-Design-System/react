@@ -1,7 +1,8 @@
 import { FloatingFocusManager, FloatingOverlay, useDismiss, useFloating, useInteractions } from '@floating-ui/react';
 import classNames from 'classnames';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
+import { useIsomorphicLayoutEffect } from '../../../helpers/hooks/use-isomorphic-layout-effect';
 import { getRootNode } from '../../../helpers/shadow-dom';
 import { warnDeprecated } from '../../../helpers/warn-deprecated/warn-deprecated';
 import { useLabels } from '../../../providers/label-provider';
@@ -11,8 +12,6 @@ import { SideNavGroupHeading } from '../sidenav/components/sidenav-item/sidenav-
 import { SideNavItem, SideNavItemProps } from '../sidenav/components/sidenav-item/sidenav-item';
 import styles from '../sidenav/sidenav.module.scss';
 import { toGroups } from '../sidenav/sidenav-context';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
  * A `position: fixed` element is positioned relative to the viewport unless an ancestor

@@ -1,3 +1,10 @@
+# [22.0.0-rc.12](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.11...react-22.0.0-rc.12) (2026-12-17)
+
+
+### Features
+
+* **sheet:** add multi-sheet navigation [#1025](https://github.com/TEDI-Design-System/react/issues/1025) ([#1233](https://github.com/TEDI-Design-System/react/issues/1233)) ([b47e96e](https://github.com/TEDI-Design-System/react/commit/b47e96eb4adcd0f6dcd31519d5979f85c5b576d2))
+
 # [22.0.0-rc.11](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.10...react-22.0.0-rc.11) (2026-12-16)
 
 

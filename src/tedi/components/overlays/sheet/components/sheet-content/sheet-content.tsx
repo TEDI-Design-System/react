@@ -14,17 +14,15 @@ import {
 } from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../../../helpers';
+import { useIsomorphicLayoutEffect } from '../../../../../helpers/hooks/use-isomorphic-layout-effect';
 import { useScrollContainerLock } from '../../../../../helpers/hooks/use-scroll-container-lock';
+import { getActiveElementInRoot } from '../../../../../helpers/shadow-dom';
 import { useLabels } from '../../../../../providers/label-provider';
 import { StylePortal } from '../../../../../providers/style-provider/style-portal';
 import styles from '../../sheet.module.scss';
 import { useSheetContext } from '../../sheet-context';
+import { DRAG_DISMISS_THRESHOLD, DRAG_EXPAND_THRESHOLD, dragStartThreshold } from '../../sheet-drag';
 
-const DRAG_DISMISS_THRESHOLD = 120;
-const DRAG_EXPAND_THRESHOLD = 40;
-// A press only becomes a drag after moving this far, so a tap on the header stays a tap.
-const DRAG_START_THRESHOLD_TOUCH = 10;
-const DRAG_START_THRESHOLD_MOUSE = 2;
 const DRAG_ZONE_SELECTOR = `.${styles['tedi-sheet__handle-zone']}, .${styles['tedi-sheet__header']}`;
 // Presses on interactive header content never drag.
 const NO_DRAG_SELECTOR = [
@@ -72,7 +70,7 @@ export interface SheetContentProps extends BreakpointSupport<SheetContentBreakpo
    */
   showHandle?: boolean;
   /**
-   * Trap focus inside the sheet while open.
+   * Trap focus inside the sheet while open, except when docked in a group.
    * @default true
    */
   trapFocus?: boolean;
@@ -92,7 +90,7 @@ export interface SheetContentProps extends BreakpointSupport<SheetContentBreakpo
    */
   showOverlay?: boolean;
   /**
-   * Lock background scroll while open.
+   * Lock background scroll while open, except when docked in a group.
    * @default true
    */
   lockScroll?: boolean;
@@ -194,10 +192,63 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
   } = props;
 
   const { getLabel } = useLabels();
-  const { open, floating, getFloatingProps, context, labelId, onOpenChange, collapsed, onCollapsedChange } =
-    useSheetContext();
+  const {
+    open,
+    floating,
+    getFloatingProps,
+    context,
+    labelId,
+    onOpenChange,
+    collapsed,
+    onCollapsedChange,
+    group,
+    groupId,
+  } = useSheetContext();
   const { isMounted, status } = useTransitionStatus(context, { duration: { open: 350, close: 300 } });
-  const isScrollContainerLocked = useScrollContainerLock(lockScroll && isMounted);
+  const active = group ? group.activeId === groupId : isMounted;
+  // Switching between grouped sheets is instant. Opening the first one and closing the last one slide like a single sheet.
+  const animated = !group?.switching;
+  const visible = active || (animated && isMounted);
+  const isDocked = Boolean(group && collapsed);
+  const shouldLockScroll = lockScroll && visible && !isDocked;
+  const isScrollContainerLocked = useScrollContainerLock(shouldLockScroll);
+  const isModal = trapFocus && !isDocked;
+  const { domReference, floating: panel } = context.elements;
+  const wasDocked = useRef(false);
+
+  // An external tool button can expand the active docked sheet without reopening it.
+  useIsomorphicLayoutEffect(() => {
+    const expandedToModal = wasDocked.current && active && isModal;
+    wasDocked.current = active && isDocked;
+
+    if (expandedToModal && panel && !panel.contains(getActiveElementInRoot(panel))) {
+      panel.focus({ preventScroll: true });
+    }
+  }, [active, isDocked, isModal, panel]);
+
+  // The group hands focus to the next sheet on intermediate closes. Only the last close returns it to the page.
+  useIsomorphicLayoutEffect(() => {
+    if (!returnFocus || open || !active || group?.openIds.length !== 1 || !panel) return;
+
+    const { ownerDocument } = panel;
+    const focused = getActiveElementInRoot(panel);
+    if (focused && focused !== ownerDocument.body && !panel.contains(focused)) return;
+
+    const target = domReference ?? group.opener;
+
+    queueMicrotask(() => {
+      const current = getActiveElementInRoot(panel);
+
+      if (
+        target instanceof HTMLElement &&
+        target.isConnected &&
+        (!current || current === focused || current === ownerDocument.body)
+      ) {
+        target.focus({ preventScroll: true });
+      }
+    });
+  }, [active, domReference, group, open, panel, returnFocus]);
+
   // The page stays undimmed while the sheet is collapsed, so it can still be used.
   const showBackdrop = showOverlay && !collapsed;
 
@@ -241,7 +292,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
 
   useEffect(() => {
     resetDrag();
-  }, [open, collapsed, showHandle, resetDrag]);
+  }, [active, open, collapsed, showHandle, resetDrag]);
 
   useEffect(() => {
     if (!dragging) return;
@@ -251,7 +302,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
   }, [dragging, resetDrag]);
 
   const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!open || !showHandle || event.button !== 0 || event.ctrlKey || dragRef.current !== null) return;
+    if (!active || !open || !showHandle || event.button !== 0 || event.ctrlKey || dragRef.current !== null) return;
 
     const { target, currentTarget } = event;
     if (!(target instanceof Element) || !closestInside(target, DRAG_ZONE_SELECTOR, currentTarget)) return;
@@ -280,8 +331,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
 
     if (!drag.started) {
       const deltaX = event.clientX - drag.startX;
-      const threshold = event.pointerType === 'touch' ? DRAG_START_THRESHOLD_TOUCH : DRAG_START_THRESHOLD_MOUSE;
-      if (Math.max(Math.abs(delta), Math.abs(deltaX)) < threshold) return;
+      if (Math.max(Math.abs(delta), Math.abs(deltaX)) < dragStartThreshold(event)) return;
       // A mostly horizontal swipe isn't a sheet drag.
       if (Math.abs(deltaX) > Math.abs(delta)) {
         resetDrag();
@@ -334,7 +384,9 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
     if (dragRef.current) event.preventDefault();
   };
 
-  if (!isMounted && !keepMounted) return null;
+  const dataStatus = animated ? status : 'open';
+  const shouldRender = group ? visible || open : isMounted;
+  if (!shouldRender && !keepMounted) return null;
 
   const panelClassName = cn(
     styles['tedi-sheet__panel'],
@@ -346,13 +398,11 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
     className
   );
 
-  const active = isMounted;
-
   const ariaLabelledBy = props['aria-labelledby'] ?? (labelId || undefined);
   const ariaLabel = !ariaLabelledBy ? props['aria-label'] : undefined;
 
   const radiusOverride = radius === 'card' ? 'var(--card-radius-rounded)' : radius === 'none' ? '0' : undefined;
-  const panelStyle: CSSProperties = {
+  const panelStyle: CSSProperties & { '--tedi-sheet-drag-offset'?: string } = {
     ...(radiusOverride ? ({ '--tedi-sheet-radius': radiusOverride } as CSSProperties) : undefined),
     // Like snap points, `minHeight` is dropped while collapsed so the panel can shrink to its header.
     ...(minHeight !== undefined && !collapsed ? { minHeight } : undefined),
@@ -369,40 +419,40 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
       panelStyle.height = `${currentSnap * 100}dvh`;
     }
   } else if (dragOffset > 0) {
-    panelStyle.transform = `translateY(${dragOffset}px)`;
+    panelStyle['--tedi-sheet-drag-offset'] = `${dragOffset}px`;
     panelStyle.transition = 'none';
   }
 
   return (
     <StylePortal>
       <FloatingOverlay
-        lockScroll={lockScroll && active && !isScrollContainerLocked}
+        lockScroll={shouldLockScroll && !isScrollContainerLocked}
         // `FloatingOverlay` sets `overflow: auto` inline, so overriding it needs an inline style too.
         style={{ overflow: 'clip' }}
-        data-status={status}
+        data-status={dataStatus}
         // Out of the Tab order, the accessibility tree and pointer input while it animates out.
-        {...(status === 'close' && { inert: '' })}
+        {...(animated && status === 'close' && { inert: '' })}
         className={cn(styles['tedi-sheet__overlay'], {
           [styles['tedi-sheet__overlay--no-overlay']]: !showBackdrop,
-          [styles['tedi-sheet__overlay--hidden']]: !active,
+          [styles['tedi-sheet__overlay--hidden']]: !visible,
         })}
       >
         <FloatingFocusManager
           context={context}
           disabled={!active}
-          modal={trapFocus}
+          modal={isModal}
           closeOnFocusOut={false}
-          returnFocus={returnFocus}
-          initialFocus={initialFocus}
-          visuallyHiddenDismiss={trapFocus && visuallyHiddenDismiss && active ? getLabel('sheet.close') : undefined}
+          returnFocus={returnFocus && !group}
+          initialFocus={group?.direction || group?.keepFocus ? -1 : initialFocus}
+          visuallyHiddenDismiss={isModal && visuallyHiddenDismiss && active ? getLabel('sheet.close') : undefined}
         >
           <div
             {...getFloatingProps({
               ref: floating,
-              hidden: !active,
+              hidden: !visible,
               'aria-labelledby': ariaLabelledBy,
               'aria-label': ariaLabel,
-              'aria-modal': trapFocus,
+              'aria-modal': isModal,
               style: panelStyle,
               className: panelClassName,
               onPointerDown: handleDragStart,
@@ -413,7 +463,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
               onDragStart: handleNativeDragStart,
               onContextMenu: resetDrag,
             })}
-            data-status={status}
+            data-status={dataStatus}
           >
             {showHandle && (
               <div className={styles['tedi-sheet__handle-zone']} data-name="sheet-handle" aria-hidden="true">
