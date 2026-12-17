@@ -210,8 +210,11 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
   } = useSheetContext();
   const { isMounted, status } = useTransitionStatus(context, { duration: { open: 350, close: 300 } });
   const active = group ? group.activeId === groupId : isMounted;
+  // Switching between grouped sheets is instant. Opening the first one and closing the last one slide like a single sheet.
+  const animated = !group?.switching;
+  const visible = active || (animated && isMounted);
   const isDocked = Boolean(group && collapsed);
-  const shouldLockScroll = lockScroll && active && !isDocked;
+  const shouldLockScroll = lockScroll && visible && !isDocked;
   const isScrollContainerLocked = useScrollContainerLock(shouldLockScroll);
   const isModal = trapFocus && !isDocked;
   const { domReference, floating: panel } = context.elements;
@@ -231,9 +234,9 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
   useIsomorphicLayoutEffect(() => {
     if (!returnFocus || open || !active || group?.openIds.length !== 1 || !panel) return;
 
-    const document = panel.ownerDocument;
+    const { ownerDocument } = panel;
     const focused = getActiveElementInRoot(panel);
-    if (focused && focused !== document.body && !panel.contains(focused)) return;
+    if (focused && focused !== ownerDocument.body && !panel.contains(focused)) return;
 
     const target = domReference ?? group.opener;
 
@@ -243,7 +246,7 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
       if (
         target instanceof HTMLElement &&
         target.isConnected &&
-        (!current || current === focused || current === document.body)
+        (!current || current === focused || current === ownerDocument.body)
       ) {
         target.focus({ preventScroll: true });
       }
@@ -386,9 +389,6 @@ export const SheetContent = (props: SheetContentProps): JSX.Element | null => {
     if (dragRef.current) event.preventDefault();
   };
 
-  // Switching between grouped sheets is instant. Opening the first one and closing the last one slide like a single sheet.
-  const animated = !group?.switching;
-  const visible = active || (animated && isMounted);
   const dataStatus = animated ? status : 'open';
   const shouldRender = group ? visible || open : isMounted;
   if (!shouldRender && !keepMounted) return null;

@@ -163,9 +163,13 @@ describe('Sheet', () => {
     await user.click(within(screen.getByRole('dialog', { name: 'Second' })).getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('dialog', { name: 'First' })).toHaveAttribute('data-status', 'open');
 
+    expect(document.body.style.overflow).toBe('hidden');
     await user.click(within(screen.getByRole('dialog', { name: 'First' })).getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('dialog', { name: 'First' })).toHaveAttribute('data-status', 'close');
+    // The page stays locked until the slide-out ends.
+    expect(document.body.style.overflow).toBe('hidden');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(document.body.style.overflow).toBe('');
   });
 
   it('hands focus to the next sheet only when it was inside the closing one', async () => {
