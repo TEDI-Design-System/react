@@ -2,7 +2,6 @@ export * from './components/commonTypes';
 export * from './components/button/button';
 export * from './components/anchor/anchor';
 export * from './components/layout';
-export * from './components/dropdown/dropdown';
 export * from './components/stepper';
 export * from './components/card';
 export * from './components/feedback/feedback';
