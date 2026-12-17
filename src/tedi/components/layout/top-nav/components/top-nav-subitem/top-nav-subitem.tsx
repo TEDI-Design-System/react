@@ -2,6 +2,7 @@ import cn from 'classnames';
 import React, { forwardRef } from 'react';
 
 import { PolymorphicComponentPropWithRef, PolymorphicRef } from '../../../../../helpers/polymorphic/types';
+import { useLabels } from '../../../../../providers/label-provider';
 import { UnknownType } from '../../../../../types/commonTypes';
 import styles from '../../top-nav.module.scss';
 import { useTopNavContext } from '../../top-nav-context';
@@ -40,6 +41,7 @@ const TopNavSubItemComponent = forwardRef(
     const { children, href, isActive = false, onClick, as, className, ...rest } = props;
     const Component = (as || 'a') as React.ElementType;
     const topNav = useTopNavContext();
+    const { getLabel } = useLabels();
 
     const handleClick = (event: React.MouseEvent | React.KeyboardEvent) => {
       onClick?.(event);
@@ -61,7 +63,10 @@ const TopNavSubItemComponent = forwardRef(
 
     return (
       <li className={styles['tedi-top-nav__subitem']}>
-        <Component {...componentProps}>{children}</Component>
+        <Component {...componentProps}>
+          {children}
+          {rest.target === '_blank' && <span className="sr-only">({getLabel('anchor.new-tab')})</span>}
+        </Component>
       </li>
     );
   }

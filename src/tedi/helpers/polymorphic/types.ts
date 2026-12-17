@@ -30,5 +30,8 @@ export type PolymorphicComponentPropWithRef<
   C extends React.ElementType,
   Props = unknown
 > = PolymorphicComponentPropWithoutRef<C, Props> & {
+  /**
+   * Ref to the rendered element.
+   */
   ref?: PolymorphicRef<C>;
 };

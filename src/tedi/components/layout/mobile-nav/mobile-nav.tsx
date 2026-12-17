@@ -77,7 +77,7 @@ export type MobileNavProps<C extends React.ElementType = 'a'> = {
    */
   ariaLabel: string;
   /**
-   * Component every menu link renders as, e.g. a router's `Link`
+   * Component every menu link renders as, e.g. a router's `Link`. An item's own `as` takes precedence.
    * @default a
    */
   linkAs?: C;
@@ -288,7 +288,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
         return (
           <SideNavItem
             {...item}
-            as={linkAs}
+            as={item.as ?? linkAs}
             level={level}
             onItemClick={onClose}
             className={classNames(styles['tedi-sidenav__item--mobile'], item.className)}
@@ -332,7 +332,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
       return (
         <SideNavItem
           {...item}
-          as={linkAs}
+          as={item.as ?? linkAs}
           level={level}
           icon={undefined}
           onItemClick={onClose}
@@ -443,7 +443,7 @@ export const MobileNav = <C extends React.ElementType = 'a'>({
             subItems={undefined}
             subItemGroups={undefined}
             subHeading={undefined}
-            as={linkAs}
+            as={currentLevel.parent.as ?? linkAs}
             level={navigationStack.length}
             showIcon={showHeadingIcon}
             onItemClick={onClose}
