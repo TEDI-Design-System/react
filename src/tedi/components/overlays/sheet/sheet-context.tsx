@@ -28,7 +28,9 @@ export interface SheetContextValue {
   collapsed: boolean;
   /** Collapses or expands the sheet - updates the internal state when uncontrolled and calls `onCollapsedChange`. */
   onCollapsedChange: (collapsed: boolean) => void;
+  /** State of the surrounding `Sheet.Group`, or `null` outside a group. */
   group: ContextType<typeof SheetGroupContext>;
+  /** Id that identifies this sheet within its `Sheet.Group`. */
   groupId: string;
 }
 

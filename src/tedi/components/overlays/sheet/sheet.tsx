@@ -34,7 +34,7 @@ export interface SheetProps {
    */
   onToggle?: (open: boolean) => void;
   /**
-   * Close the sheet when the backdrop is clicked. Docked sheets in a group leave the page interactive.
+   * Close the sheet when the backdrop is clicked. Ignored while the sheet is collapsed in a `Sheet.Group`.
    * @default true
    */
   closeOnBackdropClick?: boolean;

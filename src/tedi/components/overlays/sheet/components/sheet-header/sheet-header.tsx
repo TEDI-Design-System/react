@@ -134,16 +134,14 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
   const isCustom = children !== undefined && children !== null;
   // Docked in a group, the header is a single row laid out by `titlePosition`, with the arrows on the outside.
   const docked = showNavigation && collapsed && !isCustom;
-  const headerRef = useRef<HTMLDivElement>(null);
+  const collapseToggleRef = useRef<HTMLButtonElement>(null);
   const refocusCollapseToggle = useRef(false);
 
   // Docking switches the header layout, which remounts the collapse button; keep focus on it.
   useLayoutEffect(() => {
     if (!refocusCollapseToggle.current) return;
     refocusCollapseToggle.current = false;
-    headerRef.current
-      ?.querySelector<HTMLElement>(`.${styles['tedi-sheet__collapse-toggle']}`)
-      ?.focus({ preventScroll: true });
+    collapseToggleRef.current?.focus({ preventScroll: true });
   }, [docked]);
 
   const navigationButton = (direction: SheetDirection) =>
@@ -198,6 +196,7 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
     <>
       {collapsible && (
         <CollapseButton
+          ref={collapseToggleRef}
           className={styles['tedi-sheet__collapse-toggle']}
           hideText
           open={!collapsed}
@@ -227,7 +226,6 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
 
     return (
       <div
-        ref={headerRef}
         className={cn(
           styles['tedi-sheet__header'],
           styles[`tedi-sheet__header--${variant}`],
@@ -278,7 +276,6 @@ export const SheetHeader = (props: SheetHeaderProps): JSX.Element => {
 
   return (
     <div
-      ref={headerRef}
       className={cn(
         styles['tedi-sheet__header'],
         styles[`tedi-sheet__header--${variant}`],
