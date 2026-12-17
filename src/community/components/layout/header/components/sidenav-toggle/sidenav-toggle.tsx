@@ -7,7 +7,7 @@ import { LayoutContext } from '../../../layout-context';
 import styles from './sidenav-toggle.module.scss';
 
 /**
- * @deprecated Use `SidenavToggle` from `@tedi-design-system/react/tedi` instead.
+ * @deprecated Use `MobileNavToggle` from `@tedi-design-system/react/tedi` instead.
  */
 export const SidenavToggle = () => {
   const { menuOpen, toggleMenu, reference, getReferenceProps, sideNavProps, onHeaderSidenavToggle } =

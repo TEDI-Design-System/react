@@ -214,6 +214,12 @@ describe('TableCard', () => {
       expect(onSelectedChange).toHaveBeenCalledWith(true);
     });
 
+    it('does not draw a separator under the header', () => {
+      render(<TableCard rows={rows} title="Anna Tamm" selectable />);
+      const header = screen.getByRole('checkbox', { name: 'Anna Tamm' }).closest('[data-name="card-content"]');
+      expect(header).not.toHaveClass('tedi-card__content--separator');
+    });
+
     it('falls back to selectionLabel for the checkbox name when there is no title', () => {
       render(<TableCard rows={rows} selectable selectionLabel="Vali rida" />);
       expect(screen.getByRole('checkbox', { name: 'Vali rida' })).toBeInTheDocument();

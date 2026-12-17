@@ -1,12 +1,13 @@
 import { render } from '@testing-library/react';
 import { run } from 'axe-core';
 
-import FileDropzone, { toDropzoneAccept } from './file-dropzone';
+import FileDropzone from './file-dropzone';
 
 jest.mock('../../../providers/label-provider', () => ({
   useLabels: () => ({ getLabel: (key: string) => key }),
 }));
 jest.mock('../../../helpers/hooks/use-file-upload', () => ({
+  ...jest.requireActual('../../../helpers/hooks/use-file-upload'),
   useFileUpload: () => ({
     innerFiles: [],
     uploadErrorHelper: undefined,
@@ -16,7 +17,7 @@ jest.mock('../../../helpers/hooks/use-file-upload', () => ({
   }),
 }));
 
-describe('FileDropzone accept mapping', () => {
+describe('FileDropzone accept attribute', () => {
   const acceptAttr = (accept: string): string | null => {
     const { container } = render(<FileDropzone id="fd" name="file" label="Upload" accept={accept} multiple />);
     return container.querySelector<HTMLInputElement>('input[type="file"]')?.getAttribute('accept') ?? null;
@@ -34,18 +35,21 @@ describe('FileDropzone accept mapping', () => {
     expect(acceptAttr('.pdf,.txt')).not.toContain('application/*');
   });
 
-  describe('toDropzoneAccept', () => {
-    it('groups extensions under a filtered-out */* key and keeps MIME types as keys', () => {
-      expect(toDropzoneAccept('.pdf,.txt')).toEqual({ '*/*': ['.pdf', '.txt'] });
-      expect(toDropzoneAccept('image/png')).toEqual({ 'image/png': [] });
-      expect(toDropzoneAccept('.pdf, image/png')).toEqual({ '*/*': ['.pdf'], 'image/png': [] });
-    });
+  it('keeps a mixed list in the order given, without empty entries', () => {
+    expect(acceptAttr('.pdf, image/png, ,.txt')).toBe('.pdf,image/png,.txt');
+  });
 
-    it('returns undefined for missing/empty/whitespace-only accept', () => {
-      expect(toDropzoneAccept(undefined)).toBeUndefined();
-      expect(toDropzoneAccept('')).toBeUndefined();
-      expect(toDropzoneAccept(' , ')).toBeUndefined();
-    });
+  it('leaves the attribute out for an accept with no entries', () => {
+    expect(acceptAttr(' , ')).toBeNull();
+  });
+
+  it('does not make react-dropzone warn about a list of extensions', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    acceptAttr('.pdf,.txt');
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('has no unnamed-input or nested-interactive a11y violations', async () => {

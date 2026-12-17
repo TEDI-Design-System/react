@@ -11,6 +11,7 @@ import { Card } from '../card/card';
 import { Label } from '../label/label';
 import { TextGroup } from '../text-group/text-group';
 import { TableCard, TableCardProps, TableCardRow } from './table-card';
+import { TableCardStack } from './table-card-stack/table-card-stack';
 
 /**
  * `TableCard` turns a single table row into a stacked card of label / value pairs - the readable mobile counterpart of a `Table`.
@@ -231,7 +232,8 @@ const EditableAppointmentCard = (): JSX.Element => {
 
 /**
  * Cards with a footer `actions` slot — a single action, primary / secondary buttons, icon-only
- * actions, or text actions — plus selectable rows with status badges.
+ * actions, or text actions — plus selectable rows with status badges, joined into one outlined block
+ * with `TableCardStack`.
  */
 export const WithActions: StoryFn = () => {
   const people = [
@@ -295,22 +297,24 @@ export const WithActions: StoryFn = () => {
         }
       />
 
-      {people.map((person) => (
-        <TableCard
-          key={person.name}
-          title={person.name}
-          titleModifiers="h6"
-          selectable
-          layout="horizontal"
-          labelAlign="left"
-          valueAlign="left"
-          rows={[
-            { label: 'Vanus', value: String(person.vanus) },
-            { label: 'Külastuste arv', value: String(person.visits) },
-            { label: 'Tõendi staatus', value: person.status },
-          ]}
-        />
-      ))}
+      <TableCardStack>
+        {people.map((person) => (
+          <TableCard
+            key={person.name}
+            title={person.name}
+            titleModifiers="h6"
+            selectable
+            layout="horizontal"
+            labelAlign="left"
+            valueAlign="left"
+            rows={[
+              { label: 'Vanus', value: String(person.vanus) },
+              { label: 'Külastuste arv', value: String(person.visits) },
+              { label: 'Tõendi staatus', value: person.status },
+            ]}
+          />
+        ))}
+      </TableCardStack>
 
       <TableCard
         layout="vertical"
@@ -529,7 +533,7 @@ export const HasChildrenRows: StoryFn = () => {
         actions={editButton}
       >
         {certificates.map((name) => (
-          <Card.Content key={name} padding={1} background="tertiary" hasSeparator>
+          <Card.Content key={name} padding={1} backgroundColor="tertiary" hasSeparator>
             <VerticalSpacing size={0.5}>
               <TextGroup.List
                 type="horizontal"
@@ -565,7 +569,7 @@ export const HasChildrenRows: StoryFn = () => {
         actions={editButton}
       >
         {certificates.map((name) => (
-          <Card.Content key={name} padding={1} background="tertiary" hasSeparator>
+          <Card.Content key={name} padding={1} backgroundColor="tertiary" hasSeparator>
             <TextGroup.List
               type="horizontal"
               labelAlign="left"
@@ -592,7 +596,7 @@ export const HasChildrenRows: StoryFn = () => {
         actions={editButton}
       >
         {certificates.map((name) => (
-          <Card.Content key={name} padding={1} background="tertiary" hasSeparator>
+          <Card.Content key={name} padding={1} backgroundColor="tertiary" hasSeparator>
             <TextGroup.List
               type="vertical"
               columns={2}

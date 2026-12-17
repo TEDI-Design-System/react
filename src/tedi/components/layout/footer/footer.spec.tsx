@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { Breakpoint } from '../../../helpers';
 import { Footer } from './footer';
@@ -91,6 +91,39 @@ describe('Footer', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('collapsible section puts the toggle inside the heading, so the name is announced once', () => {
+    mockUseBreakpoint.mockReturnValue('xs');
+    render(
+      <Footer>
+        <Footer.Body>
+          <Footer.Section heading="Heading" headingLevel="h3" collapsible>
+            <a href="#">Link</a>
+          </Footer.Section>
+        </Footer.Body>
+      </Footer>
+    );
+
+    const heading = screen.getByRole('heading', { level: 3 });
+    expect(heading).toContainElement(screen.getByRole('button', { name: 'Heading' }));
+    expect(screen.getAllByText('Heading')).toHaveLength(1);
+  });
+
+  it('collapsible section with a non-string heading keeps its heading content', () => {
+    mockUseBreakpoint.mockReturnValue('xs');
+    render(
+      <Footer>
+        <Footer.Body>
+          <Footer.Section heading={<em>Rich heading</em>} collapsible>
+            <a href="#">Link</a>
+          </Footer.Section>
+        </Footer.Body>
+      </Footer>
+    );
+
+    expect(screen.getByText('Rich heading')).toBeInTheDocument();
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('non-collapsible section uses a heading element, not a button', () => {
     render(
       <Footer>
@@ -103,7 +136,21 @@ describe('Footer', () => {
     );
 
     expect(screen.queryByRole('button', { name: /static heading/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Static heading').tagName.toLowerCase()).toBe('strong');
+    expect(screen.getByText('Static heading').tagName.toLowerCase()).toBe('h2');
+  });
+
+  it('renders the section heading at the requested headingLevel', () => {
+    render(
+      <Footer>
+        <Footer.Body>
+          <Footer.Section heading="Level" headingLevel="h3">
+            <a href="#">Link</a>
+          </Footer.Section>
+        </Footer.Body>
+      </Footer>
+    );
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Level' })).toBeInTheDocument();
   });
 
   it('Footer.Bottom renders its children verbatim with no injected separators', () => {
@@ -142,6 +189,24 @@ describe('Footer', () => {
     expect(bottomInner.style.maxWidth).toBe('1280px');
   });
 
+  it.each([
+    { maxWidth: '1280', expected: '1280px' },
+    { maxWidth: '80rem', expected: '80rem' },
+    { maxWidth: '', expected: '' },
+  ])('treats number-only `maxWidth` strings as pixels ($maxWidth)', ({ maxWidth, expected }) => {
+    const { container } = render(
+      <Footer maxWidth={maxWidth}>
+        <Footer.Body>
+          <Footer.Section heading="Heading">
+            <a href="#">Link</a>
+          </Footer.Section>
+        </Footer.Body>
+      </Footer>
+    );
+
+    expect((container.querySelector('.tedi-footer__container') as HTMLElement).style.maxWidth).toBe(expected);
+  });
+
   it('lays the body out as a grid with the given column count above the mobile breakpoint', () => {
     mockUseBreakpoint.mockReturnValue('lg');
     const { container } = render(
@@ -162,7 +227,7 @@ describe('Footer', () => {
 
     const body = container.querySelector('.tedi-footer-body') as HTMLElement;
     expect(body.className).toMatch(/--grid/);
-    expect(body.style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
+    expect(body.style.getPropertyValue('--_columns')).toBe('3');
   });
 
   it('ignores `columns` below the mobile breakpoint — the body stacks into one column', () => {
@@ -183,7 +248,62 @@ describe('Footer', () => {
     const body = container.querySelector('.tedi-footer-body') as HTMLElement;
     expect(body.className).not.toMatch(/--grid/);
     expect(body.className).toMatch(/--mobile/);
-    expect(body.style.gridTemplateColumns).toBe('');
+    expect(body.style.getPropertyValue('--_columns')).toBe('');
+  });
+
+  it('marks sections as mobile only below the footer mobile breakpoint', () => {
+    const renderFooter = () =>
+      render(
+        <Footer mobileBreakpoint="md">
+          <Footer.Body>
+            <Footer.Section heading="A">
+              <a href="#">A</a>
+            </Footer.Section>
+          </Footer.Body>
+        </Footer>
+      );
+
+    mockUseBreakpoint.mockReturnValue('md');
+    const { container, unmount } = renderFooter();
+    expect((container.querySelector('.tedi-footer-section') as HTMLElement).className).not.toMatch(/--mobile/);
+    unmount();
+
+    mockUseBreakpoint.mockReturnValue('sm');
+    const { container: mobile } = renderFooter();
+    expect((mobile.querySelector('.tedi-footer-section') as HTMLElement).className).toMatch(/--mobile/);
+  });
+
+  it('updates visible separators when new link text moves the row break', () => {
+    let firstRowEndsAfter = 2;
+    const offsetTop = jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        const index = Array.from(this.parentElement?.children ?? []).indexOf(this);
+        return index < firstRowEndsAfter ? 0 : 24;
+      });
+
+    const footer = (firstLabel: string) => (
+      <Footer>
+        <Footer.Bottom separator>
+          <a href="#">{firstLabel}</a>
+          <a href="#">B</a>
+          <a href="#">C</a>
+        </Footer.Bottom>
+      </Footer>
+    );
+
+    try {
+      const { container, rerender } = render(footer('A'));
+      const followedItems = () =>
+        Array.from(container.querySelectorAll('.tedi-footer-bottom__item--followed'), (item) => item.textContent);
+      expect(followedItems()).toEqual(['A']);
+
+      firstRowEndsAfter = 1;
+      rerender(footer('A much longer label'));
+      expect(followedItems()).toEqual(['B']);
+    } finally {
+      offsetTop.mockRestore();
+    }
   });
 
   it('Footer.Bottom with `separator` inserts a decorative dot between items', () => {
@@ -202,5 +322,105 @@ describe('Footer', () => {
     const dots = bottom.querySelectorAll('.tedi-footer-bottom__dot');
     expect(dots).toHaveLength(2);
     dots.forEach((dot) => expect(dot).toHaveAttribute('aria-hidden', 'true'));
+  });
+
+  it('Footer.List renders a labelled list with one item per link', () => {
+    render(
+      <Footer>
+        <Footer.Body>
+          <Footer.Section heading="Links">
+            <Footer.List aria-label="Links">
+              <Footer.ListItem>
+                <a href="#">A</a>
+              </Footer.ListItem>
+              <Footer.ListItem>
+                <a href="#">B</a>
+              </Footer.ListItem>
+            </Footer.List>
+          </Footer.Section>
+        </Footer.Body>
+      </Footer>
+    );
+
+    const list = screen.getByRole('list', { name: 'Links' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('Footer.List with `navigationLabel` is wrapped in a labelled navigation landmark', () => {
+    render(
+      <Footer>
+        <Footer.Bottom>
+          <Footer.List navigationLabel="Legal">
+            <Footer.ListItem>
+              <a href="#">A</a>
+            </Footer.ListItem>
+          </Footer.List>
+        </Footer.Bottom>
+      </Footer>
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Legal' });
+    expect(within(nav).getByRole('list')).toBeInTheDocument();
+  });
+
+  it('Footer.List keeps its links in a list inside a collapsible section below the mobile breakpoint', () => {
+    mockUseBreakpoint.mockReturnValue('xs');
+    render(
+      <Footer>
+        <Footer.Body>
+          <Footer.Section heading="Links" collapsible defaultOpen>
+            <Footer.List>
+              <Footer.ListItem>
+                <a href="#">A</a>
+              </Footer.ListItem>
+            </Footer.List>
+          </Footer.Section>
+        </Footer.Body>
+      </Footer>
+    );
+
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('Footer.List with `separator` shows a dot only after items followed by another item on the same line', () => {
+    let firstRowEndsAfter = 2;
+    const offsetTop = jest
+      .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        const index = Array.from(this.parentElement?.children ?? []).indexOf(this);
+        return index < firstRowEndsAfter ? 0 : 24;
+      });
+
+    const footer = (firstLabel: string) => (
+      <Footer>
+        <Footer.Bottom>
+          <Footer.List separator>
+            {[firstLabel, 'B', 'C'].map((label) => (
+              <Footer.ListItem key={label}>
+                <a href="#">{label}</a>
+              </Footer.ListItem>
+            ))}
+          </Footer.List>
+        </Footer.Bottom>
+      </Footer>
+    );
+
+    try {
+      const { container, rerender } = render(footer('A'));
+      const list = screen.getByRole('list');
+      const followedItems = () =>
+        Array.from(container.querySelectorAll('.tedi-footer-list__item--followed'), (item) => item.textContent);
+
+      expect(list.className).toMatch(/--separator/);
+      expect(list.children).toHaveLength(3);
+      expect(followedItems()).toEqual(['A']);
+
+      firstRowEndsAfter = 1;
+      rerender(footer('A much longer label'));
+      expect(followedItems()).toEqual(['B']);
+    } finally {
+      offsetTop.mockRestore();
+    }
   });
 });

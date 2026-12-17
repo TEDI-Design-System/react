@@ -8,12 +8,23 @@ import { Collapse } from '../../../content/collapse/collapse';
 import styles from '../footer.module.scss';
 import { FooterContext } from '../footer-context';
 
+export type FooterSectionHeadingLevel = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
 export interface FooterSectionProps {
   /**
-   * Section heading text. Rendered as `<strong>` on desktop or as the trigger label of a
-   * `<Collapse>` on mobile (when `collapsible` is true).
+   * Section heading, rendered as the heading element at `headingLevel`. In a `collapsible` section on
+   * mobile, a plain-text heading becomes the label of the accordion toggle, which sits inside the
+   * heading. Other content (for example an element) stays beside an icon-only toggle, because the
+   * toggle label has to be text.
    */
   heading: ReactNode;
+  /**
+   * Semantic heading level of the section heading, in every layout; the visual style stays the same
+   * regardless. Set it to fit the host page's heading outline (WCAG 1.3.1). There is no `h1`: that
+   * level is for the page title.
+   * @default h2
+   */
+  headingLevel?: FooterSectionHeadingLevel;
   /**
    * Optional Material Symbols icon name shown in a circular tinted background next to
    * the heading on desktop. Automatically hidden below the `lg` breakpoint to save space.
@@ -41,7 +52,8 @@ export interface FooterSectionProps {
    */
   iconBreakpoint?: Breakpoint;
   /**
-   * Section content — typically a sequence of `<Link>` elements.
+   * Section content. Wrap links in `<Footer.List>` with one `<Footer.ListItem>` per link so assistive
+   * technology announces them as a list. Other content (text, icons) is rendered as given.
    */
   children: ReactNode;
   /**
@@ -52,6 +64,7 @@ export interface FooterSectionProps {
 
 export const FooterSection = ({
   heading,
+  headingLevel = 'h2',
   icon,
   collapsible = false,
   defaultOpen = false,
@@ -65,13 +78,17 @@ export const FooterSection = ({
   const hideIcon = isBreakpointBelow(breakpoint, iconBreakpoint);
   const applyCollapse = collapsible && isMobile;
   const collapseId = useId();
+  const HeadingTag = headingLevel;
 
   return (
     <div
       data-name="footer-section"
       className={cn(
         styles['tedi-footer-section'],
-        { [styles['tedi-footer-section--collapsible']]: applyCollapse },
+        {
+          [styles['tedi-footer-section--mobile']]: isMobile,
+          [styles['tedi-footer-section--collapsible']]: applyCollapse,
+        },
         className
       )}
     >
@@ -88,25 +105,29 @@ export const FooterSection = ({
         {applyCollapse ? (
           <Collapse
             id={`tedi-footer-section-${collapseId}`}
-            title={
-              <Heading element="h6" color="white">
-                {heading}
-              </Heading>
-            }
             size="small"
             inverted
-            hideCollapseText
-            fullRowToggle
             defaultOpen={defaultOpen}
-            toggleLabel={typeof heading === 'string' ? heading : undefined}
             className={styles['tedi-footer-section__collapse']}
-            titleRowProps={{ gutter: 0 }}
+            {...(typeof heading === 'string'
+              ? // The toggle button sits inside the heading, so the section has one control named once.
+                { headingLevel, openText: heading, closeText: heading, underline: false }
+              : {
+                  title: (
+                    <Heading element={headingLevel} modifiers="h6" color="white">
+                      {heading}
+                    </Heading>
+                  ),
+                  hideCollapseText: true,
+                  fullRowToggle: true,
+                  titleRowProps: { gutter: 0 },
+                })}
           >
             <div className={styles['tedi-footer-section__content-inner']}>{children}</div>
           </Collapse>
         ) : (
           <>
-            <strong className={styles['tedi-footer-section__heading']}>{heading}</strong>
+            <HeadingTag className={styles['tedi-footer-section__heading']}>{heading}</HeadingTag>
             <div className={styles['tedi-footer-section__content']}>{children}</div>
           </>
         )}

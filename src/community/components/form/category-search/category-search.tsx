@@ -1,6 +1,6 @@
 import { autoUpdate, shift, size as sizePanel, useFloating } from '@floating-ui/react';
 import cn from 'classnames';
-import React, { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
+import React, { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 
 import { Icon } from '../../../../tedi/components/base/icon/icon';
 import { Button } from '../../../../tedi/components/buttons/button/button';
@@ -8,13 +8,14 @@ import { EmptyState } from '../../../../tedi/components/content/empty-state/empt
 import { InputGroup } from '../../../../tedi/components/form/input-group/input-group';
 import { Search } from '../../../../tedi/components/form/search/search';
 import type { TextFieldForwardRef } from '../../../../tedi/components/form/textfield/textfield';
+import HeaderMobileButton from '../../../../tedi/components/layout/header/components/header-mobile-button/header-mobile-button';
 import { Spinner } from '../../../../tedi/components/loaders/spinner/spinner';
 import { Dropdown } from '../../../../tedi/components/overlays/dropdown/dropdown';
 import { Modal } from '../../../../tedi/components/overlays/modal/modal';
 import { isBreakpointBelow, useBreakpoint } from '../../../../tedi/helpers';
 import styles from './category-search.module.scss';
 import type { CategorySearchCategory, CategorySearchLabels, CategorySearchProps } from './category-search.types';
-import { useCategorySearch } from './use-category-search';
+import { hasContent, useCategorySearch } from './use-category-search';
 
 // Hidden labels reserve space for the widest category name.
 function renderCategoryLabel(
@@ -74,8 +75,10 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
       defaultOpen = false,
       onOpenChange,
       minimizeCounter,
+      focusOnOpen = true,
       mobile,
       hideSearchBar = false,
+      mobileOpener = 'search',
       disabled = false,
       size = 'default',
       searchButtonIconSize,
@@ -86,6 +89,7 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
       textResultsPanelWidth = '100%',
       fullWidthFilterPanel = false,
       maxPanelHeight = 'min(32rem, 70dvh)',
+      panelBoundary,
       className,
     },
     forwardedRef
@@ -101,12 +105,23 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
     const open = controlledOpen ?? internalOpen;
     const { states, changeDraft, search, clear, select, discardResults } = useCategorySearch(categories);
     const [keepFiltersVisible, setKeepFiltersVisible] = useState(false);
+    if (controlledCategoryId === undefined && !categories.some((item) => item.id === categoryId)) {
+      setCategoryId(categories[0].id);
+      setKeepFiltersVisible(false);
+    }
 
     const rootRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLElement | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const searchRef = useRef<TextFieldForwardRef>(null);
+    const headerOpenerRef = useRef<HTMLButtonElement>(null);
     const previousMinimizeCounter = useRef(minimizeCounter);
+    const previousOpen = useRef(open);
+    const openRequestedInside = useRef(false);
+    // Re-renders after each inside open request, so a request the controlled parent declined can be forgotten.
+    const [openRequest, setOpenRequest] = useState(0);
+    const searchedOnOpen = useRef(new Set<string>());
+    const filterFormSubmitted = useRef(false);
 
     useEffect(() => {
       if (previousMinimizeCounter.current !== minimizeCounter) {
@@ -125,8 +140,16 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
     const textMode = category.mode === 'search';
     const minQueryLength = category.minQueryLength ?? 1;
     const fullWidthPanel = !textMode && fullWidthFilterPanel;
-    const hasValidationMessage = !textMode && Boolean(category.validationMessage);
-    const canShowResults = hasSearch && !hasValidationMessage;
+    let validationMessage: React.ReactNode;
+    if (!textMode) {
+      validationMessage = hasContent(category.validationMessage)
+        ? category.validationMessage
+        : categoryState.validation;
+    }
+    const hasValidationMessage = hasContent(validationMessage);
+    // The filter form stays mounted while validateFilters runs, so its own field errors survive a failed validation.
+    const validatingFilters = Boolean(categoryState.validating);
+    const canShowResults = hasSearch && !hasValidationMessage && !validatingFilters;
     const buttonSize = size === 'small' ? 'small' : 'default';
 
     const searchButton =
@@ -138,16 +161,44 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
             'aria-label': labels.search,
           };
 
-    useEffect(() => {
+    // Layout effect: an opening with a new controlled category would otherwise paint the previous one first.
+    useLayoutEffect(() => {
       if (controlledCategoryId !== undefined && controlledCategoryId !== categoryId && !loading) {
         setCategoryId(controlledCategoryId);
         setKeepFiltersVisible(false);
       }
     }, [controlledCategoryId, categoryId, loading]);
 
+    // Apps clear their validationMessage in onSearch, which runs only after an async validateFilters resolves.
     useEffect(() => {
-      if (hasValidationMessage && hasSearch) discardResults(category.id);
-    }, [category.id, discardResults, hasSearch, hasValidationMessage]);
+      if (hasValidationMessage && hasSearch && !validatingFilters) discardResults(category.id);
+    }, [category.id, discardResults, hasSearch, hasValidationMessage, validatingFilters]);
+
+    // HeaderMobileButton takes no aria props, so the dialog semantics of the 'search' opener are set on its button here.
+    useLayoutEffect(() => {
+      const opener = headerOpenerRef.current;
+      if (!opener) return;
+      opener.setAttribute('aria-haspopup', 'dialog');
+      opener.setAttribute('aria-expanded', String(open));
+    }, [open, isMobile, mobileOpener, hideSearchBar]);
+
+    // StrictMode's simulated unmount aborts requests, so the remount must be allowed to search again.
+    useEffect(() => () => searchedOnOpen.current.clear(), []);
+
+    // Layout effect: the filter form would otherwise flash before the spinner replaces it.
+    useLayoutEffect(() => {
+      if (!open) {
+        searchedOnOpen.current.clear();
+        setKeepFiltersVisible(false);
+        return;
+      }
+      if (controlledCategoryId !== undefined && controlledCategoryId !== category.id && !loading) return;
+      if (!category.searchOnOpen || disabled || searchedOnOpen.current.has(category.id)) return;
+      searchedOnOpen.current.add(category.id);
+      if (hasSearch || hasValidationMessage) return;
+      setKeepFiltersVisible(false);
+      void search(category, categoryState.draft);
+    }, [open, category.id, controlledCategoryId, disabled]);
 
     let panelView: 'closed' | 'filters' | 'results' = 'closed';
     if (open) {
@@ -173,7 +224,13 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
       middleware: [
         textMode && shift(),
         sizePanel({
-          apply({ rects, availableWidth, elements }) {
+          boundary: panelBoundary ?? undefined,
+          padding: 8,
+          apply({ rects, availableWidth, availableHeight, elements }) {
+            elements.floating.style.setProperty(
+              '--category-search-panel-available-height',
+              `${Math.max(0, availableHeight)}px`
+            );
             // Text results may be wider; filter panels match their reference.
             if (textMode) {
               elements.floating.style.width = '';
@@ -199,6 +256,10 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
     useImperativeHandle(forwardedRef, () => rootRef.current as HTMLDivElement);
 
     function setOpen(nextOpen: boolean) {
+      if (nextOpen && !open) {
+        openRequestedInside.current = true;
+        setOpenRequest((request) => request + 1);
+      }
       if (controlledOpen === undefined) setInternalOpen(nextOpen);
       onOpenChange?.(nextOpen);
     }
@@ -231,6 +292,8 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
       if (disabled) return;
       clear(category);
       setKeepFiltersVisible(false);
+      // Opening to show the reset form must not count as an opening that searches.
+      if (!open) searchedOnOpen.current.add(category.id);
       setOpen(true);
     }
 
@@ -261,12 +324,10 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
     function submitSearch() {
       if (disabled || (textMode && !categoryState.draft)) return;
       if (textMode && (categoryState.draft as string).length < minQueryLength) return;
-      // Recover focus before the submitted form or text retry button disappears.
-      const panel = panelRef.current;
-      if (!hasValidationMessage && panel?.contains(document.activeElement)) {
-        if (textMode) focusSearchControl();
-        else panel.focus();
-      }
+      // Recover focus before the text retry button disappears.
+      if (textMode && panelRef.current?.contains(document.activeElement)) focusSearchControl();
+      filterFormSubmitted.current =
+        panelView === 'filters' && Boolean(panelRef.current?.contains(document.activeElement));
       setKeepFiltersVisible(false);
       setOpen(true);
       if (
@@ -293,6 +354,38 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
         closePanel();
       }
     }
+
+    // An opening requested from outside the component, such as an external menu, would otherwise leave focus there.
+    useEffect(() => {
+      const wasOpen = previousOpen.current;
+      const requestedInside = openRequestedInside.current;
+      previousOpen.current = open;
+      openRequestedInside.current = false;
+      if (!open || wasOpen || requestedInside || isMobile || !focusOnOpen) return;
+      const input = searchRef.current?.input;
+      if (textMode && input) input.focus();
+      else panelRef.current?.focus();
+    }, [open]);
+
+    // The parent accepts a request in the same commit; if it declined, a later outside opening must still move focus.
+    useEffect(() => {
+      if (open) return;
+      openRequestedInside.current = false;
+      searchedOnOpen.current.clear();
+    }, [openRequest]);
+
+    // Checked after the swap, as only validation decides whether a focused filter form is replaced.
+    // A submit swaps in its own commit, or in the one that ends validateFilters, so the flag is kept only until then.
+    const previousPanelView = useRef(panelView);
+    useLayoutEffect(() => {
+      const previous = previousPanelView.current;
+      const submitted = filterFormSubmitted.current;
+      previousPanelView.current = panelView;
+      if (!validatingFilters) filterFormSubmitted.current = false;
+      if (!submitted || previous !== 'filters' || panelView !== 'results') return;
+      const active = document.activeElement;
+      if (!active || active === document.body) panelRef.current?.focus();
+    });
 
     function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
       if (isMobile) return;
@@ -442,19 +535,20 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
             onSubmit={(event) => {
               event.preventDefault();
               event.stopPropagation();
-              submitSearch();
+              // A loading Button skips only onClick, so Enter and the submit click still arrive here.
+              if (!validatingFilters) submitSearch();
             }}
           >
             <fieldset disabled={disabled} className={styles['tedi-category-search__fields']}>
               <legend className={styles['tedi-category-search__sr-only']}>{category.label}</legend>
-              {validationPosition === 'before' && category.validationMessage}
+              {validationPosition === 'before' && validationMessage}
               {category.renderFilters?.({
                 values: categoryState.draft,
                 onChange: (values) => changeDraft(category.id, values),
                 disabled,
                 size,
               })}
-              {validationPosition === 'after' && category.validationMessage}
+              {validationPosition === 'after' && validationMessage}
             </fieldset>
             <div
               className={cn(
@@ -468,7 +562,13 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
               <Button size={buttonSize} visualType="secondary" disabled={disabled} onClick={clearSearch}>
                 {labels.clear}
               </Button>
-              <Button size={buttonSize} type="submit" formNoValidate={false} disabled={disabled}>
+              <Button
+                size={buttonSize}
+                type="submit"
+                formNoValidate={false}
+                disabled={disabled}
+                isLoading={validatingFilters}
+              >
                 {labels.search}
               </Button>
             </div>
@@ -516,6 +616,7 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
 
     const announcement = (
       <span className={styles['tedi-category-search__sr-only']} role="status" aria-live="polite" aria-atomic="true">
+        {panelVisible && validatingFilters && labels.loading}
         {panelVisible && !loading && !hasError && completedSearch
           ? `${category.label}: ${count !== undefined ? labels.resultCount(count) : labels.results}`
           : ''}
@@ -540,7 +641,16 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
       >
         {isMobile ? (
           <>
-            {!hideSearchBar && (
+            {!hideSearchBar && mobileOpener === 'header-button' && (
+              <HeaderMobileButton
+                ref={headerOpenerRef}
+                icon={{ name: 'search', size: 24, color: 'inherit' }}
+                label={labels.searchInput}
+                disabled={disabled}
+                onClick={openMobile}
+              />
+            )}
+            {!hideSearchBar && mobileOpener === 'search' && (
               <Search
                 id={`${rootId}-opener`}
                 label={labels.searchInput}

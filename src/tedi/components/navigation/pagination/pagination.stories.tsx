@@ -11,7 +11,7 @@ import { Pagination, PaginationProps } from './pagination';
  * Navigation between paginated sets of content. Renders a row of page buttons
  * with optional results label and page-size selector.
  *
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.45.70?node-id=8478-72385&m=dev" target="_BLANK">Figma ↗</a><br/>
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=8275-69709&m=dev" target="_BLANK">Figma ↗</a><br/>
  * <a href="https://www.tedi.ee/1ee8444b7/p/35aad8-pagination" target="_BLANK">Zeroheight ↗</a>
  */
 const meta: Meta<typeof Pagination> = {
@@ -26,7 +26,7 @@ const meta: Meta<typeof Pagination> = {
     },
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.45.70?node-id=8478-72385&m=dev',
+      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.115.107?node-id=8275-69709&m=dev',
     },
     chromatic: { disableSnapshot: true },
   },
@@ -161,7 +161,7 @@ export const WiderSiblings: Story = {
 };
 
 /**
- * `background="transparent"` removes the surface fill and top border. Use it
+ * `backgroundColor="transparent"` removes the surface fill and top border. Use it
  * when pagination sits on a non-white container.
  */
 export const Transparent: Story = {
@@ -171,7 +171,7 @@ export const Transparent: Story = {
     totalItems: 97,
     pageSize: 10,
     pageSizeOptions: [10, 25, 50, 100],
-    background: 'transparent',
+    backgroundColor: 'transparent',
   },
   decorators: [
     (StoryEl) => (
@@ -526,7 +526,7 @@ export const VisualTest: Story = {
       <VerticalSpacing size={0.5}>
         <Text modifiers="bold">Transparent</Text>
         <Card borderless>
-          <Card.Content background="secondary">
+          <Card.Content backgroundColor="secondary">
             <VisualTestStory
               story={Transparent}
               component={Pagination}

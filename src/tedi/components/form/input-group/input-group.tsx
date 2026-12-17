@@ -1,14 +1,15 @@
 import cn from 'classnames';
 import React, { createContext, forwardRef, ReactNode, useContext, useImperativeHandle, useMemo, useState } from 'react';
 
+import { Label } from '../../content/label/label';
 import FeedbackText, { FeedbackTextProps } from '../feedback-text/feedback-text';
-import FormLabel, { FormLabelProps } from '../form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import { Input } from './components/input/input';
 import { Prefix } from './components/prefix/prefix';
 import { Suffix } from './components/suffix/suffix';
 import styles from './input-group.module.scss';
 
-export interface InputGroupProps extends FormLabelProps {
+export interface InputGroupProps extends FormFieldLabelProps {
   /**
    * Additional class name(s) applied to the root element of the InputGroup.
    * Useful for custom styling or layout overrides.
@@ -93,7 +94,7 @@ export type InputGroupContextValue = {
    */
   invalid?: boolean;
   /*
-   * Indicates if the InputGroup has an external label (i.e. FormLabel rendered by InputGroup).
+   * Indicates if the InputGroup has an external label (i.e. a Label rendered by InputGroup).
    * This is used by child components to determine if they should render their own label or not.
    * E.g., if `hasExternalLabel` is true, an Input component inside the group might choose to hide its own label to avoid redundancy.
    * This is particularly important for accessibility, ensuring that screen readers do not announce duplicate labels.
@@ -101,7 +102,7 @@ export type InputGroupContextValue = {
   hasExternalLabel?: boolean;
   /*
    * The ID to be applied to the input element within the group.
-   * This allows the FormLabel rendered by InputGroup to correctly reference the input for accessibility.
+   * This allows the Label rendered by InputGroup to correctly reference the input for accessibility.
    * If not provided, InputGroup will generate a unique ID internally.
    */
   inputId?: string;
@@ -120,7 +121,25 @@ export const useOptionalInputGroup = () => {
 };
 
 export const InputGroupBase = forwardRef<InputGroupForwardRef, InputGroupProps>(
-  ({ className, addons = true, helper, label, children, disabled, invalid, id, ...labelProps }, ref) => {
+  (
+    {
+      className,
+      addons = true,
+      helper,
+      label,
+      children,
+      disabled,
+      invalid,
+      id,
+      hideLabel,
+      required,
+      renderWithoutLabel,
+      size,
+      tooltip,
+      labelProps,
+    },
+    ref
+  ) => {
     const rootRef = React.useRef<HTMLDivElement>(null);
     const generatedId = React.useId();
 
@@ -180,7 +199,19 @@ export const InputGroupBase = forwardRef<InputGroupForwardRef, InputGroupProps>(
     return (
       <InputGroupContext.Provider value={ctxValue}>
         <div ref={rootRef} className={groupClassName} data-name="tedi-input-group" aria-disabled={disabled}>
-          {label && <FormLabel {...labelProps} label={label} id={inputId} />}
+          {label && (
+            <Label
+              {...labelProps}
+              as={renderWithoutLabel ? 'span' : 'label'}
+              htmlFor={inputId}
+              required={required}
+              visuallyHidden={toVisuallyHidden(hideLabel)}
+              isSmall={size === 'small'}
+              tooltip={tooltip}
+            >
+              {label}
+            </Label>
+          )}
 
           <div className={styles['tedi-input-group__row']}>{children}</div>
 

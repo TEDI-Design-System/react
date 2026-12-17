@@ -48,7 +48,7 @@ export const TopNavGroup = ({
             <Icon
               className={styles['tedi-top-nav__group-icon']}
               {...(typeof icon === 'string' ? { name: icon } : icon)}
-              size={typeof icon === 'string' ? 16 : icon.size ?? 16}
+              size={typeof icon === 'string' ? 18 : icon.size ?? 18}
               color="inherit"
             />
           )}

@@ -1,3 +1,211 @@
+# [22.0.0-rc.17](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.16...react-22.0.0-rc.17) (2026-12-17)
+
+
+### Features
+
+* **community:** remove community Dropdown [#890](https://github.com/TEDI-Design-System/react/issues/890) ([#1275](https://github.com/TEDI-Design-System/react/issues/1275)) ([f6a01e5](https://github.com/TEDI-Design-System/react/commit/f6a01e59629d3946ab7e8ef651791f39d0b9462d))
+
+
+### BREAKING CHANGES
+
+* **community:** community Dropdown, with its DropdownProps and
+DropdownItem types, is removed from @tedi-design-system/react/community.
+Use Dropdown from @tedi-design-system/react/tedi instead.
+
+# [22.0.0-rc.16](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.15...react-22.0.0-rc.16) (2026-12-17)
+
+
+### Features
+
+* **file-upload,file-dropzone:** add validator, duplicate handling and folder upload [#999](https://github.com/TEDI-Design-System/react/issues/999) ([#1225](https://github.com/TEDI-Design-System/react/issues/1225)) ([48527d0](https://github.com/TEDI-Design-System/react/commit/48527d072c27291b80c1af37e061b02029480a4a))
+
+
+### BREAKING CHANGES
+
+* **file-upload,file-dropzone:** FileDropzone: rename `label` to `instructions`. `label` is now the field label shown above the zone, and the text inside the zone is `instructions`. TypeScript does not catch this, because both are strings: `<FileDropzone label="Lohista failid siia" />` still compiles and shows that text above the zone.
+* **file-upload,file-dropzone:** the label key `file-dropzone.label` is renamed to `file-dropzone.instructions`.
+* **file-upload,file-dropzone:** FileDropzone `className` now applies to the component's root element, which wraps the label, the zone, its messages and the file list. Use the new `zoneClassName` for styles meant for the zone itself, such as border, min-height or background.
+* **file-upload,file-dropzone:** FileDropzone and FileUpload each render one root element instead of a fragment. A parent's flex or grid `gap` now treats the field, its messages and its file list as one item instead of spacing them apart.
+* **file-upload,file-dropzone:** the label key `file-upload.success-added` is renamed to `file-upload.added`.
+* **file-upload,file-dropzone:** the `toDropzoneAccept` export is removed.
+
+# [22.0.0-rc.15](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.14...react-22.0.0-rc.15) (2026-12-17)
+
+
+### Features
+
+* **top-nav:** add iconRight and align with Figma [#1264](https://github.com/TEDI-Design-System/react/issues/1264) ([#1266](https://github.com/TEDI-Design-System/react/issues/1266)) ([7408350](https://github.com/TEDI-Design-System/react/commit/740835087ee0f9975687cb86b3b7218c3512e540))
+
+
+### BREAKING CHANGES
+
+* **top-nav:** TopNav.Item `icon` is renamed to `iconLeft`. No alias is kept; rename the prop
+on every TopNav.Item. TopNav.Group keeps `icon`.
+* **top-nav:** Item and submenu text is 16px by default instead of 14px. Set
+`textSize="small"` and `submenuTextSize="small"` on TopNav to keep the previous size.
+
+# [22.0.0-rc.14](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.13...react-22.0.0-rc.14) (2026-12-17)
+
+
+### Features
+
+* **sidenav:** add header, footer and secondary sidenav [#757](https://github.com/TEDI-Design-System/react/issues/757) ([#1249](https://github.com/TEDI-Design-System/react/issues/1249)) ([9a0dd84](https://github.com/TEDI-Design-System/react/commit/9a0dd8445b9b590dd923d832541bf9c849cc9a3e))
+
+
+### BREAKING CHANGES
+
+* **sidenav:** The `sideNavItemSize` prop and the `SideNavItemSize` type are removed. Use
+`density` instead: `default` and `medium` keep their names, `small` becomes `compact`. `medium`
+and `small` used to set 14px text as well; add `textSize="small"` to keep it. The class
+tedi-sidenav__item--small is now tedi-sidenav__item--compact.
+* **sidenav:** `showDividers` is renamed to `divided`, and the class
+tedi-sidenav--has-dividers to tedi-sidenav--divided. Mobile item borders now depend on
+`divided`: a nav with `divided={false}` no longer has them. The --tree-* custom properties are
+renamed to --sidenav-tree-*, and --collapsed-menu-toggle-arrow-top and -right are removed. The
+nav uses min-height: 100% instead of height: 100%.
+* **sidenav:** The collapsed rail and the 3rd level open a secondary sidenav instead of the
+dropdown popup or inline tree, and sub-items no longer render an icon. `isCollapsed` together
+with `isCollapsible` is now controlled; `isCollapsed` alone still sets the starting state.
+* **sidenav:** SideNav.Toggle is labelled "Menüü" from the new sidenav.toggle key instead of
+the open and close texts of header.toggle, and the collapse button uses the new
+sidenav.collapse label. The mobile back button shows the parent's name without the
+sidenav.backtoMenu suffix. TopNav's mobile menu shares MobileNav, so its back button changes
+the same way.
+
+# [22.0.0-rc.13](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.12...react-22.0.0-rc.13) (2026-12-17)
+
+
+### Features
+
+* **sheet:** use Sheet for mobile overlays [#1053](https://github.com/TEDI-Design-System/react/issues/1053) ([#1057](https://github.com/TEDI-Design-System/react/issues/1057)) ([33606c6](https://github.com/TEDI-Design-System/react/commit/33606c667b37045e90b24afe11cd27e9ec73cd1a))
+
+# [22.0.0-rc.12](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.11...react-22.0.0-rc.12) (2026-12-17)
+
+
+### Features
+
+* **sheet:** add multi-sheet navigation [#1025](https://github.com/TEDI-Design-System/react/issues/1025) ([#1233](https://github.com/TEDI-Design-System/react/issues/1233)) ([b47e96e](https://github.com/TEDI-Design-System/react/commit/b47e96eb4adcd0f6dcd31519d5979f85c5b576d2))
+
+# [22.0.0-rc.11](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.10...react-22.0.0-rc.11) (2026-12-16)
+
+
+### Features
+
+* **table-card:** add TableCardStack for joined cards [#1193](https://github.com/TEDI-Design-System/react/issues/1193) ([#1239](https://github.com/TEDI-Design-System/react/issues/1239)) ([80ce515](https://github.com/TEDI-Design-System/react/commit/80ce515980b3cd15c83d72a658455990b5c4961e))
+
+# [22.0.0-rc.10](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.9...react-22.0.0-rc.10) (2026-12-16)
+
+
+### Features
+
+* **accordion:** add backgroundColor prop to accordion item header and content [#1199](https://github.com/TEDI-Design-System/react/issues/1199) ([#1202](https://github.com/TEDI-Design-System/react/issues/1202)) ([64dbbe1](https://github.com/TEDI-Design-System/react/commit/64dbbe142ee148124e4e4bd71d4f0f06569bf383))
+
+# [22.0.0-rc.9](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.8...react-22.0.0-rc.9) (2026-12-15)
+
+
+### Bug Fixes
+
+* **button:** restrict visual type and color pairs [#1221](https://github.com/TEDI-Design-System/react/issues/1221) ([#1235](https://github.com/TEDI-Design-System/react/issues/1235)) ([ebd3d37](https://github.com/TEDI-Design-System/react/commit/ebd3d37a7f1ffd6432d7147fdb1979dc11bb8c1e))
+
+# [22.0.0-rc.8](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.7...react-22.0.0-rc.8) (2026-12-15)
+
+
+### Features
+
+* **label:** add visuallyHidden and replace FormLabel with Label [#1162](https://github.com/TEDI-Design-System/react/issues/1162) ([#1241](https://github.com/TEDI-Design-System/react/issues/1241)) ([817784c](https://github.com/TEDI-Design-System/react/commit/817784c4502cd7d554f0c2a25d0d828827e545b3))
+
+# [22.0.0-rc.7](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.6...react-22.0.0-rc.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ellipsis:** measure truncation with one shared resize observer [#1184](https://github.com/TEDI-Design-System/react/issues/1184) ([#1213](https://github.com/TEDI-Design-System/react/issues/1213)) ([dfea331](https://github.com/TEDI-Design-System/react/commit/dfea331d9f536669fd48f021526ca2a133ce7c7b))
+* **overlay:** keep overlay inside the trigger's scroll container [#1234](https://github.com/TEDI-Design-System/react/issues/1234) ([#1236](https://github.com/TEDI-Design-System/react/issues/1236)) ([677223f](https://github.com/TEDI-Design-System/react/commit/677223fe850299739d27e095a0074ee219f6026d))
+
+# [22.0.0-rc.6](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.5...react-22.0.0-rc.6) (2026-12-15)
+
+
+### Features
+
+* **footer:** add Footer.List and Footer.ListItem to expose link groups as lists [#1186](https://github.com/TEDI-Design-System/react/issues/1186) ([#1215](https://github.com/TEDI-Design-System/react/issues/1215)) ([9a91a7c](https://github.com/TEDI-Design-System/react/commit/9a91a7c74958e5f012ea4da4e4b6f1f88abc4a38))
+
+# [22.0.0-rc.5](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.4...react-22.0.0-rc.5) (2026-12-15)
+
+
+### Features
+
+* **collapse,footer:** support heading levels and place mobile footer toggles inside section headings [#1187](https://github.com/TEDI-Design-System/react/issues/1187) ([#1218](https://github.com/TEDI-Design-System/react/issues/1218)) ([9a40c3f](https://github.com/TEDI-Design-System/react/commit/9a40c3f477dd651ada03997dfd730276bce4756f))
+
+# [22.0.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.3...react-22.0.0-rc.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **footer:** improve responsive layout, spacing and section headings [#1066](https://github.com/TEDI-Design-System/react/issues/1066) ([#1069](https://github.com/TEDI-Design-System/react/issues/1069)) ([f144d91](https://github.com/TEDI-Design-System/react/commit/f144d91acff2764736aecf65649864708263d04a))
+
+# [22.0.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.2...react-22.0.0-rc.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **button:** keep loading button name stable and focusable [#70](https://github.com/TEDI-Design-System/react/issues/70) ([#1110](https://github.com/TEDI-Design-System/react/issues/1110)) ([4256eb3](https://github.com/TEDI-Design-System/react/commit/4256eb3c75e3215ad2fd990f0106f9d147478be1))
+
+# [22.0.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-22.0.0-rc.1...react-22.0.0-rc.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **spinner:** match figma stroke widths [#1246](https://github.com/TEDI-Design-System/react/issues/1246) ([#1247](https://github.com/TEDI-Design-System/react/issues/1247)) ([5e83e95](https://github.com/TEDI-Design-System/react/commit/5e83e95099094cd52ee1f4cf9944eee2b481f384))
+
+# [22.0.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.4...react-22.0.0-rc.1) (2026-12-11)
+
+
+### Features
+
+* **category-search:** Add Filter Validation And Search On Open [#1237](https://github.com/TEDI-Design-System/react/issues/1237) ([#1238](https://github.com/TEDI-Design-System/react/issues/1238)) ([1d78eba](https://github.com/TEDI-Design-System/react/commit/1d78ebac9fb0b1257c4eb849d7d81272f9fa0b77))
+
+
+### BREAKING CHANGES
+
+* **category-search:** maxPanelHeight no longer accepts CSS keywords such as 'none'
+
+Co-authored-by: Katre Juganson <katre.juganson@industry62.com>
+
+# [21.1.0-rc.4](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.3...react-21.1.0-rc.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **tag:** show spinner in place of close button while loading [#1117](https://github.com/TEDI-Design-System/react/issues/1117) ([#1245](https://github.com/TEDI-Design-System/react/issues/1245)) ([5c27a00](https://github.com/TEDI-Design-System/react/commit/5c27a00c561a43f63315fd1c2f794de7d2e515e2))
+
+# [21.1.0-rc.3](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.2...react-21.1.0-rc.3) (2026-12-10)
+
+
+### Features
+
+* **card,icon,pagination,horizontal-stepper:** deprecate background prop [#1178](https://github.com/TEDI-Design-System/react/issues/1178)  ([#1201](https://github.com/TEDI-Design-System/react/issues/1201)) ([a4ed2bb](https://github.com/TEDI-Design-System/react/commit/a4ed2bb966ccd006f9bfc4f03e373ce49c3a1daa))
+
+# [21.1.0-rc.2](https://github.com/TEDI-Design-System/react/compare/react-21.1.0-rc.1...react-21.1.0-rc.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **table-of-contents:** scroll to top when first item becomes active [#993](https://github.com/TEDI-Design-System/react/issues/993) ([#1227](https://github.com/TEDI-Design-System/react/issues/1227)) ([1377e58](https://github.com/TEDI-Design-System/react/commit/1377e58d276cb161036e141ca4829ffbe2ff567a))
+
+# [21.1.0-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.1-rc.1...react-21.1.0-rc.1) (2026-12-09)
+
+
+### Features
+
+* **table-of-contents:** add scroll-spy hook for the active item [#1220](https://github.com/TEDI-Design-System/react/issues/1220) ([#1226](https://github.com/TEDI-Design-System/react/issues/1226)) ([085e820](https://github.com/TEDI-Design-System/react/commit/085e820ff4c81fe8883005b7e8e5630c375f65bf))
+
+## [21.0.1-rc.1](https://github.com/TEDI-Design-System/react/compare/react-21.0.0...react-21.0.1-rc.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ellipsis:** use the dark tooltip instead of the popover [#1185](https://github.com/TEDI-Design-System/react/issues/1185) ([7abf6f1](https://github.com/TEDI-Design-System/react/commit/7abf6f181d5cd494957c76c7ad437763b01a00d8))
+
 # [21.0.0](https://github.com/TEDI-Design-System/react/compare/react-20.0.0...react-21.0.0) (2026-11-26)
 
 

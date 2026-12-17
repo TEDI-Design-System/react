@@ -10,12 +10,11 @@ import Separator from '../../../../tedi/components/misc/separator/separator';
 import { StretchContent } from '../../../../tedi/components/misc/stretch-content/stretch-content';
 import useLayout from '../../../helpers/hooks/use-layout';
 import Anchor from '../../anchor/anchor';
+import { LinkBehaviour } from '../../anchor/anchor-helpers';
 import Button from '../../button/button';
 import { Card, CardContent } from '../../card';
 import Breadcrumbs, { BreadcrumbsProps } from '../breadcrumbs/breadcrumbs';
-import { Default as BreadcrumbsDefault } from '../breadcrumbs/breadcrumbs.stories';
 import Footer, { FooterProps } from '../footer/footer';
-import { Default as FooterDefault } from '../footer/footer.stories';
 import { HeaderContent, HeaderLanguage, HeaderProps, HeaderRole, HeaderSettings } from '../header';
 import SideNav, { SideNavProps } from '../sidenav/sidenav';
 import { Default as SidenavDefault, Public as SidenavPublic } from '../sidenav/sidenav.stories';
@@ -176,6 +175,35 @@ const meta: Meta<typeof Layout> = {
 export default meta;
 type Story = StoryObj<typeof Layout>;
 
+const footerLinks = (count: number) =>
+  Array.from({ length: count }, (_, index) => (
+    <Anchor key={`link-${index + 1}`} href="#" color="inverted">
+      Text link
+    </Anchor>
+  ));
+
+const defaultFooter: FooterProps = {
+  categories: [3, 4, 5].map((count) => ({
+    heading: 'Category',
+    icon: 'call_made',
+    elements: footerLinks(count),
+  })),
+};
+
+// Layout types breadcrumbsProps for a plain anchor, the example uses a router link
+const defaultBreadcrumbs = {
+  linkAs: LinkBehaviour,
+  crumbs: [
+    { href: '/', children: 'Home' },
+    { href: { pathname: '/volunteers' }, children: 'Volunteers' },
+    {
+      href: { pathname: '/volunteers/volunteer', query: { id: '20' } },
+      children: '20',
+      isLast: true,
+    },
+  ],
+} as unknown as BreadcrumbsProps;
+
 const Template: StoryFn<typeof Layout> = (args) => {
   const isSmallLayout = useLayout(['mobile', 'tablet']);
 
@@ -203,8 +231,8 @@ export const Default: Story = {
     children: defaultContent,
     header: defaultHeader,
     sideNav: SidenavDefault.args as SideNavProps,
-    footer: FooterDefault.args as FooterProps,
-    breadcrumbsProps: BreadcrumbsDefault.args as BreadcrumbsProps,
+    footer: defaultFooter,
+    breadcrumbsProps: defaultBreadcrumbs,
     mainLogo: {
       src: 'sf_logod.jpg',
       alt: 'European structure and investing logo',

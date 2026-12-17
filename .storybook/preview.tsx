@@ -11,7 +11,7 @@ import '../node_modules/@tedi-design-system/core/tedi-storybook-styles.scss';
 
 import { PrintingProvider } from '../src/tedi/providers/printing-provider';
 import { ThemeProvider } from '../src/tedi/providers/theme-provider/theme-provider';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 freezeDateInChromatic();
 
@@ -31,9 +31,39 @@ export const globalTypes = {
   },
 };
 
+type StoryTheme = 'default' | 'dark';
+
+// A story shown in a frame inside another story page (docs `inline: false`, a framed story) has no toolbar of its
+// own, so it follows the theme of the page around it.
+const outerThemeRoot = ((): HTMLElement | null => {
+  try {
+    const outer = window.parent === window ? null : window.parent.document;
+
+    return outer?.getElementById('storybook-root') ? outer.documentElement : null;
+  } catch {
+    return null;
+  }
+})();
+
+const readTheme = (root: HTMLElement | null): StoryTheme | undefined => {
+  if (!root) return undefined;
+  if (root.classList.contains('tedi-theme--dark')) return 'dark';
+  return root.classList.contains('tedi-theme--default') ? 'default' : undefined;
+};
+
 export const decorators: Preview['decorators'] = [
   (Story: React.ComponentType, context: StoryContext) => {
-    const theme = (context.globals.theme || 'default') as 'default' | 'dark';
+    const [outerTheme, setOuterTheme] = useState(() => readTheme(outerThemeRoot));
+    const theme = outerTheme ?? ((context.globals.theme || 'default') as StoryTheme);
+
+    useEffect(() => {
+      if (!outerThemeRoot) return;
+
+      const observer = new MutationObserver(() => setOuterTheme(readTheme(outerThemeRoot)));
+
+      observer.observe(outerThemeRoot, { attributes: true, attributeFilter: ['class'] });
+      return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
       // The dark surface itself is applied via CSS in preview-head.html, keyed

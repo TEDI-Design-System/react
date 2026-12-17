@@ -1,3 +1,5 @@
+@use '@tedi-design-system/core/mixins';
+
 .tedi-label {
   display: inline;
   align-items: center;
@@ -18,6 +20,17 @@
   &--bold {
     font-weight: var(--body-bold-weight);
     line-height: var(--body-bold-line-height);
+  }
+
+  &--visually-hidden {
+    @include mixins.visually-hidden;
+  }
+
+  &--reserve-space {
+    display: block;
+    min-height: 1lh;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   &__required {

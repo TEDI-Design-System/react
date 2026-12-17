@@ -18,6 +18,7 @@ import { VerticalSpacing } from '../../layout/vertical-spacing';
 import Separator from '../../misc/separator/separator';
 import { Link } from '../../navigation/link/link';
 import { StatusBadge } from '../../tags/status-badge/status-badge';
+import { CardBackground } from '../card/utility';
 import { Accordion, AccordionProps } from './accordion';
 import { AccordionItemProps } from './accordion-item/accordion-item';
 import { AccordionItemContentProps } from './accordion-item-content/accordion-item-content';
@@ -85,6 +86,23 @@ export default {
     },
   },
 } as Meta;
+
+const backgroundColors: CardBackground[] = [
+  'primary',
+  'secondary',
+  'tertiary',
+  'brand-primary',
+  'brand-secondary',
+  'brand-tertiary',
+  'brand-quaternary',
+  'accent',
+  'success-primary',
+  'warning-primary',
+  'danger-primary',
+];
+
+const backgroundColorsContent =
+  'Hooldajatoetust saab taotleda inimene, kes hooldab puudega pereliiget. Taotluse menetlemine võtab kuni 30 päeva ja otsuse saadame sinu e-posti aadressile.';
 
 const contentExample = (
   <>
@@ -199,7 +217,6 @@ export const Default: StoryObj = {
     header__showDefaultExpandAction: true,
     header__expandActionPosition: 'end',
     header__expandActionArrowType: 'default',
-    header__expandActionInverted: false,
     header__expandActionUnderline: false,
   },
   parameters: {
@@ -209,8 +226,8 @@ export const Default: StoryObj = {
  The accordion item is composed of three parts:
 
 - \`Accordion.Item\`: owns the item's state (\`expanded\`) and the inputs shared by header and content (\`selected\`, \`showIconCard\`, \`defaultExpanded\`).
-- \`Accordion.Item.Header\`: owns header appearance and interaction (\`titleLayout\`, \`headerClickable\`, expand labels, \`headerClass\`, slot props for badges/actions/etc).
-- \`Accordion.Item.Content\`: owns content styling (\`contentClass\`) and the collapsible body.
+- \`Accordion.Item.Header\`: owns header appearance and interaction (\`titleLayout\`, \`headerClickable\`, expand labels, \`headerClass\`, \`backgroundColor\`, slot props for badges/actions/etc).
+- \`Accordion.Item.Content\`: owns content styling (\`contentClass\`, \`backgroundColor\`) and the collapsible body.
 
 | Slot prop | Description |
 |----------|------------|
@@ -266,7 +283,7 @@ export const Variants: StoryObj = {
           <Accordion.Item>
             <Accordion.Item.Header
               title="Pealkiri"
-              beforeTitle={<Icon name="account_circle" color="brand" background="brand-secondary" size={16} />}
+              beforeTitle={<Icon name="account_circle" color="brand" backgroundColor="brand-secondary" size={16} />}
             />
             <Accordion.Item.Content>{contentExample}</Accordion.Item.Content>
           </Accordion.Item>
@@ -709,7 +726,7 @@ export const Customized: StoryObj = {
               <Accordion.Item.Header
                 title="Pealkiri"
                 titleLayout="fill"
-                beforeTitle={<Icon name="account_circle" color="brand" background="brand-secondary" size={16} />}
+                beforeTitle={<Icon name="account_circle" color="brand" backgroundColor="brand-secondary" size={16} />}
                 afterTitle={<StatusBadge color="neutral">Uus</StatusBadge>}
               />
               <Accordion.Item.Content>{contentExample}</Accordion.Item.Content>
@@ -837,6 +854,27 @@ export const AccordionBehavior: StoryObj = {
         </Accordion.Item>
       </Accordion>
     </div>
+  ),
+};
+
+export const BackgroundColors: StoryObj = {
+  parameters: {
+    controls: { disable: true },
+    a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } },
+  },
+  render: () => (
+    <Accordion allowMultiple defaultExpanded>
+      {backgroundColors.map((color) => (
+        <Accordion.Item key={color}>
+          <Accordion.Item.Header backgroundColor={color} title="Hooldajatoetus" />
+          <Accordion.Item.Content backgroundColor={color}>{backgroundColorsContent}</Accordion.Item.Content>
+        </Accordion.Item>
+      ))}
+      <Accordion.Item>
+        <Accordion.Item.Header backgroundColor="brand-primary" title="Hooldajatoetus" />
+        <Accordion.Item.Content backgroundColor="primary">{backgroundColorsContent}</Accordion.Item.Content>
+      </Accordion.Item>
+    </Accordion>
   ),
 };
 
@@ -1090,6 +1128,7 @@ const visualTestStories: { label: string; story: StoryObj }[] = [
   { label: 'Action types', story: ActionTypes },
   { label: 'With icon card', story: WithIconCard },
   { label: 'Customized', story: Customized },
+  { label: 'Background colors', story: BackgroundColors },
   { label: 'Disabled', story: Disabled },
 ];
 

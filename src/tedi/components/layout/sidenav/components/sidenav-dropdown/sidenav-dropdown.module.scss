@@ -41,6 +41,8 @@
 }
 
 .tedi-sidenav-dropdown__item--has-children {
+  --_branch-width: 12px;
+
   position: relative;
 
   .tedi-sidenav-dropdown__item {
@@ -55,7 +57,7 @@
         top: 0;
         bottom: 0;
         left: calc(((var(--dropdown-item-padding-x) / 2) + var(--dropdown-item-padding-x)));
-        width: var(--tree-trunk-width);
+        width: var(--sidenav-tree-trunk-width);
         content: '';
         background-color: var(--navigation-vertical-tree-neutral-default);
         border-radius: 0;
@@ -66,8 +68,8 @@
         top: 20px;
         bottom: 0;
         left: calc(((var(--dropdown-item-padding-x) / 2) + var(--dropdown-item-padding-x)));
-        width: var(--tree-branch-width);
-        height: var(--tree-trunk-width);
+        width: var(--_branch-width);
+        height: var(--sidenav-tree-trunk-width);
         content: '';
         background-color: var(--navigation-vertical-tree-neutral-default);
         border-radius: 0 var(--button-radius-sm) var(--button-radius-sm) 0;
@@ -76,7 +78,7 @@
 
     &:last-child {
       .tedi-sidenav-dropdown__link::before {
-        height: calc(50% + var(--tree-trunk-width));
+        height: calc(50% + var(--sidenav-tree-trunk-width));
       }
     }
   }

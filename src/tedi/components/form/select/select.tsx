@@ -14,12 +14,13 @@ import ReactSelect, {
 import AsyncSelect from 'react-select/async';
 
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
 import { useLabels } from '../../../../tedi/providers/label-provider';
 import { usePortalRoot } from '../../../providers/style-provider/style-provider';
 import { UnknownType } from '../../../types/commonTypes';
 import { TextProps } from '../../base/typography/text/text';
+import { Label } from '../../content/label/label';
 import { TagEllipsis } from '../../tags/tag/tag';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import { useOptionalInputGroup } from '../input-group/input-group';
 import inputGroupStyles from '../input-group/input-group.module.scss';
 import {
@@ -55,7 +56,7 @@ declare module 'react-select/dist/declarations/src/Select' {
   }
 }
 
-export interface SelectProps extends Omit<FormLabelProps, 'id' | 'label'> {
+export interface SelectProps extends Omit<FormFieldLabelProps, 'id' | 'label'> {
   /**
    * Unique HTML id for the input. Also used as react-select's `instanceId` for SSR-stable internal IDs.
    * When omitted, falls back to the surrounding `InputGroup`'s id or a generated `useId()`.
@@ -505,7 +506,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     const resolvedId = props.id ?? inputGroup?.inputId ?? generatedId;
 
     // The visible <label> that names the combobox is rendered either by Select
-    // itself (own FormLabel, targeting `${resolvedId}-input`) or, when nested in
+    // itself (own Label, targeting `${resolvedId}-input`) or, when nested in
     // a labeled InputGroup, by the group (targeting `inputGroup.inputId`). The
     // focusable input must own whichever id the label's `htmlFor` points at, and
     // react-select's container needs a *different* id so the two never collide.
@@ -879,16 +880,17 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       <div data-name="select" className={SelectBEM} onPointerDownCapture={handlePointerDownCapture}>
         <div className={styles['tedi-select__inner']}>
           {!shouldHideLabel && (
-            <FormLabel
-              id={`${resolvedId}-input`}
-              label={label}
+            <Label
+              {...labelProps}
+              as={renderWithoutLabel ? 'span' : 'label'}
+              htmlFor={`${resolvedId}-input`}
               required={required}
-              hideLabel={hideLabel}
-              size={size}
-              renderWithoutLabel={renderWithoutLabel}
+              visuallyHidden={toVisuallyHidden(hideLabel)}
+              isSmall={size === 'small'}
               tooltip={tooltip}
-              labelProps={labelProps}
-            />
+            >
+              {label}
+            </Label>
           )}
           {renderReactSelect()}
         </div>

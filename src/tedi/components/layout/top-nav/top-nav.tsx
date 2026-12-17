@@ -14,6 +14,7 @@ import React, {
 
 import { Breakpoint, BREAKPOINT_WIDTHS, isBreakpointBelow, useBreakpoint, useSafeId } from '../../../helpers';
 import { getRootNode } from '../../../helpers/shadow-dom';
+import { Icon } from '../../base/icon/icon';
 import { MobileNav } from '../mobile-nav/mobile-nav';
 import { SideNavItemProps } from '../sidenav/components/sidenav-item/sidenav-item';
 import { TopNavGroup, TopNavGroupProps } from './components/top-nav-group/top-nav-group';
@@ -26,6 +27,7 @@ import { TopNavContext } from './top-nav-context';
 type BreakpointWidthName = Exclude<Breakpoint, 'xs'>;
 // eslint-disable-next-line @typescript-eslint/ban-types
 export type TopNavMaxWidth = number | BreakpointWidthName | (string & {});
+export type TopNavTextSize = 'default' | 'small';
 
 const resolveMaxWidth = (value: TopNavMaxWidth | 'none' | undefined): number | string | undefined => {
   if (value === undefined || value === 'none' || value === 0) return undefined;
@@ -103,6 +105,16 @@ export interface TopNavProps {
    * @default xxl
    */
   maxWidth?: TopNavMaxWidth | 'none';
+  /**
+   * Text size of the items in the bar: `default` (16px) or `small` (14px). The mobile menu keeps its own size.
+   * @default default
+   */
+  textSize?: TopNavTextSize;
+  /**
+   * Text size of the links in the submenu: `default` (16px) or `small` (14px). The mobile menu keeps its own size.
+   * @default default
+   */
+  submenuTextSize?: TopNavTextSize;
 }
 
 const flattenChildren = (children: ReactNode): ReactElement[] => {
@@ -122,23 +134,56 @@ const flattenChildren = (children: ReactNode): ReactElement[] => {
 
 const isNavItem = (element: ReactElement): element is ReactElement<TopNavItemProps> => element.type === TopNavItem;
 
-type MobileSubItemGroup = NonNullable<SideNavItemProps['subItemGroups']>[number];
+/** A mobile menu item's content, spaced like the item of the bar, with its trailing icon. */
+const mobileLabel = (children: ReactNode, iconRight?: TopNavItemProps['iconRight']): ReactNode => (
+  <span className={styles['tedi-top-nav__mobile-label']}>
+    {children}
+    {iconRight && (
+      <Icon
+        {...(typeof iconRight === 'string' ? { name: iconRight } : iconRight)}
+        className={cn(
+          styles['tedi-top-nav__mobile-icon'],
+          typeof iconRight === 'string' ? undefined : iconRight.className
+        )}
+        color="inherit"
+        display="inline"
+      />
+    )}
+  </span>
+);
 
-const extractMobileSubItem = (element: ReactElement<TopNavSubItemProps>): SideNavItemProps => ({
-  children: element.props.children,
-  href: element.props.href,
-  isActive: element.props.isActive,
-  onClick: element.props.onClick as SideNavItemProps['onClick'],
-});
+/** The link props of an item, router ones (`as`, `to`) included: everything but what the bar alone uses. */
+const linkProps = (props: object, barOnly: string[]) =>
+  Object.fromEntries(Object.entries(props).filter(([key]) => !barOnly.includes(key)));
 
-const extractMobileSubmenuGroups = (submenu: ReactNode): MobileSubItemGroup[] | undefined => {
+const ITEM_BAR_ONLY_PROPS = [
+  'className',
+  'iconLeft',
+  'iconRight',
+  'submenu',
+  'hasSubmenu',
+  'renderSubmenuInline',
+  'isSubmenuOpen',
+  'panelId',
+];
+
+const extractMobileSubItem = (element: ReactElement<TopNavSubItemProps>): SideNavItemProps =>
+  ({
+    ...linkProps(element.props, ['className']),
+    onClick: element.props.onClick as SideNavItemProps['onClick'],
+  } as SideNavItemProps);
+
+/**
+ * The submenu as the next level of the mobile menu: a group with a title is a parent row that opens its links, a group
+ * without one lists its links directly.
+ */
+const extractMobileSubItems = (submenu: ReactNode): SideNavItemProps[] | undefined => {
   if (!submenu) return undefined;
-  const groups: MobileSubItemGroup[] = [];
+  const items: SideNavItemProps[] = [];
   Children.forEach(submenu, (child) => {
     if (!isValidElement(child)) return;
     if (child.type === Fragment) {
-      const nested = extractMobileSubmenuGroups((child.props as { children?: ReactNode }).children);
-      if (nested) groups.push(...nested);
+      items.push(...(extractMobileSubItems((child.props as { children?: ReactNode }).children) ?? []));
       return;
     }
     if (child.type !== TopNavGroup) return;
@@ -149,9 +194,14 @@ const extractMobileSubmenuGroups = (submenu: ReactNode): MobileSubItemGroup[] | 
       if (subChild.type !== TopNavSubItem) return;
       subItems.push(extractMobileSubItem(subChild as ReactElement<TopNavSubItemProps>));
     });
-    if (subItems.length > 0) groups.push({ subHeading: groupProps.title, subItems });
+    if (subItems.length === 0) return;
+    if (groupProps.title) {
+      items.push({ children: groupProps.title, subItems });
+    } else {
+      items.push(...subItems);
+    }
   });
-  return groups.length > 0 ? groups : undefined;
+  return items.length > 0 ? items : undefined;
 };
 
 export const TopNav = (props: TopNavProps): React.ReactElement | null => {
@@ -166,6 +216,8 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
     id,
     submenuFit = 'full',
     maxWidth = 'xxl',
+    textSize = 'default',
+    submenuTextSize = 'default',
   } = props;
 
   const breakpoint = useBreakpoint();
@@ -223,7 +275,12 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
       }
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+      // Escape pressed while focus is in another part of the page (a modal, a field) is not for the navigation.
+      // No focused element counts as the navigation's: not every browser focuses a button on click.
+      const active = (root as Document | ShadowRoot).activeElement ?? document.activeElement;
+      if (active && active !== document.body && !navRef.current?.contains(active)) return;
 
       const trigger = navRef.current?.querySelector<HTMLButtonElement>(
         `[aria-controls="${CSS.escape(panelId)}"][aria-expanded="true"]`
@@ -241,6 +298,91 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
     };
   }, [openButtonIndex, panelId]);
 
+  /**
+   * The open full-width submenu's parts in the order Tab should follow. It is rendered after the bar, so the DOM
+   * order differs: `null` when there is no such submenu to lead Tab through.
+   */
+  const fullSubmenuOrder = () => {
+    const nav = navRef.current;
+    const panel = nav?.querySelector<HTMLElement>(`#${CSS.escape(panelId)}`);
+    const trigger = nav?.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(panelId)}"][aria-expanded="true"]`);
+    if (!nav || !panel || !trigger || trigger.parentElement?.contains(panel)) return null;
+
+    const focusable = 'a[href], button:not([disabled])';
+    const links = Array.from(panel.querySelectorAll<HTMLElement>(focusable));
+    if (!links.length) return null;
+
+    const bar = Array.from(nav.querySelectorAll<HTMLElement>(focusable)).filter((element) => !panel.contains(element));
+
+    return {
+      nav,
+      trigger,
+      first: links[0],
+      last: links[links.length - 1],
+      next: bar[bar.indexOf(trigger) + 1] as HTMLElement | undefined,
+      lastInBar: bar[bar.length - 1],
+    };
+  };
+
+  /**
+   * Leads Tab from the submenu's button into the submenu and from its last link on to the next item of the bar, and
+   * back the same way. Tab from the end of the bar leaves the navigation without walking into the submenu a second
+   * time.
+   */
+  const handleTab = (event: React.KeyboardEvent<HTMLElement>) => {
+    const order = event.key === 'Tab' ? fullSubmenuOrder() : null;
+    if (!order) return;
+
+    const { trigger, first, last, next, lastInBar } = order;
+    const from = event.target;
+
+    if (!event.shiftKey && from === lastInBar && lastInBar !== trigger) {
+      last.focus();
+      return;
+    }
+
+    let target: HTMLElement | undefined;
+
+    if (event.shiftKey) {
+      if (from === first) target = trigger;
+      else if (next && from === next) target = last;
+    } else if (from === trigger) {
+      target = first;
+    } else if (from === last) {
+      target = next;
+    }
+
+    if (target) {
+      event.preventDefault();
+      target.focus();
+    }
+  };
+
+  // Set while a press is in progress, so focus that a press brings is left where it lands.
+  const pointerFocus = useRef(false);
+
+  /**
+   * Shift+Tab into the navigation from what follows it lands on the last link of the full-width submenu, the last
+   * element in the DOM. Focus is sent to the end of the bar, which is last in the order Tab follows.
+   */
+  const handleFocus = (event: React.FocusEvent<HTMLElement>) => {
+    const viaPointer = pointerFocus.current;
+    pointerFocus.current = false;
+
+    const order = viaPointer ? null : fullSubmenuOrder();
+    const from = event.relatedTarget;
+
+    if (
+      order &&
+      event.target === order.last &&
+      order.lastInBar !== order.trigger &&
+      from instanceof Node &&
+      !order.nav.contains(from)
+    ) {
+      order.lastInBar.focus();
+    }
+  };
+
   const isItemSubmenuOpen = (item: ReactElement<TopNavItemProps>, indexInItems: number) =>
     isToggleItem(item) ? openButtonIndex === indexInItems : Boolean(item.props.isActive);
 
@@ -252,15 +394,19 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
 
   const mobileItems = useMemo<SideNavItemProps[]>(
     () =>
-      items.map((item) => ({
-        children: item.props.children,
-        disabled: item.props.disabled,
-        href: item.props.href,
-        icon: item.props.icon,
-        isActive: item.props.isActive,
-        onClick: item.props.onClick as SideNavItemProps['onClick'],
-        subItemGroups: extractMobileSubmenuGroups(item.props.submenu),
-      })),
+      items.map(
+        (item) =>
+          ({
+            ...linkProps(item.props, ITEM_BAR_ONLY_PROPS),
+            children: mobileLabel(
+              item.props.children,
+              Children.count(item.props.submenu) > 0 ? undefined : item.props.iconRight
+            ),
+            icon: item.props.iconLeft,
+            onClick: item.props.onClick as SideNavItemProps['onClick'],
+            subItems: extractMobileSubItems(item.props.submenu),
+          } as SideNavItemProps)
+      ),
     [items]
   );
 
@@ -287,9 +433,20 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
       <nav
         ref={navRef}
         id={id}
-        className={cn(styles['tedi-top-nav'], className)}
+        className={cn(
+          styles['tedi-top-nav'],
+          {
+            [styles['tedi-top-nav--text-small']]: textSize === 'small',
+            [styles['tedi-top-nav--submenu-text-small']]: submenuTextSize === 'small',
+          },
+          className
+        )}
         aria-label={ariaLabel}
         data-name="top-nav"
+        onKeyDown={handleTab}
+        onFocus={handleFocus}
+        onPointerDown={() => (pointerFocus.current = true)}
+        onPointerUp={() => (pointerFocus.current = false)}
       >
         <div className={styles['tedi-top-nav__bar']}>
           <ul
@@ -308,7 +465,10 @@ export const TopNav = (props: TopNavProps): React.ReactElement | null => {
                       consumerOnClick?.(event);
                       setOpenButtonIndex((current) => (current === itemIndex ? null : itemIndex));
                     }
-                  : consumerOnClick;
+                  : (event: React.MouseEvent | React.KeyboardEvent) => {
+                      consumerOnClick?.(event);
+                      setOpenButtonIndex(null);
+                    };
                 return React.cloneElement(child, {
                   key: index,
                   hasSubmenu,
