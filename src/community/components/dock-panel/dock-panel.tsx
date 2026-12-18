@@ -612,7 +612,7 @@ export const DockPanel = (props: DockPanelProps): JSX.Element => {
                 aria-label={toggleButtonLabel}
                 aria-controls={panelId}
               />
-              {onClose && <ClosingButton title={labels.close} onClick={onClose} />}
+              {onClose && <ClosingButton aria-label={labels.close} onClick={onClose} />}
             </>
           }
         />

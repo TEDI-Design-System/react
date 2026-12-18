@@ -48,12 +48,12 @@ describe('Textarea component', () => {
 
   it('shows a clear button once it has a value', () => {
     render(<Textarea {...defaultProps} value="Some text" onChange={jest.fn()} />);
-    expect(screen.getByTitle(/clear/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
   });
 
   it('shows no clear button when isClearable is false', () => {
     render(<Textarea {...defaultProps} value="Some text" onChange={jest.fn()} isClearable={false} />);
-    expect(screen.queryByTitle(/clear/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /clear/i })).not.toBeInTheDocument();
   });
 
   it('clears the value from the clear button', async () => {
@@ -61,7 +61,7 @@ describe('Textarea component', () => {
     const onClear = jest.fn();
     render(<Textarea {...defaultProps} defaultValue="Some text" onChange={onChange} onClear={onClear} />);
 
-    await userEvent.click(screen.getByTitle(/clear/i));
+    await userEvent.click(screen.getByRole('button', { name: /clear/i }));
 
     expect(onChange).toHaveBeenCalledWith('');
     expect(onClear).toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe('Textarea component', () => {
     textarea.style.border = '1px solid';
     act(() => callbacks.forEach((callback) => callback([], {} as ResizeObserver)));
 
-    expect(screen.getByTitle(/clear/i).parentElement).toHaveStyle({ right: '15px' });
+    expect(screen.getByRole('button', { name: /clear/i }).parentElement).toHaveStyle({ right: '15px' });
     window.ResizeObserver = originalResizeObserver;
   });
 

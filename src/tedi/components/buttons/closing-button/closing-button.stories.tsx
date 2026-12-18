@@ -5,6 +5,7 @@ import { Text } from '../../base/typography/text/text';
 import { Card } from '../../content/card';
 import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
+import Tooltip from '../../overlays/tooltip/tooltip';
 import ClosingButton, { ClosingButtonProps } from './closing-button';
 
 /**
@@ -14,6 +15,7 @@ import ClosingButton, { ClosingButtonProps } from './closing-button';
 
 const meta: Meta<typeof ClosingButton> = {
   component: ClosingButton,
+  argTypes: { title: { table: { disable: true } } },
   title: 'Tedi-Ready/Components/Buttons/ClosingButton',
   parameters: {
     chromatic: { disableSnapshot: true },
@@ -91,10 +93,18 @@ const IconSizeTemplate: StoryFn = () => {
   );
 };
 
-export const Default: Story = {
-  args: {
-    title: 'close',
-  },
+export const Default: Story = {};
+
+/** Use `ariaHidden` when the tooltip repeats the button's accessible name. */
+export const WithTooltip: Story = {
+  render: () => (
+    <Tooltip ariaHidden>
+      <Tooltip.Trigger>
+        <ClosingButton aria-label="Sulge" />
+      </Tooltip.Trigger>
+      <Tooltip.Content>Sulge</Tooltip.Content>
+    </Tooltip>
+  ),
 };
 
 export const Size: Story = {
@@ -169,6 +179,10 @@ export const VisualTest: Story = {
       <VerticalSpacing size={0.5}>
         <Text modifiers="bold">Default</Text>
         <VisualTestStory story={Default} component={ClosingButton} />
+      </VerticalSpacing>
+      <VerticalSpacing size={0.5}>
+        <Text modifiers="bold">With tooltip</Text>
+        <VisualTestStory story={WithTooltip} />
       </VerticalSpacing>
       <VerticalSpacing size={0.5}>
         <Text modifiers="bold">Size</Text>

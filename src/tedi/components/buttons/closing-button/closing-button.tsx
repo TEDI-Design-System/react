@@ -1,6 +1,5 @@
 import cn from 'classnames';
-import { MouseEventHandler } from 'react';
-import { ButtonHTMLAttributes } from 'react';
+import { ButtonHTMLAttributes, forwardRef, MouseEventHandler } from 'react';
 
 import { useLabels } from '../../../providers/label-provider';
 import { Icon } from '../../base/icon/icon';
@@ -25,8 +24,13 @@ export interface ClosingButtonProps extends ButtonHTMLAttributes<HTMLButtonEleme
    */
   onClick?: MouseEventHandler<HTMLButtonElement>;
   /**
-   * Accessible name and hover tooltip. Not rendered when `aria-label` is passed, so that label is the name.
-   * @default label provider's 'close' label
+   * Accessible name for the button.
+   * @default The translated 'close' label
+   */
+  'aria-label'?: string;
+  /**
+   * @deprecated Use `aria-label` for the name and `Tooltip` for a visible hint.
+   * A legacy title supplies the name when `aria-label` is omitted.
    */
   title?: string;
   /*
@@ -41,10 +45,11 @@ export interface ClosingButtonProps extends ButtonHTMLAttributes<HTMLButtonEleme
   iconSize?: ClosingButtonIconSize;
 }
 
-export const ClosingButton = (props: ClosingButtonProps): JSX.Element => {
+export const ClosingButton = forwardRef<HTMLButtonElement, ClosingButtonProps>((props, ref) => {
   const { getLabel } = useLabels();
   const {
-    title = getLabel('close'),
+    'aria-label': ariaLabel,
+    title,
     onClick,
     size = 'default',
     iconSize = 24,
@@ -74,11 +79,14 @@ export const ClosingButton = (props: ClosingButtonProps): JSX.Element => {
       {...rest}
       className={buttonClass}
       onClick={onClick}
-      title={rest['aria-label'] ? undefined : title}
+      ref={ref}
+      aria-label={ariaLabel || title || getLabel('close')}
     >
       <Icon name="close" size={resolvedIconSize} color="inherit" />
     </button>
   );
-};
+});
+
+ClosingButton.displayName = 'ClosingButton';
 
 export default ClosingButton;

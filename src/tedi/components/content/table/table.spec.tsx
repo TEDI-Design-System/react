@@ -1056,7 +1056,7 @@ describe('Table', () => {
       fireEvent.change(screen.getByLabelText('Filter Name'), { target: { value: 'Anna' } });
       expect(screen.queryByRole('cell', { name: 'Jüri' })).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByTitle(/clear/i));
+      fireEvent.click(screen.getByRole('button', { name: /clear/i }));
 
       expect(screen.getByLabelText('Filter Name')).toHaveValue('');
       expect(screen.getByRole('cell', { name: 'Jüri' })).toBeInTheDocument();

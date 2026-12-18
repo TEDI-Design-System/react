@@ -57,7 +57,7 @@ export const HeaderModal = (props: HeaderModalProps) => {
               <Text element="div" modifiers="right">
                 <ModalCloser>
                   <ClosingButton
-                    title={getLabel('modal.close')}
+                    aria-label={getLabel('modal.close')}
                     size="default"
                     className={styles['header-modal__close']}
                   />
