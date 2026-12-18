@@ -461,6 +461,41 @@ describe('FilterGroup — uncontrolled', () => {
   });
 });
 
+describe('Filter — dropdown sizing', () => {
+  it.each([false, true])('caps automatic option widths with multiselect=%s', async (multiselect) => {
+    const user = userEvent.setup();
+    render(<Filter text="Service" options={options} multiselect={multiselect} dropdownClassName="services" />);
+
+    await user.click(screen.getByRole('button', { name: 'Service' }));
+    expect(screen.getByRole('menu')).toHaveClass('tedi-filter-dropdown--options', 'services');
+  });
+
+  it('lets an explicit width exceed the default option limit', async () => {
+    const user = userEvent.setup();
+    render(<Filter text="Service" options={options} dropdownWidth={480} />);
+
+    await user.click(screen.getByRole('button', { name: 'Service' }));
+    const menu = screen.getByRole('menu');
+    expect(menu).toHaveStyle({ width: '480px' });
+    expect(menu).not.toHaveClass('tedi-filter-dropdown--options');
+  });
+
+  it('leaves custom content uncapped even when options are also supplied', async () => {
+    const user = userEvent.setup();
+    render(
+      <Filter text="Date" options={options}>
+        Calendar
+      </Filter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Date' }));
+    const menu = screen.getByRole('menu');
+    expect(menu).toHaveTextContent('Calendar');
+    expect(menu).not.toHaveClass('tedi-filter-dropdown--options');
+    expect(menu.style.width).toBe('');
+  });
+});
+
 describe('Filter — maxHeight', () => {
   it('scrolls only the options body, leaving search and clear outside the scroll region', async () => {
     const user = userEvent.setup();

@@ -226,6 +226,12 @@
 }
 
 .tedi-filter-dropdown {
+  &--options {
+    max-width: min(100%, var(--button-width-max));
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   &__custom-content {
     padding: var(--dropdown-item-padding-y) var(--dropdown-item-padding-x);
   }
