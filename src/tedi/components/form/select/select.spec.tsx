@@ -862,19 +862,49 @@ describe('Select component', () => {
       expect(screen.getByRole('combobox')).toHaveAccessibleName('Choose a fruit');
     });
 
-    it('describes the combobox with the helper text, not the placeholder', () => {
-      render(
-        <Select
-          {...defaultProps}
-          placeholder="Pick one"
-          helper={{ id: 'fruit-help', text: 'Only ripe fruit', type: 'error' }}
-        />
-      );
+    describe.each([true, false])('isSearchable=%s', (isSearchable) => {
+      it('describes the combobox with the error and marks it invalid', () => {
+        render(
+          <Select
+            {...defaultProps}
+            isSearchable={isSearchable}
+            placeholder="Pick one"
+            helper={{ id: 'fruit-help', text: 'Only ripe fruit', type: 'error' }}
+          />
+        );
 
-      const combobox = screen.getByRole('combobox');
-      expect(combobox).toHaveAccessibleDescription('Only ripe fruit');
-      // react-select's placeholder must not describe the field.
-      expect(combobox.getAttribute('aria-describedby') ?? '').not.toMatch(/-placeholder/);
+        const combobox = screen.getByRole('combobox');
+        fireEvent.focus(combobox);
+        expect(combobox).toHaveAccessibleDescription('Only ripe fruit');
+        expect(combobox).toHaveAttribute('aria-invalid', 'true');
+      });
+
+      it('keeps the selection announcement alongside the helper on focus', () => {
+        render(
+          <Select
+            {...defaultProps}
+            isSearchable={isSearchable}
+            defaultValue={basicOptions[0]}
+            helper={{ text: 'Only ripe fruit' }}
+          />
+        );
+
+        const combobox = screen.getByRole('combobox');
+        fireEvent.focus(combobox);
+        expect(combobox).toHaveAccessibleDescription(/Apple.*Only ripe fruit/);
+      });
+
+      it('updates the invalid state and description when feedback changes', () => {
+        const props = { ...defaultProps, isSearchable, placeholder: 'Pick one' };
+        const { rerender } = render(<Select {...props} invalid />);
+        const combobox = screen.getByRole('combobox');
+        expect(combobox).toHaveAttribute('aria-invalid', 'true');
+        expect(combobox).not.toHaveAttribute('aria-describedby');
+
+        rerender(<Select {...props} aria-describedby="external" helper={{ text: 'Only ripe fruit' }} />);
+        expect(combobox).not.toHaveAttribute('aria-invalid', 'true');
+        expect(combobox).toHaveAttribute('aria-describedby', `external ${props.id}-helper`);
+      });
     });
 
     it('lists external aria-describedby ids on the combobox', () => {
