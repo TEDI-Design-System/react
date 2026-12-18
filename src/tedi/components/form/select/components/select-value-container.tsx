@@ -12,7 +12,10 @@ const COUNTER_TAG_WIDTH_PX = 40;
 const FOCUSED_INPUT_RESERVE_PX = 80;
 
 type Props = ValueContainerProps<ISelectOption, boolean> & {
-  selectProps: ValueContainerProps<ISelectOption, boolean>['selectProps'] & { tagsDirection?: 'row' | 'stack' };
+  selectProps: ValueContainerProps<ISelectOption, boolean>['selectProps'] & {
+    tagsDirection?: 'row' | 'stack';
+    'aria-describedby'?: string;
+  };
 };
 
 export const SelectValueContainer = ({ children, ...props }: Props) => {
@@ -122,7 +125,22 @@ export const SelectValueContainer = ({ children, ...props }: Props) => {
   const childrenArray = React.Children.toArray(children);
   const lastIndex = childrenArray.length > 0 ? childrenArray.length - 1 : -1;
   const beforeInput = lastIndex >= 0 ? childrenArray.slice(0, lastIndex) : [];
-  const inputChild = lastIndex >= 0 ? childrenArray[lastIndex] : null;
+  let inputChild = childrenArray[lastIndex];
+
+  // Both inputs pass through here, including react-select's DummyInput which bypasses SelectInput.
+  if (
+    React.isValidElement<React.HTMLAttributes<HTMLInputElement>>(inputChild) &&
+    inputChild.props.role === 'combobox'
+  ) {
+    const descriptions = inputChild.props['aria-describedby']?.split(/\s+/) ?? [];
+    const describedBy = [
+      ...descriptions.filter((id) => !id.endsWith('-placeholder')),
+      props.selectProps['aria-describedby'],
+    ]
+      .filter(Boolean)
+      .join(' ');
+    inputChild = React.cloneElement(inputChild, { 'aria-describedby': describedBy || undefined });
+  }
 
   return (
     <SelectTagsContext.Provider value={ctxValue}>

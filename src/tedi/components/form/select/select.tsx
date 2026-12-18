@@ -513,6 +513,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     const inputId = shouldHideLabel ? inputGroup?.inputId ?? resolvedId : `${resolvedId}-input`;
     const containerId = shouldHideLabel ? `${resolvedId}-container` : resolvedId;
 
+    const isInvalid = invalid || helper?.type === 'error';
     const helperId = helper ? helper?.id ?? `${resolvedId}-helper` : undefined;
     const describedBy =
       [...new Set([...(ariaDescribedBy?.split(/\s+/) ?? []), helperId].filter(Boolean))].join(' ') || undefined;
@@ -787,6 +788,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           onKeyDown={handleSelectKeyDown}
           id={containerId}
           aria-describedby={describedBy}
+          aria-invalid={isInvalid || undefined}
           autoFocus={autoFocus}
           ref={element}
           instanceId={resolvedId}
@@ -867,7 +869,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     const SelectBEM = cn(
       styles['tedi-select'],
       className,
-      { [styles['tedi-select--invalid']]: invalid || helper?.type === 'error' },
+      { [styles['tedi-select--invalid']]: isInvalid },
       { [styles['tedi-select--valid']]: valid || helper?.type === 'valid' },
       { [styles[`tedi-select--${size}`]]: size },
       { [styles[`tedi-select--tags-${tagsDirection}`]]: tagsDirection },
