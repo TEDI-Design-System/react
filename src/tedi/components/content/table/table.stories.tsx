@@ -258,7 +258,7 @@ function EditActionsCell<T extends { id: string }>({ row, rowLabel }: { row: T; 
   if (row.id === editor.editingId) {
     return (
       <span style={editRowActionsStyle}>
-        <ClosingButton title={`Tühista ${rowLabel}`} onClick={editor.cancelEdit} />
+        <ClosingButton aria-label={`Tühista ${rowLabel}`} onClick={editor.cancelEdit} />
         <Button visualType="primary" size="small" icon="check" onClick={editor.commitEdit}>
           Kinnita<span className="sr-only"> {rowLabel}</span>
         </Button>

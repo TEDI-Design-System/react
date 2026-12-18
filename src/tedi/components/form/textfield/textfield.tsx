@@ -425,7 +425,7 @@ export const TextField = forwardRef<TextFieldForwardRef, TextFieldProps>((props,
       <ClosingButton
         iconSize={iconSizes[size === 'large' ? 'large' : 'default']}
         onClick={clearInput}
-        title={getLabel('clear')}
+        aria-label={getLabel('clear')}
         className={styles['tedi-textfield__clear-button']}
       />
     );

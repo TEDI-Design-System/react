@@ -92,7 +92,7 @@ export const SelectMultiValue = ({
                 tabIndex: 0,
                 // Name the button "Remove <option>" so screen readers say which
                 // tag is removed, instead of a bare "Close".
-                title: `${getLabel('remove')} ${
+                'aria-label': `${getLabel('remove')} ${
                   typeof props.data.label === 'string' ? props.data.label : props.data.value
                 }`,
                 onMouseDown: (event) => event.stopPropagation(),

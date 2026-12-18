@@ -302,7 +302,7 @@ export const MultiValueField = forwardRef<MultiValueFieldRef, MultiValueFieldPro
             {showClear && (
               <ClosingButton
                 onClick={clearAll}
-                title={getLabel('clear')}
+                aria-label={getLabel('clear')}
                 className={styles['tedi-multi-value-field__clear-button']}
                 iconSize={18}
               />

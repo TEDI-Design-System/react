@@ -673,7 +673,7 @@ export const CategorySearch = forwardRef<HTMLDivElement, CategorySearchProps>(
             )}
             <Modal open={open} onToggle={setOpen}>
               <Modal.Content fullscreen="edge" returnFocus={previousMinimizeCounter.current === minimizeCounter}>
-                <Modal.Header title={labels.searchInput} closeButtonProps={{ title: labels.close }} />
+                <Modal.Header title={labels.searchInput} closeButtonProps={{ 'aria-label': labels.close }} />
                 <Modal.Body>
                   <div
                     className={cn(

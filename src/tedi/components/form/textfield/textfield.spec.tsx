@@ -62,7 +62,7 @@ describe('TextField component', () => {
     render(<TextField {...defaultProps} isClearable onClear={handleClear} />);
     const input = screen.getByPlaceholderText(/enter text/i);
     fireEvent.change(input, { target: { value: 'To Be Cleared' } });
-    const clearButton = screen.getByTitle(/clear/i);
+    const clearButton = screen.getByRole('button', { name: /clear/i });
     fireEvent.click(clearButton);
     expect(handleClear).toHaveBeenCalledTimes(1);
     expect(input).toHaveValue('');
@@ -80,7 +80,7 @@ describe('TextField component', () => {
     handleChange.mockClear();
     handleChangeEvent.mockClear();
 
-    fireEvent.click(screen.getByTitle(/clear/i));
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }));
 
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(handleChange).toHaveBeenCalledWith('');
@@ -96,7 +96,7 @@ describe('TextField component', () => {
       return <TextField {...defaultProps} value={value} onChange={setValue} />;
     };
     render(<Controlled />);
-    fireEvent.click(screen.getByTitle(/clear/i));
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }));
     expect(screen.getByPlaceholderText(/enter text/i)).toHaveValue('');
   });
 
@@ -128,29 +128,29 @@ describe('TextField component', () => {
 
   it('hides the clear button of a disabled field', () => {
     render(<TextField {...defaultProps} value="x" disabled />);
-    expect(screen.queryByTitle(/clear/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /clear/i })).not.toBeInTheDocument();
   });
 
   it('is clearable by default', () => {
     render(<TextField {...defaultProps} value="x" />);
-    expect(screen.getByTitle(/clear/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
   });
 
   it('shows no clear button with isClearable={false}', () => {
     render(<TextField {...defaultProps} value="x" isClearable={false} />);
-    expect(screen.queryByTitle(/clear/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /clear/i })).not.toBeInTheDocument();
   });
 
   it('shows no clear button when readOnly', () => {
     render(<TextField {...defaultProps} value="x" readOnly />);
     expect(screen.getByPlaceholderText(/enter text/i)).toHaveAttribute('readonly');
-    expect(screen.queryByTitle(/clear/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /clear/i })).not.toBeInTheDocument();
   });
 
   it('keeps the clear button when only input.readOnly blocks typing', () => {
     render(<TextField {...defaultProps} value="x" input={{ readOnly: true }} />);
     expect(screen.getByPlaceholderText(/enter text/i)).toHaveAttribute('readonly');
-    expect(screen.getByTitle(/clear/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
   });
 
   it('adds the reveal-on-hover modifier only with showClearOnInteraction and a filled clearable field', () => {
@@ -160,7 +160,7 @@ describe('TextField component', () => {
       <TextField {...defaultProps} isClearable showClearOnInteraction value="x" onChange={noop} />
     );
     expect(container()).toHaveClass('tedi-textfield--clear-on-interaction');
-    expect(screen.getByTitle(/clear/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /clear/i })).toBeInTheDocument();
 
     rerender(<TextField {...defaultProps} isClearable showClearOnInteraction value="" onChange={noop} />);
     expect(container()).not.toHaveClass('tedi-textfield--clear-on-interaction');

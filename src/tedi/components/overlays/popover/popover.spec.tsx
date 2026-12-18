@@ -97,7 +97,7 @@ describe('Popover component', () => {
     const trigger = screen.getByText('Trigger');
     fireEvent.click(trigger);
 
-    const close = screen.getByTitle(getLabel('close'));
+    const close = screen.getByRole('button', { name: getLabel('close') });
     fireEvent.click(close);
 
     expect(mockOnToggle).toHaveBeenCalledWith(false);

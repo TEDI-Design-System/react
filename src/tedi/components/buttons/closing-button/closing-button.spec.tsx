@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 
+import Tooltip from '../../overlays/tooltip/tooltip';
 import { ClosingButton } from './closing-button';
 
 jest.mock('../../../providers/label-provider', () => ({
@@ -75,30 +78,59 @@ describe('ClosingButton component', () => {
     expect(onClickMock).toHaveBeenCalledTimes(1);
   });
 
-  it('uses fallback label from label provider when title is not provided', () => {
+  it('uses the translated label without a native title', () => {
     render(<ClosingButton />);
 
-    const button = screen.getByRole('button', { name: /close/i });
-    expect(button).toHaveAttribute('title', 'Close');
-    expect(button).not.toHaveAttribute('aria-label');
-    expect(button).toHaveAccessibleName('Close');
+    const button = screen.getByRole('button', { name: 'Close' });
+    expect(button).toHaveAttribute('aria-label', 'Close');
+    expect(button).not.toHaveAttribute('title');
   });
 
-  it('uses custom title if provided', () => {
+  it('keeps a legacy title as the accessible name', () => {
     render(<ClosingButton title="Custom Close" />);
 
-    const button = screen.getByRole('button', { name: /Custom Close/i });
-    expect(button).toHaveAttribute('title', 'Custom Close');
-    expect(button).not.toHaveAttribute('aria-label');
-    expect(button).toHaveAccessibleName('Custom Close');
+    const button = screen.getByRole('button', { name: 'Custom Close' });
+    expect(button).toHaveAttribute('aria-label', 'Custom Close');
+    expect(button).not.toHaveAttribute('title');
   });
 
-  it('uses a consumer aria-label as the name and drops the title', () => {
-    render(<ClosingButton aria-label="Remove" />);
+  it('prefers a consumer aria-label over a legacy title', () => {
+    render(<ClosingButton aria-label="Remove" title="Custom Close" />);
 
     const button = screen.getByRole('button', { name: 'Remove' });
     expect(button).not.toHaveAttribute('title');
-    expect(button).toHaveAccessibleName('Remove');
+    expect(button).not.toHaveAccessibleDescription();
+  });
+
+  it('keeps the translated name as a fallback without describing a labelled button', () => {
+    render(
+      <>
+        <span id="tag-1">Tallinn</span>
+        <ClosingButton aria-labelledby="tag-1" />
+      </>
+    );
+
+    const button = screen.getByRole('button', { name: 'Tallinn' });
+    expect(button).toHaveAttribute('aria-label', 'Close');
+    expect(button).not.toHaveAccessibleDescription();
+  });
+
+  it('opens a visual-only tooltip on keyboard focus without repeating the name', async () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <Tooltip ariaHidden openWith="hover">
+        <Tooltip.Trigger>
+          <ClosingButton ref={ref} />
+        </Tooltip.Trigger>
+        <Tooltip.Content>Close</Tooltip.Content>
+      </Tooltip>
+    );
+
+    await userEvent.tab();
+    const button = screen.getByRole('button', { name: 'Close' });
+    expect(ref.current).toBe(button);
+    expect(button).toHaveFocus();
+    expect(await screen.findByText('Close')).toBeVisible();
     expect(button).not.toHaveAccessibleDescription();
   });
 

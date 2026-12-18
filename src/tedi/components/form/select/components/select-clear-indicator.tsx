@@ -30,7 +30,7 @@ export const SelectClearIndicator = ({
         iconSize={18}
         {...(restInnerProps as UnknownType)}
         onKeyDown={handleKeyDown}
-        title={getLabel('clear')}
+        aria-label={getLabel('clear')}
         className={cn(styles['tedi-select__clear-indicator'], (restInnerProps as UnknownType).className)}
       />
       <Separator color="primary" axis="vertical" className={styles['tedi-select__separator']} />

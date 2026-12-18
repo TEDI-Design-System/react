@@ -243,7 +243,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
           color={isFailed ? 'danger' : 'primary'}
           onClose={!file.isLoading && !disabled && !readOnly ? () => handleFileRemove(file) : undefined}
           isLoading={file.isLoading}
-          closeButtonProps={{ title: `${getLabel('remove')} ${file.name}` }}
+          closeButtonProps={{ 'aria-label': `${getLabel('remove')} ${file.name}` }}
         >
           {file.name}
           {isFailed && <span className="sr-only"> ({getLabel('file-upload.failed')})</span>}
@@ -360,7 +360,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
                           {getLabel('remove')}
                         </Button>
                       ) : (
-                        <ClosingButton onClick={handleClearAndFocus} iconSize={18} title={clearLabel} />
+                        <ClosingButton onClick={handleClearAndFocus} iconSize={18} aria-label={clearLabel} />
                       )}
                       <Separator axis="vertical" height={1.5} color="primary" />
                     </div>
