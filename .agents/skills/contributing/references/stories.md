@@ -8,7 +8,7 @@ Target: the component given in the task.
 
 1. Read the component's `.tsx` to understand all props, types, and variants.
 2. **Figma is the source of truth for stories.** If the component or its stories file contains a Figma link, use the Figma MCP server to fetch the design. If no link exists, ask the user for one.
-3. Check if TEDI Angular (`../angular/src/tedi/components/`) has stories for the equivalent component; use them as a reference for story coverage.
+3. **Match the other library.** TEDI React and TEDI Angular show the same stories for a component: same names and order, same example content, and the same example widths (Figma's, such as 400px for a form field). If TEDI Angular (`../angular/src/tedi/components/`) already has the stories, follow them. If you add or change a story, make the same change there, or list what is missing in the PR description. Stories may differ only where the APIs do (Angular's reactive forms story, for example); say so in the story's docblock.
 
 ### 2. Map Figma Sections to Stories
 
@@ -54,6 +54,12 @@ Rules:
   coming back, the component is missing a sub-component. Wide responsive content (tabs, tables) goes
   in a flex `div`, not a `Col`: a `Col` is a flex item with `min-width: auto`, so it can't shrink
   below its content and the component never gets a narrow width to collapse into.
+- **Framing goes in decorators.** The width or card a story is framed in is not markup a consumer
+  writes, so it must not reach "Show code". Add `decorators: [fieldWidth]` or
+  `[fieldWidth, exampleCard]` (`form/file-upload/examples/property-table`) to the story, and set
+  `parameters: { docs: { source: { excludeDecorators: true } } }` on the meta. A story passes a class
+  from the stories' own stylesheet only to demonstrate a class prop such as `zoneClassName`: the
+  class is the consumer's to define, so the hand-written snippet shows the same rule.
 - **No component machinery in a stories file.** If a story needs hand-written ARIA wiring, keyboard
   handling, overlay positioning or focus management, the component is missing that behaviour. Raise
   it instead of building it in the story: stories have no tests or API review. Never put a code
@@ -168,6 +174,7 @@ Rules:
 
 - [ ] Every Figma section has a corresponding story export, in the same order
 - [ ] Example content (labels, data, item count) matches Figma exactly
+- [ ] Stories match the other library's (React/Angular): same names, order, examples and widths, unless the API differs
 - [ ] `Default` story has all controls wired up via `args`
 - [ ] Compound component? Sub-component props are live controls on the primary story via `subcomponentArgTypes` (not a separate `Playground`)
 - [ ] States story covers all visual states shown in Figma (default, hover, active, focus, disabled)

@@ -2,11 +2,12 @@ import cn from 'classnames';
 import React, { forwardRef, useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
+import { Label, LabelModifierProps } from '../../content/label/label';
 import { Tooltip } from '../../overlays/tooltip/tooltip';
 import { TooltipContent } from '../../overlays/tooltip/tooltip-content';
 import { TooltipTrigger } from '../../overlays/tooltip/tooltip-trigger';
 import { FeedbackText, FeedbackTextProps } from '../feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../form-label/form-label';
+import { toVisuallyHidden } from '../form-field-label';
 import styles from './slider.module.scss';
 
 type SliderBreakpointProps = {
@@ -73,7 +74,7 @@ export interface SliderProps extends BreakpointSupport<SliderBreakpointProps> {
    * Use `modifiers` to control how the label text wraps or breaks
    * (e.g. `{ modifiers: 'nowrap' }`).
    */
-  labelProps?: FormLabelProps['labelProps'];
+  labelProps?: LabelModifierProps;
   /**
    * Marks the field as required.
    */
@@ -234,7 +235,11 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>((props, ref) => 
 
   return (
     <div data-name="slider" className={SliderBEM}>
-      {label && <FormLabel id={id} label={label} required={required} hideLabel={hideLabel} labelProps={labelProps} />}
+      {label && (
+        <Label {...labelProps} htmlFor={id} required={required} visuallyHidden={toVisuallyHidden(hideLabel)}>
+          {label}
+        </Label>
+      )}
       <div className={styles['tedi-slider__container']}>
         <div className={styles['tedi-slider__track-row']}>
           {minLabel !== undefined && minLabel !== null && (

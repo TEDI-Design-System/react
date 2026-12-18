@@ -481,7 +481,7 @@ export const labelsMap = validateDefaultLabels({
     components: ['FileUpload'],
     et: 'Lubatud faililaiendid:',
     en: 'Allowed file extensions:',
-    ru: 'Разрешенные расширения файлов:',
+    ru: 'Разрешённые расширения файлов:',
   },
   'file-upload.max-size': {
     description: 'Default label for file size restriction',
@@ -492,40 +492,49 @@ export const labelsMap = validateDefaultLabels({
   },
   'file-upload.size-rejected': {
     description: 'Error label for rejected size',
-    components: ['FileUpload'],
-    et: (files: string) => `Fail(id) ${files} on liiga suured`,
-    en: (files: string) => `File(s) ${files} are too large`,
-    ru: (files: string) => `Файл(ы) ${files} слишком велики`,
+    components: ['FileUpload', 'FileDropzone'],
+    et: (files: string, count?: string) =>
+      count === '1' ? `Fail ${files} on liiga suur` : `Failid ${files} on liiga suured`,
+    en: (files: string, count?: string) =>
+      count === '1' ? `File ${files} is too large` : `Files ${files} are too large`,
+    ru: (files: string, count?: string) =>
+      count === '1' ? `Файл ${files} слишком велик` : `Файлы ${files} слишком велики`,
   },
   'file-upload.extension-rejected': {
     description: 'Error label for rejected extension',
-    components: ['FileUpload'],
-    et: (files: string) => `Fail(id) ${files} on vale laiendiga`,
-    en: (files: string) => `File(s) ${files} have the wrong extension`,
-    ru: (files: string) => `Файл(ы) ${files} имеют неправильное расширение`,
+    components: ['FileUpload', 'FileDropzone'],
+    et: (files: string, count?: string) =>
+      count === '1' ? `Fail ${files} on vale laiendiga` : `Failid ${files} on vale laiendiga`,
+    en: (files: string, count?: string) =>
+      count === '1' ? `File ${files} has the wrong extension` : `Files ${files} have the wrong extension`,
+    ru: (files: string, count?: string) =>
+      count === '1' ? `Файл ${files} имеет неправильное расширение` : `Файлы ${files} имеют неправильное расширение`,
   },
   'file-upload.failed': {
-    description: 'File upload failed label',
+    description: 'Appended, for assistive technology only, to the name of a file marked invalid',
     components: ['FileUpload'],
-    et: 'Faili üleslaadimine ebaõnnestus',
-    en: 'File upload failed',
-    ru: 'Загрузка файла не удалась',
+    et: 'Sobimatu fail',
+    en: 'Invalid file',
+    ru: 'Недопустимый файл',
   },
 
-  'file-upload.success-added': {
+  'file-upload.added': {
     description: 'How many files were added successfully',
-    components: ['FileUpload'],
-    et: (count: string) => `${count} faili lisati edukalt`,
-    en: (count: string) => `${count} files were added successfully`,
-    ru: (count: string) => `${count} файл(ы) успешно добавлены`,
+    components: ['FileUpload', 'FileDropzone'],
+    et: (count: string) => (count === '1' ? 'Lisatud 1 fail' : `Lisatud ${count} faili`),
+    en: (count: string) => (count === '1' ? '1 file added' : `${count} files added`),
+    ru: (count: string) => `Добавлено файлов: ${count}`,
   },
 
   'file-upload.duplicates-skipped': {
     description: 'Announced when files already in the list are skipped on a repeat selection',
     components: ['FileUpload', 'FileDropzone'],
-    et: (files: string) => `Fail(id) ${files} on juba lisatud`,
-    en: (files: string) => `File(s) ${files} have already been added`,
-    ru: (files: string) => `Файл(ы) ${files} уже добавлены`,
+    et: (files: string, count?: string) =>
+      count === '1' ? `Fail ${files} on juba lisatud` : `Failid ${files} on juba lisatud`,
+    en: (files: string, count?: string) =>
+      count === '1' ? `File ${files} has already been added` : `Files ${files} have already been added`,
+    ru: (files: string, count?: string) =>
+      count === '1' ? `Файл ${files} уже добавлен` : `Файлы ${files} уже добавлены`,
   },
 
   'file-upload.failed-some': {
@@ -543,6 +552,29 @@ export const labelsMap = validateDefaultLabels({
     en: (file: string) => `File ${file} removed`,
     ru: (file: string) => `Файл ${file} удалён`,
   },
+  'file-upload.uploaded': {
+    description: 'Announced to screen readers when the upload of a listed file finishes',
+    components: ['FileUpload', 'FileDropzone'],
+    et: (files: string, count?: string) =>
+      count === '1' ? `Fail ${files} üles laaditud` : `Failid ${files} üles laaditud`,
+    en: (files: string, count?: string) => (count === '1' ? `File ${files} uploaded` : `Files ${files} uploaded`),
+    ru: (files: string, count?: string) => (count === '1' ? `Файл ${files} загружен` : `Файлы ${files} загружены`),
+  },
+  'file-upload.upload-failed': {
+    description: 'Announced to screen readers when a listed file turns invalid, e.g. after a failed upload',
+    components: ['FileUpload', 'FileDropzone'],
+    et: (file: string) => `Faili ${file} üleslaadimine ebaõnnestus`,
+    en: (file: string) => `File ${file} failed to upload`,
+    ru: (file: string) => `Не удалось загрузить файл ${file}`,
+  },
+
+  'file-upload.remove-all': {
+    description: 'Accessible name of the clear button, which sits next to the remove button of each file',
+    components: ['FileUpload'],
+    et: 'Eemalda kõik failid',
+    en: 'Remove all files',
+    ru: 'Удалить все файлы',
+  },
 
   'file-upload.cleared': {
     description: 'Announced to screen readers when all files are removed',
@@ -552,8 +584,15 @@ export const labelsMap = validateDefaultLabels({
     ru: 'Все файлы удалены',
   },
 
-  'file-dropzone.label': {
-    description: 'Default label for dropzone',
+  'file-dropzone.required': {
+    description: 'Appended to the accessible name of the dropzone when the field is required',
+    components: ['FileDropzone'],
+    et: 'Kohustuslik väli',
+    en: 'Required field',
+    ru: 'Обязательное поле',
+  },
+  'file-dropzone.instructions': {
+    description: 'Default sentence inside the dropzone telling the user what to do',
     components: ['FileDropzone'],
     et: 'Lohista failid siia või klõpsa failide valimiseks',
     en: 'Drop files here, or click to browse',
@@ -562,9 +601,30 @@ export const labelsMap = validateDefaultLabels({
   'file-dropzone.failed': {
     description: 'Screen-reader status announced next to an invalid file in FileDropzone',
     components: ['FileDropzone'],
-    et: 'Faili üleslaadimine ebaõnnestus',
-    en: 'File upload failed',
-    ru: 'Загрузка файла не удалась',
+    et: 'Sobimatu fail',
+    en: 'Invalid file',
+    ru: 'Недопустимый файл',
+  },
+  'file-dropzone.file-rejected-extension': {
+    description: 'Validation message shown under a single file that has a disallowed type',
+    components: ['FileDropzone'],
+    et: 'Failiformaat ei ole lubatud',
+    en: 'File format is not allowed',
+    ru: 'Формат файла не разрешён',
+  },
+  'file-dropzone.file-rejected-size': {
+    description: 'Validation message shown under a single file that is too large',
+    components: ['FileDropzone'],
+    et: 'Fail on liiga suur',
+    en: 'File is too large',
+    ru: 'Файл слишком велик',
+  },
+  'file-dropzone.single-file-kept': {
+    description: 'Announced when a selection brings more files than a single-file dropzone holds',
+    components: ['FileDropzone'],
+    et: (file: string) => `Lisada saab ainult ühe faili, lisatud ${file}`,
+    en: (file: string) => `Only one file can be added, added ${file}`,
+    ru: (file: string) => `Можно добавить только один файл, добавлен ${file}`,
   },
   'file-dropzone.no-file': {
     description: 'No file selected label for FileUpload or FileDropzone',
@@ -577,8 +637,8 @@ export const labelsMap = validateDefaultLabels({
     description: 'Selected files label for FileUpload or FileDropzone',
     components: ['FileDropzone', 'FileUpload'],
     et: 'Valitud failid',
-    en: 'Uploaded files',
-    ru: 'Загруженные файлы',
+    en: 'Selected files',
+    ru: 'Выбранные файлы',
   },
   'file-dropzone.files-selected': {
     description: 'Label for selected file count',
@@ -619,6 +679,27 @@ export const labelsMap = validateDefaultLabels({
     et: 'Laienda',
     en: 'Expand',
     ru: 'Развернуть',
+  },
+  'sheet.previous': {
+    description: 'Label for the previous sheet button',
+    components: ['Sheet'],
+    et: 'Eelmine paneel',
+    en: 'Previous sheet',
+    ru: 'Предыдущая панель',
+  },
+  'sheet.next': {
+    description: 'Label for the next sheet button',
+    components: ['Sheet'],
+    et: 'Järgmine paneel',
+    en: 'Next sheet',
+    ru: 'Следующая панель',
+  },
+  'sheet.position': {
+    description: 'Current position in the group of open sheets',
+    components: ['Sheet'],
+    et: (current: number, total: number) => `Paneel ${current} / ${total}`,
+    en: (current: number, total: number) => `Sheet ${current} of ${total}`,
+    ru: (current: number, total: number) => `Панель ${current} из ${total}`,
   },
   'dateField.disabledDateError': {
     description:
@@ -973,6 +1054,14 @@ export const labelsMap = validateDefaultLabels({
     en: 'Loading',
     ru: 'Загрузка',
   },
+  'button.loading': {
+    description:
+      'Announced by screen-readers when a button (or link) is in its loading state. The visible spinner is decorative, so this text is what conveys the loading state to assistive tech.',
+    components: ['Button', 'Link'],
+    et: 'Laadimine',
+    en: 'Loading',
+    ru: 'Загрузка',
+  },
   'table.loading': {
     description: 'Shown when table is loading',
     components: ['Table'],
@@ -1142,6 +1231,13 @@ export const labelsMap = validateDefaultLabels({
     et: 'Lehed',
     en: 'Pages',
     ru: 'Страницы',
+  },
+  'pagination.select-page': {
+    description: 'Heading of the mobile page picker',
+    components: ['Pagination'],
+    et: 'Vali leht',
+    en: 'Select page',
+    ru: 'Выберите страницу',
   },
   'pagination.page': {
     description: 'Label of individual page numbers. The current page is conveyed by `aria-current`, not by the label.',
@@ -1502,6 +1598,20 @@ export const labelsMap = validateDefaultLabels({
     en: (count: string | number, suffix?: string) => (suffix ? `${count} ${suffix}` : `${count}`),
     ru: (count: string | number, suffix?: string) => (suffix ? `${count} ${suffix}` : `${count}`),
   },
+  'sidenav.collapse': {
+    description: 'Label for the desktop sidenav collapse/expand button',
+    components: ['Sidenav'],
+    et: (isCollapsed: boolean) => (isCollapsed ? 'Laienda menüü' : 'Ahenda menüü'),
+    en: (isCollapsed: boolean) => (isCollapsed ? 'Expand menu' : 'Collapse menu'),
+    ru: (isCollapsed: boolean) => (isCollapsed ? 'Развернуть меню' : 'Свернуть меню'),
+  },
+  'sidenav.back': {
+    description: 'Visually hidden text before the parent name on the side navigation back-to-parent button',
+    components: ['Sidenav'],
+    et: 'Tagasi',
+    en: 'Back',
+    ru: 'Назад',
+  },
   'sidenav.backToMainMenu': {
     description: 'Side navigation label',
     components: ['Sidenav'],
@@ -1510,11 +1620,18 @@ export const labelsMap = validateDefaultLabels({
     ru: 'Назад в главное меню',
   },
   'sidenav.backtoMenu': {
-    description: 'Side navigation label',
+    description: 'Deprecated, no longer used: pass `backToParentMenuLabel` to `SideNav` instead',
     components: ['Sidenav'],
     et: 'menüüsse',
     en: 'menu',
     ru: 'меню',
+  },
+  'sidenav.toggle': {
+    description: 'Label of the button that opens and closes the mobile menu',
+    components: ['Sidenav', 'TopNav'],
+    et: 'Menüü',
+    en: 'Menu',
+    ru: 'Меню',
   },
   'sidenav.toggleSubmenuChildren': {
     description: 'Side navigation label for toggling submenu',

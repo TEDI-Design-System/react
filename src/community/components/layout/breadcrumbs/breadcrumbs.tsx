@@ -12,8 +12,7 @@ import Crumb, { CrumbProps } from './crumb/crumb';
 type ConditionalTypes<C extends React.ElementType> =
   | {
       /**
-       * Render all anchors (except logoLink and skipLink) as this component<br />
-       * See [Anchor/CustomComponent](/?path=/docs/components-anchor--custom-component) for an example
+       * Render all anchors (except logoLink and skipLink) as this component
        */
       linkAs: AllowedHTMLTags<C, 'a' | React.ComponentType<IntentionalAny>>;
       /**
