@@ -123,6 +123,18 @@ export const Default: Story = {
   args: { text: 'Teenused' },
 };
 
+export const LongOptions: Story = {
+  render: Template,
+  args: {
+    text: 'Raviasutus',
+    multiselect: true,
+    options: [
+      ...raviasutusOptions,
+      { label: 'Tartu Ülikooli Kliinikumi südamekliiniku ambulatoorse kardioloogia osakond', value: '7' },
+    ],
+  },
+};
+
 const sizeArray: FilterProps['size'][] = ['default', 'large'];
 
 export const Size: Story = {

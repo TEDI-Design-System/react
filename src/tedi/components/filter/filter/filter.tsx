@@ -105,6 +105,14 @@ export interface FilterProps extends BreakpointSupport<FilterBreakpointProps> {
   append?: React.ReactNode;
   /** Floating UI placement; flips when room is tight. @default bottom-start */
   placement?: React.ComponentProps<typeof Dropdown>['placement'];
+  /**
+   * Accepts a pixel value, CSS width, `trigger`, `full` or `auto`.
+   * With `auto`, options wrap at the button's maximum width while custom panels fit their content.
+   * @default auto
+   */
+  dropdownWidth?: React.ComponentProps<typeof Dropdown>['width'];
+  /** Additional class on the dropdown panel. */
+  dropdownClassName?: string;
   /** Accessible label for the search input. Falls back to `text`. */
   searchLabel?: string;
   /**
@@ -152,6 +160,8 @@ export const Filter = forwardRef<HTMLButtonElement, FilterProps>((props, ref) =>
     hidePrependWhenSelected = true,
     append,
     placement = 'bottom-start',
+    dropdownWidth = 'auto',
+    dropdownClassName,
     variant = 'primary',
     size = 'default',
     searchLabel,
@@ -418,7 +428,16 @@ export const Filter = forwardRef<HTMLButtonElement, FilterProps>((props, ref) =>
 
   return (
     <div className={rootClassName}>
-      <Dropdown open={open} onOpenChange={setOpen} placement={placement} width="auto">
+      <Dropdown
+        open={open}
+        onOpenChange={setOpen}
+        placement={placement}
+        width={dropdownWidth}
+        className={cn(
+          !hasCustomContent && dropdownWidth === 'auto' && styles['tedi-filter-dropdown--options'],
+          dropdownClassName
+        )}
+      >
         <Dropdown.Trigger>{triggerButton}</Dropdown.Trigger>
         <Dropdown.Content>
           {hasCustomContent ? (
