@@ -255,7 +255,7 @@ describe('Radio component', () => {
 
     expect(radio).not.toHaveAttribute('aria-labelledby');
     expect(radio).toHaveAttribute('aria-label', 'Radio Label');
-    expect(screen.getByTestId('radio-label')).toHaveAttribute('for', 'radio-id');
+    expect(screen.getByText('Radio Label')).toHaveAttribute('for', 'radio-id');
     expect(radio).toHaveAccessibleName('Radio Label');
   });
 
@@ -344,6 +344,48 @@ describe('Radio component', () => {
     jest.mocked(Icon).mockClear();
     rerender(<Radio id="radio-card-icon" variant="card" label="Kartul" value="a" icon="eco" size="large" />);
     expect(Icon).toHaveBeenCalledWith(expect.objectContaining({ name: 'eco', size: 24 }), expect.anything());
+  });
+
+  it('card variant: names the input with aria-label when the label is a string', () => {
+    render(
+      <Radio id="radio-card-string" variant="card" label="Express delivery" value="a" description="Arrives tomorrow" />
+    );
+    const input = screen.getByRole('radio');
+
+    expect(input).toHaveAttribute('aria-label', 'Express delivery');
+    expect(input).not.toHaveAttribute('aria-labelledby');
+    expect(input).toHaveAccessibleName('Express delivery');
+  });
+
+  it('card variant: falls back to aria-labelledby when the label is not a string', () => {
+    render(<Radio id="radio-card-node" variant="card" label={<strong>Express delivery</strong>} value="a" />);
+    const input = screen.getByRole('radio');
+
+    expect(input).not.toHaveAttribute('aria-label');
+    expect(input).toHaveAttribute('aria-labelledby', 'radio-card-node-label');
+    expect(input).toHaveAccessibleName('Express delivery');
+  });
+
+  it('falls back to aria-labelledby when the label is not a string', () => {
+    render(<Radio id="radio-node" label={<strong>Node label</strong>} value="a" />);
+    const input = screen.getByRole('radio');
+
+    expect(input).not.toHaveAttribute('aria-label');
+    expect(input).toHaveAttribute('aria-labelledby', 'radio-node-label');
+    expect(input).toHaveAccessibleName('Node label');
+  });
+
+  it('names the input with aria-label when the label is a number', () => {
+    render(<Radio id="radio-number" label={42} value="a" />);
+    expect(screen.getByRole('radio')).toHaveAttribute('aria-label', '42');
+  });
+
+  it('sets no aria-label or aria-labelledby when the label is empty', () => {
+    render(<Radio id="radio-empty" label="" value="a" />);
+    const input = screen.getByRole('radio');
+
+    expect(input).not.toHaveAttribute('aria-label');
+    expect(input).not.toHaveAttribute('aria-labelledby');
   });
 
   it('card variant: does not point aria-labelledby at a missing label', () => {
