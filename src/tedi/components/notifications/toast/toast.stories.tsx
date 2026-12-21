@@ -212,13 +212,6 @@ export const HoverBehavior: Story = {
 };
 
 /**
- * Key guidelines for developers:
- * 1. Use appropriate ARIA roles:
- *    - role="status" for non-critical notifications (screen readers announce politely).
- *    - role="alert" for critical errors (screen readers announce immediately).
- * 2. Ensure focus is not stolen from user actions; toasts should not interrupt workflow.
- * 3. Ensure toasts can be dismissed or automatically close after a reasonable time.
- *
  * <a href="https://www.tedi.ee/1ee8444b7/p/35370f-toast/b/33c51e" target="_BLANK">Accessibility guidelines ↗</a>
  */
 
@@ -230,7 +223,7 @@ export const WCAGCompliance: Story = {
         <Button
           onClick={() =>
             sendNotification(
-              { type: 'success', title: 'Success', children: 'Screen reader friendly', role: 'status', ...args },
+              { type: 'success', title: 'Success', children: 'Screen reader friendly', ...args },
               { autoClose: 5000, hideProgressBar: false }
             )
           }
@@ -246,7 +239,6 @@ export const WCAGCompliance: Story = {
                 type: 'danger',
                 title: 'Error',
                 children: 'Screen reader alerts immediately',
-                role: 'alert',
                 ...args,
               },
               { autoClose: 5000, hideProgressBar: false }

@@ -92,7 +92,17 @@ export const labelsMap = validateDefaultLabels({
   },
   close: {
     description: 'Used for closing',
-    components: ['Accordion', 'CloseButton', 'Collapse', 'Notification', 'FileUpload', 'Dropdown', 'Tooltip', 'Tabs'],
+    components: [
+      'Accordion',
+      'Alert',
+      'CloseButton',
+      'Collapse',
+      'Notification',
+      'FileUpload',
+      'Dropdown',
+      'Tooltip',
+      'Tabs',
+    ],
     et: 'Sulge',
     en: 'Close',
     ru: 'Закрыть',

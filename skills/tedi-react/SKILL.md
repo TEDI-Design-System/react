@@ -283,11 +283,11 @@ import { Alert, sendNotification, ToastContainer } from '@tedi-design-system/rea
 sendNotification({ type: 'success', title: 'Done', children: 'Task completed' });
 ```
 
-Pick `Alert`'s `role` by when the message appears (`sendNotification` passes it through):
+Pick `Alert`'s `role` by when the message appears. `sendNotification` defaults `role` to `'alert'` for `type: 'danger'` and `'status'` otherwise; pass `role` to override:
 
 - `'none'`: static content already on the page at load. Some screen readers read a `role="alert"` present at load immediately.
 - `'status'`: non-urgent message that appears later (saved, info). Announced politely.
-- `'alert'` (default): urgent message that appears later (error, needs action). Announced assertively.
+- `'alert'` (`Alert`'s default): urgent message that appears later (error, needs action). Announced assertively.
 
 ## Common Pitfalls
 
