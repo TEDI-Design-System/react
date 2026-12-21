@@ -284,7 +284,8 @@ div.tedi-select__multi-value-item {
 }
 
 .tedi-select__menu-list--keyboard .tedi-select__option--focused {
-  box-shadow: inset 0 0 0 2px var(--form-input-border-hover);
+  box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow),
+    inset 0 0 0 var(--tedi-borders-04) var(--general-effect-colors-focus-outset-inner-shadow);
 }
 
 .tedi-select__select-all {
@@ -342,6 +343,11 @@ div.tedi-select__multi-value-item {
     &:hover:not(.tedi-select__option--disabled) {
       background: transparent;
     }
+  }
+
+  &.tedi-select__menu-list--keyboard .tedi-select__option--focused {
+    box-shadow: 0 0 0 var(--tedi-borders-01) var(--general-effect-colors-focus-outset-inner-shadow),
+      0 0 0 var(--tedi-borders-03) var(--general-effect-colors-focus-outset-outer-shadow);
   }
 }
 
