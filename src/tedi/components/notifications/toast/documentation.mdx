@@ -93,7 +93,7 @@ sendNotification(alertProps, toastOptions?)
 </VerticalSpacing>
 ```
 
-This will display the alert in the **bottom-left corner** of the page.
+This will display the alert in the **bottom-right corner** of the page.
 
 ---
 
@@ -121,6 +121,9 @@ function App() {
 
 ## Summary
 
-- `sendNotification` displays an `Alert`-styled toast in the bottom-left corner.
+- `sendNotification` displays an `Alert`-styled toast in the bottom-right corner.
+- `role` defaults to `alert` for `type: 'danger'` and to `status` otherwise; pass `role` to override.
+- The title is not a heading unless you pass `titleElement`.
+- The auto-close timer pauses while the toast is hovered or has keyboard focus.
 - You can customize its behavior using the optional React-Toastify options parameter.
 - Remember to include `ToastContainer` at the application root.

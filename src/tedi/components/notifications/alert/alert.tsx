@@ -2,8 +2,10 @@ import cn from 'classnames';
 import React from 'react';
 
 import { BreakpointSupport, useBreakpointProps, useIsMounted } from '../../../helpers';
+import { useLabels } from '../../../providers/label-provider';
 import { Icon, IconWithoutBackgroundProps } from '../../base/icon/icon';
 import { Heading } from '../../base/typography/heading/heading';
+import { Text } from '../../base/typography/text/text';
 import { ClosingButton } from '../../buttons/closing-button/closing-button';
 import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
@@ -86,19 +88,11 @@ export interface AlertProps extends BreakpointSupport<AlertBreakpointProps> {
    */
   role?: 'alert' | 'status' | 'none';
   /**
-   * Semantic heading level for alert titles to ensure WCAG compliance.
-   *
-   * @example
-   * // For critical alerts that are main content
-   * titleElement="h2"
-   *
-   * @example
-   * // For secondary notifications
-   * titleElement="h4"
-   *
+   * Element the title renders as: a heading level that fits the page outline, or `div` for a
+   * title that should not be a heading (e.g. a transient toast).
    * @default h3
    */
-  titleElement?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+  titleElement?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'div';
 }
 
 export const Alert = (props: AlertProps): JSX.Element | null => {
@@ -133,6 +127,9 @@ export const Alert = (props: AlertProps): JSX.Element | null => {
 
   const isMounted = useIsMounted();
   const headingId = React.useId();
+  const { getLabel } = useLabels();
+  // Says what the button closes; a non-string title can only be attached as a description.
+  const closeLabel = typeof title === 'string' && title ? `${getLabel('close')}: ${title}` : undefined;
 
   const getIcon = (icon: string | IconWithoutBackgroundProps) => {
     const defaultIconProps: Partial<IconWithoutBackgroundProps> = { size: 18 };
@@ -152,9 +149,15 @@ export const Alert = (props: AlertProps): JSX.Element | null => {
                 {icon && getIcon(icon)}
                 <div className="tedi-alert__content-wrapper">
                   {title ? (
-                    <Heading element={titleElement} id={headingId} modifiers={['h5']}>
-                      {title}
-                    </Heading>
+                    titleElement === 'div' ? (
+                      <Text element="div" id={headingId} modifiers={['h5']}>
+                        {title}
+                      </Text>
+                    ) : (
+                      <Heading element={titleElement} id={headingId} modifiers={['h5']}>
+                        {title}
+                      </Heading>
+                    )
                   ) : (
                     children
                   )}
@@ -169,7 +172,12 @@ export const Alert = (props: AlertProps): JSX.Element | null => {
         ) : (
           onClose && (
             <Col width="auto">
-              <ClosingButton onClick={onClose} iconSize={18} aria-describedby={title ? headingId : undefined} />
+              <ClosingButton
+                onClick={onClose}
+                iconSize={18}
+                aria-label={closeLabel}
+                aria-describedby={title && !closeLabel ? headingId : undefined}
+              />
             </Col>
           )
         )}

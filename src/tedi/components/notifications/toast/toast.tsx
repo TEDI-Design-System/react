@@ -29,20 +29,26 @@ const toastDefaultOptions: ToastOptions = {
   role: 'group',
 };
 
-type ToastBodyProps = { id: () => Id; children: React.ReactNode };
+type ToastBodyProps = { id: Id; isPaused: boolean; children: React.ReactNode };
 
-// Keyboard users can't hover, so focus inside the toast (or on the toast itself) pauses the timer.
-const ToastBody = ({ id, children }: ToastBodyProps) => {
+const ToastBody = ({ id, isPaused, children }: ToastBodyProps) => {
   const ref = useRef<HTMLDivElement>(null);
+  const focusInside = useRef(false);
 
+  // Keyboard users can't hover, so focus inside the toast (or on the toast itself) pauses the timer.
   useEffect(() => {
     const toastElement = ref.current?.closest('.Toastify__toast');
     if (!toastElement) return undefined;
 
-    const pause = () => toast.pause({ id: id() });
+    const pause = () => {
+      focusInside.current = true;
+      toast.pause({ id });
+    };
     const play = (event: Event) => {
       const next = (event as FocusEvent).relatedTarget;
-      if (!(next instanceof Node) || !toastElement.contains(next)) toast.play({ id: id() });
+      if (next instanceof Node && toastElement.contains(next)) return;
+      focusInside.current = false;
+      if (!toastElement.matches(':hover')) toast.play({ id });
     };
 
     toastElement.addEventListener('focusin', pause);
@@ -53,6 +59,27 @@ const ToastBody = ({ id, children }: ToastBodyProps) => {
     };
   }, [id]);
 
+  // react-toastify resumes the timer on mouse leave and when the enter animation ends, whatever has focus.
+  useEffect(() => {
+    if (!isPaused && focusInside.current) toast.pause({ id });
+  }, [id, isPaused]);
+
+  // react-toastify has no prop to hide its labelled timer from assistive technology.
+  useEffect(() => {
+    const toastElement = ref.current?.closest('.Toastify__toast');
+    if (!toastElement) return undefined;
+
+    const hideTimer = () => {
+      const timer = toastElement.querySelector('[role="progressbar"]');
+      if (timer?.getAttribute('aria-hidden') !== 'true') timer?.setAttribute('aria-hidden', 'true');
+    };
+
+    hideTimer();
+    const observer = new MutationObserver(hideTimer);
+    observer.observe(toastElement, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div ref={ref} className={styles['tedi-toast__focus-wrapper']}>
       {children}
@@ -60,6 +87,10 @@ const ToastBody = ({ id, children }: ToastBodyProps) => {
   );
 };
 
+/**
+ * Shows an Alert as a toast. `role` defaults to `alert` for `danger` and `status` otherwise, and the
+ * title is a heading only when `titleElement` is set.
+ */
 export const sendNotification = (props: AlertProps, toastOptions?: ToastOptions) => {
   const mergedToastOptions: ToastOptions = {
     ...toastDefaultOptions,
@@ -67,18 +98,17 @@ export const sendNotification = (props: AlertProps, toastOptions?: ToastOptions)
     progressClassName: `${styles['tedi-toast__progress']} ${styles[`tedi-toast__progress--${props.type}`]}`,
   };
 
-  const getId = () => id;
-
-  const id: Id = toast(
-    () => (
-      <ToastBody id={getId}>
+  toast(
+    ({ isPaused, toastProps }) => (
+      <ToastBody id={toastProps.toastId} isPaused={isPaused}>
         <Alert
           data-name="toast"
           {...props}
           role={props.role ?? (props.type === 'danger' ? 'alert' : 'status')}
+          titleElement={props.titleElement ?? 'div'}
           onClose={() => {
             props.onClose?.();
-            toast.dismiss(id);
+            toast.dismiss(toastProps.toastId);
           }}
           className={styles['tedi-toast']}
         >

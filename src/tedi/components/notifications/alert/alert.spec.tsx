@@ -70,9 +70,32 @@ describe('Alert component', () => {
     expect(onCloseMock).toHaveBeenCalledTimes(1);
   });
 
-  it('describes the close button with the title', () => {
+  it('renders the title without heading semantics when titleElement is "div"', () => {
+    render(
+      <Alert title="Salvestatud" titleElement="div">
+        Content
+      </Alert>
+    );
+
+    expect(screen.getByText('Salvestatud')).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('names the close button with the title', () => {
     render(
       <Alert title="Salvestatud" onClose={jest.fn()}>
+        Content
+      </Alert>
+    );
+
+    const closeButton = screen.getByRole('button', { name: 'close: Salvestatud' });
+    expect(closeButton).not.toHaveAttribute('aria-describedby');
+    expect(closeButton).not.toHaveAttribute('title');
+  });
+
+  it('describes the close button with a title that is not a string', () => {
+    render(
+      <Alert title={<strong>Salvestatud</strong>} onClose={jest.fn()}>
         Content
       </Alert>
     );
@@ -138,7 +161,7 @@ describe('Alert component', () => {
     const region = screen.getByRole('alert');
     expect(region).toHaveTextContent('TitleMessage');
     expect(region.querySelector('button')).toBeNull();
-    expect(screen.getByRole('button', { name: 'close' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'close: Title' })).toBeInTheDocument();
   });
 
   it('keeps the action outside the live region, after the message', () => {

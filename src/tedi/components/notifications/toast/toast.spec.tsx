@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { toast, ToastContainerProps } from 'react-toastify';
 
@@ -33,7 +33,7 @@ describe('Toast Component', () => {
           sendNotification({ title: 'Saved', children: 'Changes stored', role, onClose: jest.fn() });
         });
 
-        const closeButton = await screen.findByRole('button', { name: 'Sulge' });
+        const closeButton = await screen.findByRole('button', { name: 'Sulge: Saved' });
         const liveRegions = container.querySelectorAll(liveRegionSelector);
 
         expect(liveRegions).toHaveLength(1);
@@ -82,6 +82,86 @@ describe('Toast Component', () => {
 
       expect(container.querySelector('.Toastify__toast')).toHaveAttribute('role', 'group');
       expect(container.querySelectorAll(liveRegionSelector)).toHaveLength(0);
+    });
+  });
+
+  describe('announcement noise', () => {
+    afterEach(() => {
+      act(() => {
+        toast.dismiss();
+      });
+    });
+
+    test('hides the timer progress bar from assistive technology', async () => {
+      const { container } = renderContainer();
+
+      act(() => {
+        sendNotification({ title: 'Saved', children: 'ok' }, { autoClose: 5000, hideProgressBar: false });
+      });
+
+      await screen.findByText('Saved');
+
+      expect(container.querySelector('.Toastify__progress-bar[role="progressbar"]')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('keeps the timer hidden after the toast is updated', async () => {
+      const { container } = renderContainer();
+
+      act(() => {
+        sendNotification({ title: 'Saved', children: 'ok' }, { autoClose: 5000, hideProgressBar: false });
+      });
+
+      await screen.findByText('Saved');
+      const toastElement = container.querySelector('.Toastify__toast') as HTMLElement;
+
+      act(() => {
+        toast.update(toastElement.id, { autoClose: 8000 });
+      });
+
+      await waitFor(() =>
+        expect(container.querySelector('[role="progressbar"]')).toHaveAttribute('aria-hidden', 'true')
+      );
+    });
+
+    test('leaves headings in the message alone', async () => {
+      renderContainer();
+
+      act(() => {
+        sendNotification({ children: <h4>Message heading</h4> });
+      });
+
+      expect(await screen.findByRole('heading', { level: 4, name: 'Message heading' })).toBeInTheDocument();
+    });
+
+    test('describes the close button with a title that is not a string', async () => {
+      renderContainer();
+
+      act(() => {
+        sendNotification({ title: <strong>Saved</strong>, children: 'ok', onClose: jest.fn() });
+      });
+
+      expect(await screen.findByRole('button', { name: 'Sulge' })).toHaveAccessibleDescription('Saved');
+    });
+
+    test('does not expose the title as a heading unless a heading level is requested', async () => {
+      renderContainer();
+
+      act(() => {
+        sendNotification({ title: 'Saved', children: 'ok' });
+      });
+
+      await screen.findByText('Saved');
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+
+      act(() => {
+        sendNotification({ title: 'Kept heading', children: 'ok', titleElement: 'h2' });
+      });
+
+      expect(await screen.findByRole('heading', { level: 2, name: 'Kept heading' })).toBeInTheDocument();
     });
   });
 
@@ -136,7 +216,7 @@ describe('Toast Component', () => {
         sendNotification({ type: 'success', title: 'Saved', children: 'ok', onClose });
       });
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Sulge' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Sulge: Saved' }));
 
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(dismiss).toHaveBeenCalledTimes(1);
@@ -151,17 +231,42 @@ describe('Toast Component', () => {
         sendNotification({ type: 'info', title: 'Heads up', children: 'ok', onClose: jest.fn() });
       });
 
-      const closeButton = await screen.findByRole('button', { name: 'Sulge' });
+      const closeButton = await screen.findByRole('button', { name: 'Sulge: Heads up' });
       const toastElement = container.querySelector('.Toastify__toast') as HTMLElement;
 
       fireEvent.focusIn(toastElement);
       expect(pause).toHaveBeenCalledTimes(1);
+      expect(pause).toHaveBeenCalledWith({ id: toastElement.id });
 
       fireEvent.focusOut(toastElement, { relatedTarget: closeButton });
       expect(play).not.toHaveBeenCalled();
 
       fireEvent.focusOut(closeButton, { relatedTarget: document.body });
       expect(play).toHaveBeenCalledTimes(1);
+    });
+
+    test('pauses again when the timer is resumed while focus is still in the toast', async () => {
+      const pause = jest.spyOn(toast, 'pause');
+      const { container } = renderContainer();
+
+      act(() => {
+        sendNotification({ type: 'info', title: 'Heads up', children: 'ok' }, { autoClose: 5000 });
+      });
+
+      await screen.findByText('Heads up');
+      const toastElement = container.querySelector('.Toastify__toast') as HTMLElement;
+
+      act(() => {
+        fireEvent.focusIn(toastElement);
+      });
+      const pausesAfterFocus = pause.mock.calls.length;
+
+      // What react-toastify does on mouse leave and when the enter animation ends.
+      act(() => {
+        toast.play({ id: toastElement.id });
+      });
+
+      expect(pause.mock.calls.length).toBeGreaterThan(pausesAfterFocus);
     });
   });
 
