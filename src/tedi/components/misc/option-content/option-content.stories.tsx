@@ -420,9 +420,25 @@ const TREES = [
   treeRows([HEALTH_TREE, { label: 'Kontaktandmed', children: ['Telefon', 'E-post', 'Aadress'] }]),
 ];
 
+/** A radio list with its own selection, so lists shown side by side stay independent. */
+const RadioMenu = ({ options, divided, width }: { options: string[]; divided: boolean; width?: number }) => {
+  const [selected, setSelected] = useState(options[0]);
+
+  return (
+    <Menu divided={divided} width={width}>
+      {options.map((option, i) => (
+        <DropdownItem key={option} index={i} closeOnSelect={false} onClick={() => setSelected(option)}>
+          <OptionContent type="radio" selected={selected === option}>
+            <OptionContent.Label>{option}</OptionContent.Label>
+          </OptionContent>
+        </DropdownItem>
+      ))}
+    </Menu>
+  );
+};
+
 const TypeTable = () => {
   const [checked, setChecked] = useState<string[]>(['Tartu']);
-  const [city, setCity] = useState('Tallinn');
   const [access, setAccess] = useState(ACCESS_OPTIONS[0][0]);
 
   const isChecked = (key: string) => checked.includes(key);
@@ -459,15 +475,7 @@ const TypeTable = () => {
   ]);
 
   const radios = (divided: boolean) => (
-    <Menu key={String(divided)} divided={divided}>
-      {['Tallinn', 'Tartu', 'Elva', 'Rakvere'].map((option, i) => (
-        <DropdownItem key={option} index={i} closeOnSelect={false} onClick={() => setCity(option)}>
-          <OptionContent type="radio" selected={city === option}>
-            <OptionContent.Label>{option}</OptionContent.Label>
-          </OptionContent>
-        </DropdownItem>
-      ))}
-    </Menu>
+    <RadioMenu key={String(divided)} options={['Tallinn', 'Tartu', 'Elva', 'Rakvere']} divided={divided} />
   );
 
   return (
@@ -606,29 +614,15 @@ export const Type: Story = {
   render: () => <TypeTable />,
 };
 
-const DividerTable = () => {
-  const [city, setCity] = useState('Tallinn');
-
-  return (
-    <StoryTable
-      heading="Divided"
-      rows={[false, true].map((divided) => ({
-        label: divided ? 'True' : 'False',
-        content: (
-          <Menu divided={divided} width={437}>
-            {['Tallinn', 'Tartu'].map((option, i) => (
-              <DropdownItem key={option} index={i} closeOnSelect={false} onClick={() => setCity(option)}>
-                <OptionContent type="radio" selected={city === option}>
-                  <OptionContent.Label>{option}</OptionContent.Label>
-                </OptionContent>
-              </DropdownItem>
-            ))}
-          </Menu>
-        ),
-      }))}
-    />
-  );
-};
+const DividerTable = () => (
+  <StoryTable
+    heading="Divided"
+    rows={[false, true].map((divided) => ({
+      label: divided ? 'True' : 'False',
+      content: <RadioMenu options={['Tallinn', 'Tartu']} divided={divided} width={437} />,
+    }))}
+  />
+);
 
 /**
  * `divided` on the dropdown draws a line below each item but the last.
@@ -829,7 +823,7 @@ export const UsageExample: Story = {
       <div style={usageBox}>
         <Dropdown>
           <Dropdown.Trigger>
-            <Button visualType="secondary" icon="add">
+            <Button visualType="secondary" icon="add" showTooltip>
               Lisa
             </Button>
           </Dropdown.Trigger>
@@ -848,7 +842,7 @@ export const UsageExample: Story = {
       <div style={usageBox}>
         <Dropdown>
           <Dropdown.Trigger>
-            <Button visualType="secondary" icon="more_vert">
+            <Button visualType="secondary" icon="more_vert" showTooltip>
               Rohkem toiminguid
             </Button>
           </Dropdown.Trigger>

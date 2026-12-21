@@ -6,19 +6,17 @@ import {
   getSubcomponentProps,
   subcomponentArgTypes,
 } from '../../../../../.storybook/subcomponent-controls';
-import { isBreakpointBelow, useBreakpoint } from '../../../helpers/hooks/use-breakpoint';
 import { useLabels } from '../../../providers/label-provider';
 import { Icon } from '../../base/icon/icon';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
+import { Filter } from '../../filter/filter/filter';
 import Checkbox from '../../form/checkbox/checkbox';
 import Radio from '../../form/radio/radio';
-import { RadioGroup } from '../../form/radio/radio-group/radio-group';
 import { Search } from '../../form/search/search';
 import { Col, Row } from '../../layout/grid';
 import { OptionContent } from '../../misc/option-content/option-content';
 import Separator from '../../misc/separator/separator';
-import { StatusBadge } from '../../tags/status-badge/status-badge';
 import { Tag } from '../../tags/tag/tag';
 import { Sheet } from '../sheet/sheet';
 import { Dropdown, DropdownProps } from './dropdown';
@@ -140,6 +138,10 @@ const STORY_TABLE_CSS = `
   width: 12.5rem;
 }
 
+.story-table--short-labels thead th:first-child {
+  width: 9rem;
+}
+
 .story-table tbody th,
 .story-table tbody td {
   padding: var(--table-data-padding-y) var(--table-data-padding-x);
@@ -200,10 +202,10 @@ const STORY_TABLE_CSS = `
 }
 `;
 
-const StoryTableBox = ({ children }: { children: React.ReactNode }) => (
+const StoryTableBox = ({ children, shortLabels }: { children: React.ReactNode; shortLabels?: boolean }) => (
   <div className="story-table-box">
     <style>{STORY_TABLE_CSS}</style>
-    <table className="story-table">{children}</table>
+    <table className={shortLabels ? 'story-table story-table--short-labels' : 'story-table'}>{children}</table>
   </div>
 );
 
@@ -215,7 +217,7 @@ const StoryTableBox = ({ children }: { children: React.ReactNode }) => (
 export const Position: Story = {
   parameters: { chromatic: { disableSnapshot: true } },
   render: () => (
-    <StoryTableBox>
+    <StoryTableBox shortLabels>
       <thead>
         <tr>
           <th scope="col">Position</th>
@@ -449,7 +451,7 @@ const TypeTable = () => {
         <TypeRow label="Action default">
           <Dropdown>
             <Dropdown.Trigger>
-              <Button visualType="secondary" icon="add">
+              <Button visualType="secondary" icon="add" showTooltip>
                 Lisa
               </Button>
             </Dropdown.Trigger>
@@ -821,14 +823,175 @@ export const Type: Story = {
   render: () => <TypeTable />,
 };
 
+const CREATE_ACTIONS = ['Loo kontakt', 'Loo rakendus', 'Loo arve'];
+
+// Dropdown items cannot render outside a dropdown, so the sheet rows are buttons styled like items.
+// The class is the consumer's to define, so "Show code" shows the same rule.
+const CREATE_ACTIONS_CSS = `
+.create-actions {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.create-actions__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: var(--dropdown-item-padding-y) var(--dropdown-item-padding-x);
+  font: inherit;
+  color: var(--dropdown-item-default-text);
+  text-align: start;
+  cursor: pointer;
+  background: var(--dropdown-item-default-background);
+  border: 0;
+}
+
+.create-actions__item:hover {
+  color: var(--dropdown-item-hover-text);
+  background: var(--dropdown-item-hover-background);
+}
+`;
+
+// "Show code" snippet: the story shows both modes at once, this shows how to switch between them.
+const RESPONSIVENESS_SOURCE = `import './create-actions.css';
+
+const actions = ['Loo kontakt', 'Loo rakendus', 'Loo arve'];
+
+const CreateActions = () => {
+  const isMobile = isBreakpointBelow(useBreakpoint(), 'md');
+  const trigger = (
+    <Button visualType="secondary" icon="add" showTooltip>
+      Lisa
+    </Button>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet>
+        <Sheet.Trigger>{trigger}</Sheet.Trigger>
+        <Sheet.Content>
+          <Sheet.Header title="Lisategevused" variant="default" />
+          <Sheet.Body padding="none">
+            <ul className="create-actions">
+              {actions.map((action) => (
+                <li key={action}>
+                  <Sheet.Closer>
+                    <button type="button" className="create-actions__item">
+                      {action}
+                    </button>
+                  </Sheet.Closer>
+                </li>
+              ))}
+            </ul>
+          </Sheet.Body>
+        </Sheet.Content>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Dropdown>
+      <Dropdown.Trigger>{trigger}</Dropdown.Trigger>
+      <Dropdown.Content>
+        {actions.map((action, i) => (
+          <Dropdown.Item key={action} index={i}>
+            {action}
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Content>
+    </Dropdown>
+  );
+};
+
+/* create-actions.css */
+${CREATE_ACTIONS_CSS.trim()}`;
+
+/**
+ * Below `md` the trigger and the items grow to touch size on their own. Dropdown has no sheet mode: to show
+ * the items in a `Sheet` on small screens, as the Mobile row does, pick the component with `useBreakpoint`
+ * (see "Show code").
+ */
+export const Responsiveness: Story = {
+  parameters: {
+    chromatic: { disableSnapshot: true },
+    docs: { source: { language: 'tsx', code: RESPONSIVENESS_SOURCE } },
+  },
+  render: () => {
+    const trigger = (
+      <Button visualType="secondary" icon="add" showTooltip>
+        Lisa
+      </Button>
+    );
+
+    return (
+      <>
+        <style>{CREATE_ACTIONS_CSS}</style>
+        <StoryTableBox>
+          <thead>
+            <tr>
+              <th scope="col">Mode</th>
+              <th scope="col">Component</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">
+                <Tag color="secondary">Desktop</Tag>
+              </th>
+              <td>
+                <Dropdown>
+                  <Dropdown.Trigger>{trigger}</Dropdown.Trigger>
+                  <Dropdown.Content>
+                    {CREATE_ACTIONS.map((action, i) => (
+                      <Dropdown.Item key={action} index={i}>
+                        {action}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Content>
+                </Dropdown>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">
+                <Tag color="secondary">Mobile</Tag>
+              </th>
+              <td>
+                <Sheet>
+                  <Sheet.Trigger>{trigger}</Sheet.Trigger>
+                  <Sheet.Content>
+                    <Sheet.Header title="Lisategevused" variant="default" />
+                    <Sheet.Body padding="none">
+                      <ul className="create-actions">
+                        {CREATE_ACTIONS.map((action) => (
+                          <li key={action}>
+                            <Sheet.Closer>
+                              <button type="button" className="create-actions__item">
+                                {action}
+                              </button>
+                            </Sheet.Closer>
+                          </li>
+                        ))}
+                      </ul>
+                    </Sheet.Body>
+                  </Sheet.Content>
+                </Sheet>
+              </td>
+            </tr>
+          </tbody>
+        </StoryTableBox>
+      </>
+    );
+  },
+};
+
 type FilterChoice = { label: string; value: string };
 
 type FilterConfig = {
   label: string;
   options: FilterChoice[];
   defaultSelected: string[];
-  searchable?: boolean;
-  footer?: string;
 };
 
 const FILTERS: FilterConfig[] = [
@@ -859,19 +1022,6 @@ const FILTERS: FilterConfig[] = [
     ],
     defaultSelected: [],
   },
-  {
-    label: 'Raviasutus',
-    options: [
-      { label: 'Fertilitas', value: 'fertilitas' },
-      { label: 'Ida-Tallinna Keskhaigla', value: 'itk' },
-      { label: 'Lääne-Tallinna Keskhaigla', value: 'ltkh' },
-      { label: 'Põhja-Eesti Regionaalhaigla', value: 'perh' },
-      { label: 'Tallinna Lastehaigla', value: 'lastehaigla' },
-    ],
-    defaultSelected: ['perh', 'lastehaigla'],
-    searchable: true,
-    footer: 'Lisa asutus',
-  },
 ];
 
 /**
@@ -892,83 +1042,6 @@ const SearchStatus = ({ query, count }: { query: string; count: number }) => {
           </div>
         ))}
     </div>
-  );
-};
-
-const FilterDropdown = ({ label, options, defaultSelected, searchable, footer }: FilterConfig) => {
-  const [selected, setSelected] = React.useState(defaultSelected);
-  const [query, setQuery] = React.useState('');
-  const id = `filter-${label.toLowerCase()}`;
-
-  const visible = options.filter((option) => option.label.toLowerCase().includes(query.trim().toLowerCase()));
-  const allSelected = visible.length > 0 && visible.every((option) => selected.includes(option.value));
-  const someSelected = visible.some((option) => selected.includes(option.value));
-  const offset = searchable ? 1 : 0;
-
-  const toggle = (value: string) => (_value: string, checked: boolean) => {
-    setSelected((prev) => (checked ? [...prev, value] : prev.filter((v) => v !== value)));
-  };
-
-  const toggleAll = (_value: string, checked: boolean) => {
-    const values = visible.map((option) => option.value);
-    setSelected((prev) =>
-      checked ? [...prev.filter((v) => !values.includes(v)), ...values] : prev.filter((v) => !values.includes(v))
-    );
-  };
-
-  return (
-    <Dropdown width={searchable ? 300 : undefined} maxHeight={searchable ? '12rem' : undefined}>
-      <Dropdown.Trigger>
-        <Button visualType="secondary" size="small" iconRight={{ name: 'arrow_drop_down', filled: true }}>
-          <span className="flex align-items-center gap-1">
-            {label}
-            {selected.length > 0 && <StatusBadge color="brand">{String(selected.length)}</StatusBadge>}
-          </span>
-        </Button>
-      </Dropdown.Trigger>
-
-      <Dropdown.Content>
-        {searchable && (
-          <Dropdown.Header>
-            <Search id={`${id}-search`} label={`Otsi: ${label}`} hideLabel value={query} onChange={setQuery} />
-            <SearchStatus query={query} count={visible.length} />
-          </Dropdown.Header>
-        )}
-        {searchable && visible.length > 0 && (
-          <Dropdown.Item index={0}>
-            <Checkbox
-              id={`${id}-all`}
-              label="Vali kõik"
-              value="all"
-              checked={allSelected}
-              indeterminate={someSelected && !allSelected}
-              onChange={toggleAll}
-              name=""
-            />
-          </Dropdown.Item>
-        )}
-        {searchable && visible.length > 0 && <Dropdown.Separator />}
-        {visible.map((option, i) => (
-          <Dropdown.Item key={option.value} index={i + offset}>
-            <Checkbox
-              id={`${id}-${option.value}`}
-              label={option.label}
-              value={option.value}
-              checked={selected.includes(option.value)}
-              onChange={toggle(option.value)}
-              name=""
-            />
-          </Dropdown.Item>
-        ))}
-        {footer && (
-          <Dropdown.Footer>
-            <Button visualType="secondary" size="small" iconLeft="add" fullWidth>
-              {footer}
-            </Button>
-          </Dropdown.Footer>
-        )}
-      </Dropdown.Content>
-    </Dropdown>
   );
 };
 
@@ -1043,15 +1116,11 @@ const usageBox: React.CSSProperties = {
 /**
  * Dropdowns in context.
  *
- * - **Filters**: a row of filters, each a `Dropdown` with checkbox items. The last one adds a search field in
- *   `Dropdown.Header`, "Vali kõik" above a separator, a `maxHeight` and a `Dropdown.Footer` action. For a real
- *   filter bar, use `Filter` (see Filter → Examples).
+ * - **Filters**: a row of `Filter` components, which build their panels on the dropdown.
  * - **Search with footer**: a search field in `Dropdown.Header` sits above the items, outside the menu, so the
  *   field keeps its own semantics and gets focus when the user opens the dropdown. ArrowDown moves to the first
- *   item and ArrowUp on the first item comes back.
- *
- * Both announce the search result in a `role="status"` region under the search field: the number of results for
- * screen readers only, and a visible "Tulemusi ei leitud" when nothing matches.
+ *   item and ArrowUp on the first item comes back. A `role="status"` region under the field announces the search
+ *   result: the number of results for screen readers only, and a visible "Tulemusi ei leitud" when nothing matches.
  */
 export const UsageExample: Story = {
   name: 'Usage example',
@@ -1061,7 +1130,14 @@ export const UsageExample: Story = {
       <div style={usageBox}>
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((filter) => (
-            <FilterDropdown key={filter.label} {...filter} />
+            <Filter
+              key={filter.label}
+              text={filter.label}
+              variant="secondary"
+              multiselect
+              options={filter.options}
+              defaultSelectedValues={filter.defaultSelected}
+            />
           ))}
         </div>
       </div>
@@ -1072,69 +1148,6 @@ export const UsageExample: Story = {
       </div>
     </div>
   ),
-};
-
-const SORT_OPTIONS = ['Uuemad ees', 'Vanemad ees', 'Taotluse nimi A–Ü', 'Taotluse nimi Ü–A'];
-
-/**
- * Dropdown has no mobile mode of its own. To show the choices in a `Sheet` on small screens, pick the
- * component with `useBreakpoint` and render the options as a `RadioGroup` in the sheet. Choosing an
- * option closes the sheet. Resize the canvas below `md` to see the sheet.
- */
-export const MobileSheet: Story = {
-  name: 'Mobile sheet',
-  parameters: { chromatic: { disableSnapshot: true } },
-  render: function MobileSheetStory() {
-    const [sort, setSort] = React.useState(SORT_OPTIONS[0]);
-    const [sheetOpen, setSheetOpen] = React.useState(false);
-    const isMobile = isBreakpointBelow(useBreakpoint(), 'md');
-
-    const trigger = (
-      <Button visualType="link" iconRight="expand_more">
-        Sorteeri: {sort}
-      </Button>
-    );
-
-    if (isMobile) {
-      return (
-        <Sheet open={sheetOpen} onToggle={setSheetOpen}>
-          <Sheet.Trigger>{trigger}</Sheet.Trigger>
-          <Sheet.Content>
-            <Sheet.Header title="Sorteeri" variant="default" />
-            <Sheet.Body>
-              <RadioGroup
-                label="Sorteeri"
-                hideLabel
-                name="mobile-sheet-sort"
-                value={sort}
-                onChange={(value) => {
-                  setSort(value);
-                  setSheetOpen(false);
-                }}
-              >
-                {SORT_OPTIONS.map((option, i) => (
-                  <Radio key={option} id={`mobile-sheet-sort-${i}`} value={option} label={option} />
-                ))}
-              </RadioGroup>
-            </Sheet.Body>
-          </Sheet.Content>
-        </Sheet>
-      );
-    }
-
-    return (
-      <Dropdown>
-        <Dropdown.Trigger>{trigger}</Dropdown.Trigger>
-        <Dropdown.Content>
-          {SORT_OPTIONS.map((option, i) => (
-            <Dropdown.Item key={option} index={i} active={sort === option} onClick={() => setSort(option)}>
-              {option}
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Content>
-      </Dropdown>
-    );
-  },
 };
 
 /**

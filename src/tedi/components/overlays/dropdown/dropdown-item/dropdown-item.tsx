@@ -48,8 +48,7 @@ export type DropdownItemProps = {
    */
   index?: number;
   /**
-   * Nesting level; each level indents the item by `--dropdown-item-indent` (32px), or by 1rem in a
-   * `tree` dropdown.
+   * Nesting level; each level indents the item by 1rem.
    *
    * @default 0
    */

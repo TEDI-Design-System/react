@@ -192,8 +192,7 @@ files. This is the part of this document worth maintaining by hand.
   open from its first render takes no focus at all), and ArrowDown / ArrowUp move between it and the
   first item. `Dropdown.Group` takes a `label` that is shown as the title and names the group; item
   `index` values keep counting across groups.
-- **`Dropdown.Item` `indent` is a nesting level, not a length.** Each level adds 32px; in
-  `variant="tree"` each level is 1rem, because the connector branch takes the rest. A `Checkbox` /
+- **`Dropdown.Item` `indent` is a nesting level, not a length.** Each level adds 1rem. A `Checkbox` /
   `Radio` child becomes the menu item itself (`menuitemcheckbox` / `menuitemradio`) and keeps the
   dropdown open when toggled, so don't add `asChild` or `closeOnSelect={false}` for it.
 - **`TableOfContents`'s `scrollActiveIntoView` needs a scroll container to do anything.** It keeps

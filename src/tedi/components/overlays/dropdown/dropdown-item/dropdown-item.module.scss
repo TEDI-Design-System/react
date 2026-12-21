@@ -115,7 +115,7 @@
       outline: var(--tedi-borders-02) solid transparent;
       outline-offset: calc(-1 * var(--tedi-borders-02));
       box-shadow: inset 0 0 0 var(--tedi-borders-02) var(--general-effect-colors-focus-outset-outer-shadow),
-        inset 0 0 0 var(--tedi-borders-03) var(--general-effect-colors-focus-outset-inner-shadow);
+        inset 0 0 0 var(--tedi-borders-04) var(--general-effect-colors-focus-outset-inner-shadow);
     }
   }
 
@@ -127,16 +127,10 @@
 
   &--indent {
     // TODO: replace with `var(--dropdown-item-indent)` once core PR #189 is released.
-    --_tedi-dropdown-indent-step: var(--tedi-dimensions-14);
+    --_tedi-dropdown-indent-step: var(--tedi-dimensions-10);
     --dropdown-indent: calc(var(--dropdown-indent-level) * var(--_tedi-dropdown-indent-step));
 
     padding-left: calc(var(--dropdown-indent) + var(--dropdown-item-padding-x));
-
-    // The tree's branch takes part of the offset, so its levels are narrower
-    &.tedi-dropdown__item--tree-item,
-    &.tedi-dropdown__item--tree-parent {
-      --_tedi-dropdown-indent-step: 1rem;
-    }
 
     &.tedi-dropdown__item--tree-item {
       padding-left: calc(var(--dropdown-item-padding-x) + var(--_tedi-dropdown-tree-branch) + var(--dropdown-indent));
