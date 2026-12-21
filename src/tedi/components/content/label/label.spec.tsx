@@ -51,6 +51,32 @@ describe('Label component', () => {
     expect(label).toHaveClass('custom-class');
   });
 
+  it('does not hide the label by default', () => {
+    render(
+      <>
+        <Label htmlFor="input">Label</Label>
+        <input id="input" />
+      </>
+    );
+    expect(screen.getByText('Label')).not.toHaveClass('tedi-label--visually-hidden');
+  });
+
+  it.each([
+    [true, 'tedi-label--visually-hidden'],
+    ['reserve-space', 'tedi-label--reserve-space'],
+  ] as const)('applies the class for visuallyHidden=%s and keeps the input named', (visuallyHidden, className) => {
+    render(
+      <>
+        <Label htmlFor="input" visuallyHidden={visuallyHidden}>
+          Label
+        </Label>
+        <input id="input" />
+      </>
+    );
+    expect(screen.getByText('Label')).toHaveClass(className);
+    expect(screen.getByRole('textbox', { name: 'Label' })).toBeInTheDocument();
+  });
+
   it('handles breakpoint props correctly for isBold', () => {
     (useBreakpointProps as jest.Mock).mockReturnValue({
       getCurrentBreakpointProps: jest.fn(() => ({
@@ -73,6 +99,31 @@ describe('Label component', () => {
     const { container } = render(<Label>Label</Label>);
     const label = container.querySelector('.tedi-label');
     expect(label).toHaveClass('tedi-label--small');
+  });
+
+  it('applies a single text modifier class', () => {
+    const { container } = render(<Label modifiers="nowrap">Label</Label>);
+    const label = container.querySelector('.tedi-label');
+    expect(label).toHaveClass('text-nowrap');
+  });
+
+  it('applies multiple text modifier classes', () => {
+    const { container } = render(<Label modifiers={['break-word', 'uppercase']}>Label</Label>);
+    const label = container.querySelector('.tedi-label');
+    expect(label).toHaveClass('text-break-word');
+    expect(label).toHaveClass('text-uppercase');
+  });
+
+  it('handles breakpoint props correctly for modifiers', () => {
+    (useBreakpointProps as jest.Mock).mockReturnValue({
+      getCurrentBreakpointProps: jest.fn(() => ({
+        modifiers: 'nowrap',
+      })),
+    });
+
+    const { container } = render(<Label>Label</Label>);
+    const label = container.querySelector('.tedi-label');
+    expect(label).toHaveClass('text-nowrap');
   });
 
   it('renders required symbol when required is true', () => {

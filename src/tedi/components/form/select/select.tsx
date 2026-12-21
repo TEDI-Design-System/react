@@ -14,11 +14,13 @@ import ReactSelect, {
 import AsyncSelect from 'react-select/async';
 
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
 import { useLabels } from '../../../../tedi/providers/label-provider';
+import { usePortalRoot } from '../../../providers/style-provider/style-provider';
 import { UnknownType } from '../../../types/commonTypes';
 import { TextProps } from '../../base/typography/text/text';
+import { Label } from '../../content/label/label';
 import { TagEllipsis } from '../../tags/tag/tag';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import { useOptionalInputGroup } from '../input-group/input-group';
 import inputGroupStyles from '../input-group/input-group.module.scss';
 import {
@@ -54,7 +56,7 @@ declare module 'react-select/dist/declarations/src/Select' {
   }
 }
 
-export interface SelectProps extends Omit<FormLabelProps, 'id' | 'label'> {
+export interface SelectProps extends Omit<FormFieldLabelProps, 'id' | 'label'> {
   /**
    * Unique HTML id for the input. Also used as react-select's `instanceId` for SSR-stable internal IDs.
    * When omitted, falls back to the surrounding `InputGroup`'s id or a generated `useId()`.
@@ -138,6 +140,12 @@ export interface SelectProps extends Omit<FormLabelProps, 'id' | 'label'> {
    * valid visual state.
    */
   helper?: FeedbackTextProps;
+  /**
+   * Space-separated ids of elements rendered outside the select (for example the
+   * application's own error message) that describe the combobox. Listed before the
+   * helper id.
+   */
+  'aria-describedby'?: string;
   /**
    * Visual size variant.
    * - omit — default (40px tall).
@@ -288,6 +296,12 @@ export interface SelectProps extends Omit<FormLabelProps, 'id' | 'label'> {
    * leave this prop unset.
    */
   isClearIndicatorVisible?: boolean;
+  /**
+   * Show the clear (×) button only while the control is hovered or focused, instead of whenever a
+   * value is selected. Requires `isClearIndicatorVisible`.
+   * @default false
+   */
+  showClearOnInteraction?: boolean;
   /**
    * Allow filtering the option list by typing. Set to `false` for a pure
    * dropdown with no search input (e.g. color/icon pickers).
@@ -447,6 +461,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       className,
       hideLabel = false,
       helper,
+      'aria-describedby': ariaDescribedBy,
       placeholder,
       invalid,
       valid,
@@ -466,6 +481,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       autoFocus = false,
       isClearable = true,
       isClearIndicatorVisible = false,
+      showClearOnInteraction = false,
       isSearchable = true,
       openKeyboardOnTouch = true,
       menuIsOpen,
@@ -481,6 +497,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       showRadioButtons = false,
       renderWithoutLabel,
       tooltip,
+      labelProps,
       classNames,
     } = props;
     const inputGroup = useOptionalInputGroup?.();
@@ -489,7 +506,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     const resolvedId = props.id ?? inputGroup?.inputId ?? generatedId;
 
     // The visible <label> that names the combobox is rendered either by Select
-    // itself (own FormLabel, targeting `${resolvedId}-input`) or, when nested in
+    // itself (own Label, targeting `${resolvedId}-input`) or, when nested in
     // a labeled InputGroup, by the group (targeting `inputGroup.inputId`). The
     // focusable input must own whichever id the label's `htmlFor` points at, and
     // react-select's container needs a *different* id so the two never collide.
@@ -497,13 +514,41 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     const containerId = shouldHideLabel ? `${resolvedId}-container` : resolvedId;
 
     const helperId = helper ? helper?.id ?? `${resolvedId}-helper` : undefined;
+    const describedBy =
+      [...new Set([...(ariaDescribedBy?.split(/\s+/) ?? []), helperId].filter(Boolean))].join(' ') || undefined;
     const element = React.useRef<SelectInstance<ISelectOption, boolean, IGroupedOptions<ISelectOption>> | null>(null);
+    const portalRoot = usePortalRoot();
     const { getLabel } = useLabels();
 
     React.useImperativeHandle(
       ref,
       () => element.current as SelectInstance<ISelectOption, boolean, IGroupedOptions<ISelectOption>>
     );
+
+    // Gives react-select's document `touchend` handler the control or menu from the composed path when the tap
+    // was inside one, so taps inside a shadow root (or a shadow root within an option) count as inside the select.
+    React.useEffect(() => {
+      const instance = element.current as {
+        onTouchEnd?: (event: TouchEvent) => void;
+        controlRef?: HTMLElement | null;
+        menuListRef?: HTMLElement | null;
+      } | null;
+      const originalTouchEnd = instance?.onTouchEnd;
+
+      if (!instance || !originalTouchEnd) return undefined;
+
+      const handleTouchEnd = (event: TouchEvent) => {
+        const path = event.composedPath?.() ?? [event.target];
+        const target = path.find((node) => node === instance.controlRef || node === instance.menuListRef) ?? path[0];
+
+        originalTouchEnd.call(instance, { target } as unknown as TouchEvent);
+      };
+
+      document.removeEventListener('touchend', originalTouchEnd, false);
+      document.addEventListener('touchend', handleTouchEnd, false);
+
+      return () => document.removeEventListener('touchend', handleTouchEnd, false);
+    }, [async]);
 
     // Touch-only keyboard deferral (see `openKeyboardOnTouch`). Tapping the field
     // to *open* it suppresses the soft keyboard (`inputMode="none"`); tapping the
@@ -741,7 +786,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           exitKeyboardMode={exitKeyboardMode}
           onKeyDown={handleSelectKeyDown}
           id={containerId}
-          aria-describedby={helperId}
+          aria-describedby={describedBy}
           autoFocus={autoFocus}
           ref={element}
           instanceId={resolvedId}
@@ -767,7 +812,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           components={customComponents}
           isDisabled={disabled}
           isSearchable={isSearchable}
-          menuIsOpen={menuIsOpen}
+          menuIsOpen={portalRoot === null ? false : menuIsOpen}
           openMenuOnFocus={openMenuOnFocus}
           openMenuOnClick={openMenuOnClick}
           tabSelectsValue={tabSelectsValue}
@@ -784,8 +829,8 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           menuPlacement="auto"
           inputIsHidden={inputIsHidden}
           required={required}
-          menuPortalTarget={document.body}
-          menuPosition="absolute"
+          menuPortalTarget={portalRoot === undefined ? document.body : portalRoot}
+          menuPosition={portalRoot ? 'fixed' : 'absolute'}
           classNames={(() => {
             const merged: Record<string, (state: UnknownType) => string> = {};
             if (classNames) {
@@ -827,6 +872,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       { [styles[`tedi-select--${size}`]]: size },
       { [styles[`tedi-select--tags-${tagsDirection}`]]: tagsDirection },
       { [styles['tedi-select--searchable']]: isSearchable },
+      { [styles['tedi-select--clear-on-interaction']]: isClearIndicatorVisible && showClearOnInteraction },
       { [styles['tedi-select--disabled']]: disabled }
     );
 
@@ -834,15 +880,17 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       <div data-name="select" className={SelectBEM} onPointerDownCapture={handlePointerDownCapture}>
         <div className={styles['tedi-select__inner']}>
           {!shouldHideLabel && (
-            <FormLabel
-              id={`${resolvedId}-input`}
-              label={label}
+            <Label
+              {...labelProps}
+              as={renderWithoutLabel ? 'span' : 'label'}
+              htmlFor={`${resolvedId}-input`}
               required={required}
-              hideLabel={hideLabel}
-              size={size}
-              renderWithoutLabel={renderWithoutLabel}
+              visuallyHidden={toVisuallyHidden(hideLabel)}
+              isSmall={size === 'small'}
               tooltip={tooltip}
-            />
+            >
+              {label}
+            </Label>
           )}
           {renderReactSelect()}
         </div>

@@ -8,14 +8,23 @@
     border-end-end-radius: 0;
   }
 
-  [class*='tedi-text-group--list'][class*='tedi-text-group--horizontal'] > [class*='tedi-text-group__row'] {
-    gap: var(--layout-grid-gutters-08);
-  }
-
   &__header {
     display: flex;
-    gap: var(--layout-grid-gutters-16);
+    gap: var(--layout-grid-gutters-08);
     align-items: center;
+  }
+
+  // A checkbox without a visible label adds no spacing of its own; the header gap follows it.
+  &__header > [data-name='check'] {
+    --form-checkbox-radio-inner-spacing: 0;
+  }
+
+  &__header-main {
+    display: flex;
+    flex: 1;
+    gap: var(--layout-grid-gutters-12);
+    align-items: center;
+    min-width: 0;
   }
 
   &__header--select-title [data-name='check'] {
@@ -30,34 +39,13 @@
     font: inherit;
   }
 
-  &__toggle {
-    @include mixins.button-reset;
-
+  &__collapse-row {
     display: flex;
+    flex: 1;
     gap: var(--layout-grid-gutters-16);
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    text-align: left;
+    min-width: 0;
     cursor: pointer;
-
-    &:focus-visible {
-      outline: var(--tedi-borders-02) solid var(--general-border-brand);
-      outline-offset: 2px;
-      border-radius: var(--table-radius);
-    }
-
-    &:hover .tedi-table-card__chevron {
-      color: var(--link-primary-hover);
-    }
-
-    &:active .tedi-table-card__chevron {
-      color: var(--link-primary-active);
-    }
-
-    &:focus-visible .tedi-table-card__chevron {
-      color: var(--link-primary-focus);
-    }
   }
 
   &__title-group {
@@ -78,17 +66,6 @@
     }
   }
 
-  &__chevron {
-    display: inline-flex;
-    flex-shrink: 0;
-    color: var(--link-primary-default);
-    transition: color 0.2s ease-in-out, transform 0.2s ease-in-out;
-
-    &--open {
-      transform: rotate(-180deg);
-    }
-  }
-
   &__end-slot {
     flex-shrink: 0;
   }
@@ -98,5 +75,29 @@
     gap: var(--layout-grid-gutters-08);
     align-items: center;
     justify-content: space-between;
+  }
+}
+
+.tedi-table-card-stack {
+  display: flex;
+  flex-direction: column;
+
+  // The card above draws the shared border.
+  > .tedi-table-card:not(:nth-child(1 of .tedi-table-card)) {
+    border-block-start: 0;
+
+    &,
+    > * {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+  }
+
+  > .tedi-table-card:not(:nth-last-child(1 of .tedi-table-card)) {
+    &,
+    > * {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
   }
 }

@@ -5,8 +5,9 @@ import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
+import { Label } from '../../content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../feedback-text/feedback-text';
-import { FormLabel, FormLabelProps } from '../form-label/form-label';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import styles from './number-field.module.scss';
 
 type TDirection = 'increment' | 'decrement';
@@ -36,7 +37,7 @@ type NumberFieldBreakpointProps = {
   input?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
-export interface NumberFieldProps extends BreakpointSupport<NumberFieldBreakpointProps>, FormLabelProps {
+export interface NumberFieldProps extends BreakpointSupport<NumberFieldBreakpointProps>, FormFieldLabelProps {
   /**
    * Initial value of the input field.
    */
@@ -97,6 +98,7 @@ export const NumberField = (props: NumberFieldProps) => {
     id,
     label,
     hideLabel,
+    labelProps,
     required,
     className,
     size,
@@ -196,11 +198,11 @@ export const NumberField = (props: NumberFieldProps) => {
   useEffect(() => {
     if (prevValueRef.current !== currentValue) {
       if (!isFocusedRef.current && currentValue !== undefined) {
-        announce(getLabel('numberField.quantityUpdated', currentValue));
+        announce(getLabel('numberField.quantityUpdated', currentValue, suffix));
       }
       prevValueRef.current = currentValue;
     }
-  }, [currentValue, announce, getLabel]);
+  }, [currentValue, suffix, announce, getLabel]);
 
   const roundValue = (currentValue: number) => {
     return decimalPlaces !== undefined ? parseFloat(currentValue.toFixed(decimalPlaces)) : currentValue;
@@ -271,10 +273,7 @@ export const NumberField = (props: NumberFieldProps) => {
       [styles['tedi-number-field__button--disabled']]: isOnOrOutOfBounds || disabled,
     });
 
-    // Include the field's name so the button is self-describing out of context,
-    // e.g. "Decrease Label by 1" rather than a bare "Decrease by 1".
-    const fieldName = typeof label === 'string' ? label : undefined;
-    const changeValue = getLabel(`numberField.${direction}`, step, fieldName);
+    const changeValue = getLabel(`numberField.${direction}`, step);
 
     return (
       <Button
@@ -341,7 +340,15 @@ export const NumberField = (props: NumberFieldProps) => {
 
   return (
     <div data-name="number-field" className={className}>
-      <FormLabel id={resolvedId} label={label} required={required} hideLabel={hideLabel} size={size} />
+      <Label
+        {...labelProps}
+        htmlFor={resolvedId}
+        required={required}
+        visuallyHidden={toVisuallyHidden(hideLabel)}
+        isSmall={size === 'small'}
+      >
+        {label}
+      </Label>
       <div className={NumberFieldBem}>
         {renderButton('decrement')}
         {renderInputElement()}

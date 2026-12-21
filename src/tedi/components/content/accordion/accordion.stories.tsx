@@ -6,6 +6,7 @@ import {
   getSubcomponentProps,
   subcomponentArgTypes,
 } from '../../../../../.storybook/subcomponent-controls';
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { useBreakpointProps } from '../../../helpers';
 import { Icon } from '../../base/icon/icon';
 import { Heading } from '../../base/typography/heading/heading';
@@ -13,9 +14,11 @@ import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
 import { Checkbox } from '../../form/checkbox/checkbox';
 import TextField from '../../form/textfield/textfield';
+import { VerticalSpacing } from '../../layout/vertical-spacing';
 import Separator from '../../misc/separator/separator';
 import { Link } from '../../navigation/link/link';
 import { StatusBadge } from '../../tags/status-badge/status-badge';
+import { CardBackground } from '../card/utility';
 import { Accordion, AccordionProps } from './accordion';
 import { AccordionItemProps } from './accordion-item/accordion-item';
 import { AccordionItemContentProps } from './accordion-item-content/accordion-item-content';
@@ -36,6 +39,7 @@ export default {
     controls: {
       exclude: ['sm', 'md', 'lg', 'xl', 'xxl'],
     },
+    chromatic: { disableSnapshot: true },
   },
   argTypes: {
     children: {
@@ -82,6 +86,23 @@ export default {
     },
   },
 } as Meta;
+
+const backgroundColors: CardBackground[] = [
+  'primary',
+  'secondary',
+  'tertiary',
+  'brand-primary',
+  'brand-secondary',
+  'brand-tertiary',
+  'brand-quaternary',
+  'accent',
+  'success-primary',
+  'warning-primary',
+  'danger-primary',
+];
+
+const backgroundColorsContent =
+  'Hooldajatoetust saab taotleda inimene, kes hooldab puudega pereliiget. Taotluse menetlemine võtab kuni 30 päeva ja otsuse saadame sinu e-posti aadressile.';
 
 const contentExample = (
   <>
@@ -196,7 +217,6 @@ export const Default: StoryObj = {
     header__showDefaultExpandAction: true,
     header__expandActionPosition: 'end',
     header__expandActionArrowType: 'default',
-    header__expandActionInverted: false,
     header__expandActionUnderline: false,
   },
   parameters: {
@@ -206,8 +226,8 @@ export const Default: StoryObj = {
  The accordion item is composed of three parts:
 
 - \`Accordion.Item\`: owns the item's state (\`expanded\`) and the inputs shared by header and content (\`selected\`, \`showIconCard\`, \`defaultExpanded\`).
-- \`Accordion.Item.Header\`: owns header appearance and interaction (\`titleLayout\`, \`headerClickable\`, expand labels, \`headerClass\`, slot props for badges/actions/etc).
-- \`Accordion.Item.Content\`: owns content styling (\`contentClass\`) and the collapsible body.
+- \`Accordion.Item.Header\`: owns header appearance and interaction (\`titleLayout\`, \`headerClickable\`, expand labels, \`headerClass\`, \`backgroundColor\`, slot props for badges/actions/etc).
+- \`Accordion.Item.Content\`: owns content styling (\`contentClass\`, \`backgroundColor\`) and the collapsible body.
 
 | Slot prop | Description |
 |----------|------------|
@@ -263,7 +283,7 @@ export const Variants: StoryObj = {
           <Accordion.Item>
             <Accordion.Item.Header
               title="Pealkiri"
-              beforeTitle={<Icon name="account_circle" color="brand" background="brand-secondary" size={16} />}
+              beforeTitle={<Icon name="account_circle" color="brand" backgroundColor="brand-secondary" size={16} />}
             />
             <Accordion.Item.Content>{contentExample}</Accordion.Item.Content>
           </Accordion.Item>
@@ -706,7 +726,7 @@ export const Customized: StoryObj = {
               <Accordion.Item.Header
                 title="Pealkiri"
                 titleLayout="fill"
-                beforeTitle={<Icon name="account_circle" color="brand" background="brand-secondary" size={16} />}
+                beforeTitle={<Icon name="account_circle" color="brand" backgroundColor="brand-secondary" size={16} />}
                 afterTitle={<StatusBadge color="neutral">Uus</StatusBadge>}
               />
               <Accordion.Item.Content>{contentExample}</Accordion.Item.Content>
@@ -801,6 +821,7 @@ export const Customized: StoryObj = {
 };
 
 export const AccordionBehavior: StoryObj = {
+  parameters: { visualTest: false },
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-grid-gutters-16)' }}>
       <Heading element="h4" modifiers="h4">
@@ -836,6 +857,27 @@ export const AccordionBehavior: StoryObj = {
   ),
 };
 
+export const BackgroundColors: StoryObj = {
+  parameters: {
+    controls: { disable: true },
+    a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } },
+  },
+  render: () => (
+    <Accordion allowMultiple defaultExpanded>
+      {backgroundColors.map((color) => (
+        <Accordion.Item key={color}>
+          <Accordion.Item.Header backgroundColor={color} title="Hooldajatoetus" />
+          <Accordion.Item.Content backgroundColor={color}>{backgroundColorsContent}</Accordion.Item.Content>
+        </Accordion.Item>
+      ))}
+      <Accordion.Item>
+        <Accordion.Item.Header backgroundColor="brand-primary" title="Hooldajatoetus" />
+        <Accordion.Item.Content backgroundColor="primary">{backgroundColorsContent}</Accordion.Item.Content>
+      </Accordion.Item>
+    </Accordion>
+  ),
+};
+
 export const Disabled: StoryObj = {
   parameters: {
     docs: {
@@ -868,7 +910,7 @@ hasn't met yet (incomplete prerequisites, missing permissions, etc.).
 
         .accordion-steps .step-number--disabled {
           border-color: var(--stepper-step-disabled-border);
-          background: var(--stepper-step-disabled-bg);
+          background: var(--stepper-step-disabled-background);
         }
 
         .accordion-steps .step-body {
@@ -958,6 +1000,7 @@ hasn't met yet (incomplete prerequisites, missing permissions, etc.).
 
 export const HashDeepLinking: StoryObj = {
   parameters: {
+    visualTest: false,
     docs: {
       description: {
         story: `
@@ -1014,6 +1057,7 @@ is a no-op for items relying on the auto-generated React id.
 
 export const SemanticHeadings: StoryObj = {
   parameters: {
+    visualTest: false,
     docs: {
       description: {
         story: `
@@ -1075,5 +1119,38 @@ but the rendered look matches the surrounding accordion items exactly.
         </Accordion.Item>
       </Accordion>
     </section>
+  ),
+};
+
+const visualTestStories: { label: string; story: StoryObj }[] = [
+  { label: 'Default', story: Default },
+  { label: 'Variants', story: Variants },
+  { label: 'Action types', story: ActionTypes },
+  { label: 'With icon card', story: WithIconCard },
+  { label: 'Customized', story: Customized },
+  { label: 'Background colors', story: BackgroundColors },
+  { label: 'Disabled', story: Disabled },
+];
+
+/** Chromatic snapshot for Accordion: add every new visual variant here too. */
+export const VisualTest: StoryObj = {
+  tags: ['!dev', '!autodocs'],
+  parameters: {
+    chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS },
+    a11y: {
+      config: {
+        rules: [{ id: 'landmark-unique', enabled: false }],
+      },
+    },
+  },
+  render: () => (
+    <VerticalSpacing size={2}>
+      {visualTestStories.map(({ label, story }) => (
+        <VerticalSpacing size={0.5} key={label}>
+          <Text modifiers="bold">{label}</Text>
+          <VisualTestStory story={story} />
+        </VerticalSpacing>
+      ))}
+    </VerticalSpacing>
   ),
 };

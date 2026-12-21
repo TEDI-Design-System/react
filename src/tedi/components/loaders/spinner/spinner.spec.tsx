@@ -43,6 +43,22 @@ describe('Spinner component with breakpoint support', () => {
     expect(spinner).toHaveClass('tedi-spinner--absolute');
   });
 
+  it.each([
+    [8, 1],
+    [12, 1.5],
+    [16, 2],
+    [24, 2.5],
+    [48, 4],
+  ] as const)('draws a %spx spinner with a %spx stroke', (size, strokePx) => {
+    const { container } = render(<Spinner size={size} />);
+    const circle = container.querySelector('circle');
+    const strokeWidth = Number(circle?.getAttribute('stroke-width'));
+    const r = Number(circle?.getAttribute('r'));
+
+    expect((strokeWidth * size) / 44).toBeCloseTo(strokePx);
+    expect(r + strokeWidth / 2).toBeCloseTo(22);
+  });
+
   it('is exposed to screen readers via accessible name', () => {
     const { getByRole, getByText } = render(<Spinner label="Loading..." />);
     const spinner = getByRole('status');

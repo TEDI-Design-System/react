@@ -1,3 +1,5 @@
+@use '@tedi-design-system/core/mixins';
+
 .tedi-label {
   display: inline;
   align-items: center;
@@ -20,17 +22,29 @@
     line-height: var(--body-bold-line-height);
   }
 
+  &--visually-hidden {
+    @include mixins.visually-hidden;
+  }
+
+  &--reserve-space {
+    display: block;
+    min-height: 1lh;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   &__required {
     margin-left: var(--content-label-inner-spacing-x);
     color: var(--form-general-feedback-error-border);
   }
 
   &__info {
-    margin-left: var(--layout-grid-gutters-08);
+    display: inline-flex;
+    margin-left: var(--content-label-inner-spacing-x);
+    vertical-align: top;
   }
 }
 
 .tedi-label__wrapper {
-  display: inline-flex;
-  align-items: center;
+  display: inline;
 }

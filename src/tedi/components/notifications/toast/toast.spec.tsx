@@ -1,176 +1,181 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast, ToastContainerProps } from 'react-toastify';
 
-import { sendNotification } from './toast';
+import { LabelProvider } from '../../../providers/label-provider';
+import { sendNotification, ToastContainer } from './toast';
 
 import 'react-toastify/dist/ReactToastify.css';
 
+const liveRegionSelector = '[role="alert"], [role="status"], [aria-live]:not([aria-live="off"])';
+
+const renderContainer = (props?: ToastContainerProps) =>
+  render(
+    <LabelProvider locale="et">
+      <ToastContainer {...props} />
+    </LabelProvider>
+  );
+
 describe('Toast Component', () => {
-  test('renders a toast notification when sendNotification is called', async () => {
-    render(<ToastContainer />);
-
-    act(() => {
-      toast('Default Toast Message');
+  describe('announcements', () => {
+    afterEach(() => {
+      act(() => {
+        toast.dismiss();
+      });
     });
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
-      expect(screen.getByText('Default Toast Message')).toBeInTheDocument();
-    });
-  });
+    test.each(['alert', 'status'] as const)(
+      'exposes only title and message in a single %s live region',
+      async (role) => {
+        const { container } = renderContainer();
 
-  test('closes the toast notification when close button is clicked', async () => {
-    render(<ToastContainer />);
+        act(() => {
+          sendNotification({ title: 'Saved', children: 'Changes stored', role, onClose: jest.fn() });
+        });
 
-    act(() => {
-      toast('Default Toast');
-    });
+        const closeButton = await screen.findByRole('button', { name: 'Sulge' });
+        const liveRegions = container.querySelectorAll(liveRegionSelector);
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
-    });
+        expect(liveRegions).toHaveLength(1);
+        expect(liveRegions[0]).toHaveAttribute('role', role);
+        expect(liveRegions[0]).toHaveTextContent('Saved');
+        expect(liveRegions[0]).toHaveTextContent('Changes stored');
+        expect(closeButton.closest(liveRegionSelector)).toBeNull();
+      }
+    );
 
-    const closeButton = screen.getByRole('button', { name: 'close' });
-    act(() => {
-      fireEvent.click(closeButton);
-    });
+    test('keeps a custom action outside the live region', async () => {
+      const { container } = renderContainer();
 
-    await waitFor(() => {
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    });
-  });
-});
+      act(() => {
+        sendNotification({ title: 'Saved', children: 'Changes stored', action: <button>Undo</button> });
+      });
 
-describe('sendNotification', () => {
-  afterEach(() => {
-    act(() => {
-      toast.dismiss();
-    });
-    jest.restoreAllMocks();
-  });
+      const action = await screen.findByRole('button', { name: 'Undo' });
 
-  test('renders the title and body through the Alert', async () => {
-    render(<ToastContainer />);
-
-    act(() => {
-      sendNotification({ type: 'success', title: 'Saved', children: 'Everything worked' });
+      expect(container.querySelectorAll(liveRegionSelector)).toHaveLength(1);
+      expect(action.closest(liveRegionSelector)).toBeNull();
     });
 
-    await waitFor(() => {
-      expect(screen.getByText('Saved')).toBeInTheDocument();
-      expect(screen.getByText('Everything worked')).toBeInTheDocument();
+    test('renders the toast wrapper as a focusable group instead of a live region', async () => {
+      const { container } = renderContainer();
+
+      act(() => {
+        sendNotification({ title: 'Saved', children: 'Changes stored' });
+      });
+
+      await screen.findByText('Saved');
+
+      expect(container.querySelector('section.Toastify')).toHaveAttribute('aria-live', 'off');
+      expect(container.querySelector('.Toastify__toast')).toHaveAttribute('role', 'group');
+      expect(container.querySelector('.Toastify__toast')).toHaveAttribute('tabindex', '0');
     });
-  });
 
-  test('renders the inner alert as presentational so it is not a competing live region', async () => {
-    render(<ToastContainer />);
+    test('keeps toasts sent through toast() as a group, not a live region', async () => {
+      const { container } = renderContainer();
 
-    act(() => {
-      sendNotification({ type: 'success', title: 'Saved', children: 'ok' });
-    });
+      act(() => {
+        toast('Plain toast');
+      });
 
-    await waitFor(() => {
-      const alert = document.querySelector('[data-name="toast"]');
-      expect(alert).toHaveAttribute('role', 'none');
-      expect(alert).not.toHaveAttribute('aria-live');
+      await screen.findByText('Plain toast');
+
+      expect(container.querySelector('.Toastify__toast')).toHaveAttribute('role', 'group');
+      expect(container.querySelectorAll(liveRegionSelector)).toHaveLength(0);
     });
   });
 
-  test('maps a non-danger severity to a polite status region', async () => {
-    render(<ToastContainer />);
-
-    act(() => {
-      sendNotification({ type: 'info', title: 'Heads up', children: 'text' });
+  describe('default role', () => {
+    afterEach(() => {
+      act(() => {
+        toast.dismiss();
+      });
     });
 
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toBeInTheDocument();
-    });
-  });
+    test.each([
+      ['danger', 'alert'],
+      ['success', 'status'],
+      ['info', 'status'],
+      ['warning', 'status'],
+    ] as const)('announces a %s toast as %s', async (type, role) => {
+      renderContainer();
 
-  test('maps a danger severity to an assertive alert region', async () => {
-    render(<ToastContainer />);
+      act(() => {
+        sendNotification({ type, title: 'Title', children: 'Message' });
+      });
 
-    act(() => {
-      sendNotification({ type: 'danger', title: 'Error', children: 'text' });
-    });
-
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
-    });
-  });
-
-  test('lets an explicit role prop override the severity mapping', async () => {
-    render(<ToastContainer />);
-
-    act(() => {
-      sendNotification({ type: 'danger', title: 'Error', children: 'text', role: 'status' });
+      expect(await screen.findByRole(role)).toHaveTextContent('Message');
     });
 
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toBeInTheDocument();
+    test('lets an explicit role override the severity mapping', async () => {
+      renderContainer();
+
+      act(() => {
+        sendNotification({ type: 'danger', title: 'Title', children: 'Message', role: 'status' });
+      });
+
+      expect(await screen.findByRole('status')).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 
-  test('calls the consumer onClose and dismisses the toast when closed', async () => {
-    const onClose = jest.fn();
-    render(<ToastContainer />);
-
-    act(() => {
-      sendNotification({ type: 'success', title: 'Saved', children: 'ok', onClose });
+  describe('closing and pausing', () => {
+    afterEach(() => {
+      act(() => {
+        toast.dismiss();
+      });
+      jest.restoreAllMocks();
     });
 
-    const closeButton = await screen.findByRole('button', { name: 'close' });
-    act(() => {
-      fireEvent.click(closeButton);
+    test('calls the consumer onClose and dismisses the toast when closed', async () => {
+      const onClose = jest.fn();
+      const dismiss = jest.spyOn(toast, 'dismiss');
+      renderContainer();
+
+      act(() => {
+        sendNotification({ type: 'success', title: 'Saved', children: 'ok', onClose });
+      });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Sulge' }));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(dismiss).toHaveBeenCalledTimes(1);
     });
 
-    expect(onClose).toHaveBeenCalledTimes(1);
-    await waitFor(() => {
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    });
-  });
+    test('pauses the timer while focus is in the toast and resumes when it leaves', async () => {
+      const pause = jest.spyOn(toast, 'pause');
+      const play = jest.spyOn(toast, 'play');
+      const { container } = renderContainer();
 
-  test('takes the toast container out of the tab order so it is not focusable itself', async () => {
-    render(<ToastContainer />);
+      act(() => {
+        sendNotification({ type: 'info', title: 'Heads up', children: 'ok', onClose: jest.fn() });
+      });
 
-    act(() => {
-      sendNotification({ type: 'info', title: 'Heads up', children: 'ok' });
-    });
+      const closeButton = await screen.findByRole('button', { name: 'Sulge' });
+      const toastElement = container.querySelector('.Toastify__toast') as HTMLElement;
 
-    await waitFor(() => {
-      const container = document.querySelector('.Toastify__toast');
-      expect(container).not.toBeNull();
-      expect(container).toHaveAttribute('tabindex', '-1');
-    });
-  });
+      fireEvent.focusIn(toastElement);
+      expect(pause).toHaveBeenCalledTimes(1);
 
-  test('pauses the timer on keyboard focus and resumes when focus leaves the toast', async () => {
-    const pauseSpy = jest.spyOn(toast, 'pause');
-    const playSpy = jest.spyOn(toast, 'play');
-    render(<ToastContainer />);
+      fireEvent.focusOut(toastElement, { relatedTarget: closeButton });
+      expect(play).not.toHaveBeenCalled();
 
-    act(() => {
-      sendNotification({ type: 'info', title: 'Heads up', children: 'ok' });
-    });
-
-    const closeButton = await screen.findByRole('button', { name: 'close' });
-
-    act(() => {
-      fireEvent.focusIn(closeButton);
-    });
-    expect(pauseSpy).toHaveBeenCalled();
-
-    act(() => {
-      fireEvent.focusOut(closeButton, { relatedTarget: closeButton.parentElement });
-    });
-    const playCallsWhileInside = playSpy.mock.calls.length;
-
-    act(() => {
       fireEvent.focusOut(closeButton, { relatedTarget: document.body });
+      expect(play).toHaveBeenCalledTimes(1);
     });
-    expect(playSpy.mock.calls.length).toBeGreaterThan(playCallsWhileInside);
+  });
+
+  describe('container label', () => {
+    test('names the container region with the translated label', () => {
+      renderContainer();
+
+      expect(screen.getByRole('region', { name: 'Teavitused' })).toBeInTheDocument();
+    });
+
+    test('lets a consumer aria-label override the translated label', () => {
+      renderContainer({ 'aria-label': 'Custom' });
+
+      expect(screen.getByRole('region', { name: 'Custom' })).toBeInTheDocument();
+    });
   });
 });

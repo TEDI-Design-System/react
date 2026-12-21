@@ -2,7 +2,6 @@ import {
   autoUpdate,
   flip,
   FloatingFocusManager,
-  FloatingPortal,
   offset,
   shift,
   useClick,
@@ -22,6 +21,7 @@ import {
   useBreakpointProps,
 } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
+import { StylePortal } from '../../../providers/style-provider/style-portal';
 import { UnknownType } from '../../../types/commonTypes';
 import { Dropdown } from '../../overlays/dropdown';
 import type { ModalContentProps } from '../../overlays/modal/modal-content/modal-content';
@@ -79,6 +79,11 @@ export interface TimeFieldProps extends BreakpointSupport<TimeFieldBreakpointPro
    * Label for the input field. Used for accessibility.
    */
   label: string;
+  /**
+   * Props forwarded to the field's label (e.g. `{ modifiers: 'nowrap' }` to control
+   * how a long label wraps). Breakpoint keys are supported for responsive wrapping.
+   */
+  labelProps?: TextFieldProps['labelProps'];
   /**
    * Current value of the time field (controlled).
    */
@@ -161,6 +166,7 @@ export const TimeField: React.FC<TimeFieldProps> = (props) => {
   const {
     id,
     label,
+    labelProps,
     value,
     defaultValue,
     onChange,
@@ -307,6 +313,7 @@ export const TimeField: React.FC<TimeFieldProps> = (props) => {
     ...(inputProps as TextFieldProps),
     id,
     label,
+    labelProps: labelProps ?? (inputProps as TextFieldProps)?.labelProps,
     value: currentValue,
     placeholder,
     readOnly: readOnly || (!shouldUseNativePicker && isInputTrigger),
@@ -404,7 +411,7 @@ export const TimeField: React.FC<TimeFieldProps> = (props) => {
       )}
 
       {!shouldUseNativePicker && showPicker && !disabled && !useModalPicker && (
-        <FloatingPortal>
+        <StylePortal>
           {open && (
             <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
               <div
@@ -431,7 +438,7 @@ export const TimeField: React.FC<TimeFieldProps> = (props) => {
               </div>
             </FloatingFocusManager>
           )}
-        </FloatingPortal>
+        </StylePortal>
       )}
     </>
   );

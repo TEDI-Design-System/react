@@ -137,6 +137,29 @@ describe('TableCard', () => {
       expect(screen.getByRole('button', { name: 'Broneering 22.03' })).toBeInTheDocument();
     });
 
+    it('names the toggle from a JSX title via aria-labelledby (not the generic open/close label)', () => {
+      render(<TableCard rows={rows} collapsible title={<span>Broneering 22.03</span>} />);
+      expect(screen.getByRole('button', { name: 'Broneering 22.03' })).toBeInTheDocument();
+    });
+
+    it.each(['button', 'combobox', 'link'])(
+      'does not toggle when an element with role %s in the end slot is clicked',
+      (role) => {
+        render(<TableCard rows={rows} title="Hambaarst" collapsible endSlot={<div role={role}>Valik</div>} />);
+
+        fireEvent.click(screen.getByText('Valik'));
+        expect(screen.getByRole('button', { name: /Hambaarst/ })).toHaveAttribute('aria-expanded', 'true');
+      }
+    );
+
+    it('uses the small collapse button for the plain arrow and the default size for the secondary one', () => {
+      const { rerender } = render(<TableCard rows={rows} title="Hambaarst" collapsible />);
+      expect(screen.getByRole('button', { name: /Hambaarst/ })).toHaveClass('tedi-collapse-button--small');
+
+      rerender(<TableCard rows={rows} title="Hambaarst" collapsible arrowType="secondary" />);
+      expect(screen.getByRole('button', { name: /Hambaarst/ })).not.toHaveClass('tedi-collapse-button--small');
+    });
+
     it('respects controlled `open` and calls onOpenChange without self-toggling', () => {
       const onOpenChange = jest.fn();
       render(
@@ -189,6 +212,12 @@ describe('TableCard', () => {
       fireEvent.click(checkbox);
       expect(checkbox).toBeChecked();
       expect(onSelectedChange).toHaveBeenCalledWith(true);
+    });
+
+    it('does not draw a separator under the header', () => {
+      render(<TableCard rows={rows} title="Anna Tamm" selectable />);
+      const header = screen.getByRole('checkbox', { name: 'Anna Tamm' }).closest('[data-name="card-content"]');
+      expect(header).not.toHaveClass('tedi-card__content--separator');
     });
 
     it('falls back to selectionLabel for the checkbox name when there is no title', () => {

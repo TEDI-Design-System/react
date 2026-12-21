@@ -38,15 +38,20 @@ describe('MapButton', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('blocks onClick and marks busy while loading', () => {
+  it('blocks onClick and exposes the loading state while loading', () => {
     const onClick = jest.fn();
-    render(
+    const { rerender } = render(<MapButton onClick={onClick}>Text</MapButton>);
+    const btn = screen.getByRole('button', { name: 'Text' });
+
+    rerender(
       <MapButton isLoading onClick={onClick}>
         Text
       </MapButton>
     );
-    const btn = screen.getByRole('button');
-    expect(btn).toHaveAttribute('aria-busy', 'true');
+    expect(btn).toHaveAttribute('aria-disabled', 'true');
+    // The spinner is decorative: no name change and no live region of its own.
+    expect(btn).toHaveAccessibleName('Text');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     fireEvent.click(btn);
     expect(onClick).not.toHaveBeenCalled();
   });

@@ -2,7 +2,6 @@ import {
   autoUpdate,
   flip,
   FloatingFocusManager,
-  FloatingPortal,
   offset,
   shift,
   size,
@@ -18,6 +17,7 @@ import { et } from 'react-day-picker/locale';
 
 import { BreakpointSupport, isBreakpointBelow, useBreakpoint, useBreakpointProps } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
+import { StylePortal } from '../../../providers/style-provider/style-portal';
 import { UnknownType } from '../../../types/commonTypes';
 import { Button } from '../../buttons/button/button';
 import { Calendar } from '../../content/calendar/calendar';
@@ -117,6 +117,11 @@ export interface DateTimeFieldProps extends BreakpointSupport<DateTimeFieldBreak
    * Field label. Required for accessibility.
    */
   label: string;
+  /**
+   * Props forwarded to the field's label (e.g. `{ modifiers: 'nowrap' }` to control
+   * how a long label wraps). Breakpoint keys are supported for responsive wrapping.
+   */
+  labelProps?: TextFieldProps['labelProps'];
   /**
    * Placeholder shown in the input when no value is selected.
    */
@@ -309,6 +314,7 @@ export const DateTimeField = React.forwardRef<TextFieldForwardRef, DateTimeField
   const {
     id,
     label,
+    labelProps,
     placeholder,
     className,
     value,
@@ -733,6 +739,7 @@ export const DateTimeField = React.forwardRef<TextFieldForwardRef, DateTimeField
     ...(inputProps as TextFieldProps),
     id,
     label,
+    labelProps: labelProps ?? (inputProps as TextFieldProps)?.labelProps,
     value: useNative ? formatNativeValue(singleValue) : inputText,
     placeholder,
     readOnly: readOnly || (!useNative && !!availableTimes && !!currentValue),
@@ -761,7 +768,7 @@ export const DateTimeField = React.forwardRef<TextFieldForwardRef, DateTimeField
       </div>
 
       {!useNative && (
-        <FloatingPortal>
+        <StylePortal>
           {open && !disabled && (
             <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
               <div
@@ -837,7 +844,7 @@ export const DateTimeField = React.forwardRef<TextFieldForwardRef, DateTimeField
               </div>
             </FloatingFocusManager>
           )}
-        </FloatingPortal>
+        </StylePortal>
       )}
     </>
   );

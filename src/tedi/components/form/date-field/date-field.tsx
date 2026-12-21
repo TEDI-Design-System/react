@@ -2,7 +2,6 @@ import {
   autoUpdate,
   flip,
   FloatingFocusManager,
-  FloatingPortal,
   offset,
   shift,
   size,
@@ -25,6 +24,7 @@ import {
   useBreakpointProps,
 } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
+import { StylePortal } from '../../../providers/style-provider/style-portal';
 import { UnknownType } from '../../../types/commonTypes';
 import { Calendar, DayStatusFn } from '../../content/calendar/calendar';
 import type { ModalContentProps } from '../../overlays/modal/modal-content/modal-content';
@@ -94,6 +94,11 @@ export interface DateFieldProps
    * Field label. Required for accessibility.
    */
   label: string;
+  /**
+   * Props forwarded to the field's label (e.g. `{ modifiers: 'nowrap' }` to control
+   * how a long label wraps). Breakpoint keys are supported for responsive wrapping.
+   */
+  labelProps?: TextFieldProps['labelProps'];
   /**
    * Determines the selection mode of the calendar.
    * - `'single'` (default) – only one date can be selected. The `selected` prop should be a `Date` object or `undefined`.
@@ -363,6 +368,7 @@ export const DateField = React.forwardRef<TextFieldForwardRef, DateFieldProps>((
     id,
     mode = 'single',
     label,
+    labelProps,
     selected,
     onSelect,
     disabled,
@@ -859,6 +865,7 @@ export const DateField = React.forwardRef<TextFieldForwardRef, DateFieldProps>((
             ref={multiValueRef}
             id={id}
             label={label}
+            labelProps={labelProps ?? (inputProps as MultiValueFieldProps)?.labelProps}
             tagsDirection={tagsDirection}
             values={formattedDatesWithIds.map((item) => item.label)}
             icon="calendar_today"
@@ -886,6 +893,7 @@ export const DateField = React.forwardRef<TextFieldForwardRef, DateFieldProps>((
             ref={setTextFieldRef}
             id={id}
             label={label}
+            labelProps={labelProps ?? (inputProps as TextFieldProps)?.labelProps}
             readOnly={readOnly}
             value={shouldUseNativePicker ? nativeValue : inputValue}
             placeholder={placeholder}
@@ -965,7 +973,7 @@ export const DateField = React.forwardRef<TextFieldForwardRef, DateFieldProps>((
       )}
 
       {enableCalendar && !shouldUseNativePicker && !useModalPicker && (
-        <FloatingPortal>
+        <StylePortal>
           {open && (
             <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
               <div
@@ -1013,7 +1021,7 @@ export const DateField = React.forwardRef<TextFieldForwardRef, DateFieldProps>((
               </div>
             </FloatingFocusManager>
           )}
-        </FloatingPortal>
+        </StylePortal>
       )}
     </>
   );

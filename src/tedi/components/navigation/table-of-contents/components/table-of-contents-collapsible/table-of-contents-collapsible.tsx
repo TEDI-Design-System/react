@@ -13,14 +13,16 @@ import {
 } from '../../table-of-contents';
 import styles from '../../table-of-contents.module.scss';
 import { TableOfContentsList } from '../table-of-contents-list/table-of-contents-list';
+import { useSheetSwipe } from './use-sheet-swipe';
 
 export interface TableOfContentsCollapsibleProps
   extends Pick<
     TableOfContentsProps,
-    'children' | 'heading' | 'ariaLabel' | 'activeId' | 'numbered' | 'bordered' | 'defaultOpen' | 'className'
+    'children' | 'heading' | 'ariaLabel' | 'activeId' | 'numbered' | 'divided' | 'defaultOpen' | 'className'
   > {
   /**
-   * Pin the bar to the bottom of the viewport. Set `false` to render it inline.
+   * Pin the bar to the bottom of the viewport. Set `false` to render it inline,
+   * e.g. at the bottom of a full-height layout.
    * @default true
    */
   sticky?: boolean;
@@ -45,7 +47,7 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
     ariaLabel,
     activeId,
     numbered = false,
-    bordered = false,
+    divided = false,
     defaultOpen = true,
     sticky = true,
     hideOnScroll = false,
@@ -55,6 +57,8 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
+
+  const { barRef, onPointerDown } = useSheetSwipe(open, setOpen, listElement);
 
   useEffect(() => {
     if (!hideOnScroll || !sticky) {
@@ -97,7 +101,7 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
   }, [open, listElement]);
 
   const resolvedHeading = heading === undefined ? getLabel('table-of-contents.title') : heading;
-  const title = resolvedHeading ?? getLabel('table-of-contents.title');
+  const title = resolvedHeading || getLabel('table-of-contents.title');
   const navLabel = ariaLabel || title;
 
   const nodes = useMemo(() => childrenToNodes(children), [children]);
@@ -109,44 +113,46 @@ export const TableOfContentsCollapsible = (props: TableOfContentsCollapsibleProp
 
   return (
     <TableOfContentsContext.Provider value={contextValue}>
-      <div
-        className={cn(
-          styles['tedi-table-of-contents__bar'],
-          {
-            [styles['tedi-table-of-contents__bar--static']]: !sticky,
-            [styles['tedi-table-of-contents__bar--hidden']]: hidden && !open,
-          },
-          className
-        )}
-      >
-        <Text modifiers="bold" className={styles['tedi-table-of-contents__bar-title']}>
-          {title}
-        </Text>
-        <CollapseButton open={open} onOpenChange={setOpen} underline={false} aria-haspopup="dialog" />
-      </div>
-
-      <Sheet
-        open={open}
-        onToggle={setOpen}
-        ariaLabel={title}
-        className={styles['tedi-table-of-contents__sheet']}
-        header={
-          <div className={styles['tedi-table-of-contents__sheet-header']}>
-            <Text modifiers="bold" className={styles['tedi-table-of-contents__bar-title']}>
-              {title}
-            </Text>
-            <CollapseButton open={open} onOpenChange={setOpen} underline={false} />
-          </div>
-        }
-      >
+      <Sheet open={open} onToggle={setOpen}>
         <div
-          ref={setListElement}
-          className={cn(styles['tedi-table-of-contents'], {
-            [styles['tedi-table-of-contents--bordered']]: bordered,
-          })}
+          ref={barRef}
+          onPointerDown={onPointerDown}
+          className={cn(
+            styles['tedi-table-of-contents__bar'],
+            {
+              [styles['tedi-table-of-contents__bar--static']]: !sticky,
+              [styles['tedi-table-of-contents__bar--hidden']]: hidden && !open,
+              [styles['tedi-table-of-contents__bar--open']]: open,
+              [styles['tedi-table-of-contents__bar--covered']]: !!listElement,
+            },
+            className
+          )}
         >
-          <TableOfContentsList nodes={nodes} heading={null} />
+          <Text modifiers="h6" className={styles['tedi-table-of-contents__bar-title']}>
+            {title}
+          </Text>
+          <Sheet.Trigger>
+            <CollapseButton open={open} expandDirection="up" underline={false} />
+          </Sheet.Trigger>
         </div>
+        <Sheet.Content className={styles['tedi-table-of-contents__panel']}>
+          <Sheet.Header
+            title={title}
+            variant="default"
+            closeButton={false}
+            actions={<CollapseButton open={open} onOpenChange={setOpen} expandDirection="up" underline={false} />}
+          />
+          <Sheet.Body padding="none" className={styles['tedi-table-of-contents__body']}>
+            <div
+              ref={setListElement}
+              className={cn(styles['tedi-table-of-contents'], styles['tedi-table-of-contents__sheet'], {
+                [styles['tedi-table-of-contents--divided']]: divided,
+              })}
+            >
+              <TableOfContentsList nodes={nodes} heading={null} />
+            </div>
+          </Sheet.Body>
+        </Sheet.Content>
       </Sheet>
     </TableOfContentsContext.Provider>
   );

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties, ReactNode } from 'react';
 
+import { VISUAL_TEST_VIEWPORTS, VisualTestStory } from '../../../../../.storybook/visual-test-story';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
 import { Collapse } from '../../content/collapse/collapse';
@@ -11,7 +12,7 @@ import Separator from '../separator/separator';
 import { Timeline } from './timeline';
 
 /**
- * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.60.78?node-id=11335-186480&m=dev" target="_blank">Figma ↗</a><br/>
+ * <a href="https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?m=dev&node-id=25945-119670" target="_blank">Figma ↗</a><br/>
  * <a href="https://www.tedi.ee/1ee8444b7/p/27208b-timeline" target="_blank">Zeroheight ↗</a>
  */
 const meta: Meta<typeof Timeline> = {
@@ -25,8 +26,9 @@ const meta: Meta<typeof Timeline> = {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-READY-2.60.78?node-id=11335-186480&m=dev',
+      url: 'https://www.figma.com/design/jWiRIXhHRxwVdMSimKX2FF/TEDI-Ready-2.114.107?m=dev&node-id=25945-119670',
     },
+    chromatic: { disableSnapshot: true },
   },
   argTypes: {
     activeIndex: { control: 'number' },
@@ -426,5 +428,36 @@ export const TimelineCard: Story = {
         </Collapse>
       </Timeline.Item>
     </Timeline>
+  ),
+};
+
+const visualTestStories: { label: string; story: Story }[] = [
+  { label: 'Default', story: Default },
+  { label: 'Position', story: Position },
+  { label: 'Title only', story: TitleOnly },
+  { label: 'With description', story: WithDescription },
+  { label: 'Custom text color', story: CustomTextColor },
+  { label: 'With info tooltip', story: WithInfoTooltip },
+  { label: 'Without title', story: WithoutTitle },
+  { label: 'With action', story: WithAction },
+  { label: 'With date', story: WithDate },
+  { label: 'With date description', story: WithDateDescription },
+  { label: 'Example', story: Example },
+  { label: 'Timeline card', story: TimelineCard },
+];
+
+/** Chromatic snapshot for Timeline: add every new visual variant here too. */
+export const VisualTest: Story = {
+  tags: ['!dev', '!autodocs'],
+  parameters: { chromatic: { disableSnapshot: false, viewports: VISUAL_TEST_VIEWPORTS } },
+  render: () => (
+    <VerticalSpacing size={2}>
+      {visualTestStories.map(({ label, story }) => (
+        <VerticalSpacing size={0.5} key={label}>
+          <Text modifiers="bold">{label}</Text>
+          <VisualTestStory story={story} component={Timeline} />
+        </VerticalSpacing>
+      ))}
+    </VerticalSpacing>
   ),
 };

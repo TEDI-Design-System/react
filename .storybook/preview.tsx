@@ -1,15 +1,19 @@
 import { Controls, Description, Primary, Stories, Subtitle, Title } from '@storybook/addon-docs/blocks';
 import { Preview, StoryContext } from '@storybook/react-vite';
 
-import StorybookDecorator from './storybook-decorator';
+import { freezeDateInChromatic } from './fixed-date';
+import StorybookDecorator, { hasOwnStorybookDecorator } from './storybook-decorator';
 
 import '../src/tedi/styles/index.scss';
 import '../src/community/styles/index.scss';
+import '../node_modules/@tedi-design-system/core/icons/_all.scss';
 import '../node_modules/@tedi-design-system/core/tedi-storybook-styles.scss';
 
 import { PrintingProvider } from '../src/tedi/providers/printing-provider';
 import { ThemeProvider } from '../src/tedi/providers/theme-provider/theme-provider';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+freezeDateInChromatic();
 
 export const globalTypes = {
   theme: {
@@ -19,17 +23,47 @@ export const globalTypes = {
     toolbar: {
       icon: 'paintbrush',
       items: [
-        { value: 'default', title: 'Default' },
-        { value: 'dark', title: 'Dark' },
+        { value: 'default', title: 'Light mode (default)' },
+        { value: 'dark', title: 'Dark mode' },
       ],
       showName: true,
     },
   },
 };
 
+type StoryTheme = 'default' | 'dark';
+
+// A story shown in a frame inside another story page (docs `inline: false`, a framed story) has no toolbar of its
+// own, so it follows the theme of the page around it.
+const outerThemeRoot = ((): HTMLElement | null => {
+  try {
+    const outer = window.parent === window ? null : window.parent.document;
+
+    return outer?.getElementById('storybook-root') ? outer.documentElement : null;
+  } catch {
+    return null;
+  }
+})();
+
+const readTheme = (root: HTMLElement | null): StoryTheme | undefined => {
+  if (!root) return undefined;
+  if (root.classList.contains('tedi-theme--dark')) return 'dark';
+  return root.classList.contains('tedi-theme--default') ? 'default' : undefined;
+};
+
 export const decorators: Preview['decorators'] = [
   (Story: React.ComponentType, context: StoryContext) => {
-    const theme = (context.globals.theme || 'default') as 'default' | 'dark';
+    const [outerTheme, setOuterTheme] = useState(() => readTheme(outerThemeRoot));
+    const theme = outerTheme ?? ((context.globals.theme || 'default') as StoryTheme);
+
+    useEffect(() => {
+      if (!outerThemeRoot) return;
+
+      const observer = new MutationObserver(() => setOuterTheme(readTheme(outerThemeRoot)));
+
+      observer.observe(outerThemeRoot, { attributes: true, attributeFilter: ['class'] });
+      return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
       // The dark surface itself is applied via CSS in preview-head.html, keyed
@@ -41,7 +75,7 @@ export const decorators: Preview['decorators'] = [
     return (
       <ThemeProvider theme={theme}>
         <PrintingProvider>
-          {context.componentId === 'components-labelprovider' ? (
+          {hasOwnStorybookDecorator(context.title) ? (
             <Story />
           ) : (
             <StorybookDecorator>
@@ -63,12 +97,18 @@ const preview: Preview = {
     viewMode: 'docs',
     a11y: {
       test: 'error',
+      // axe leaves target-size (WCAG 2.2, 2.5.8) off by default. Set via options.rules, not
+      // config.rules, so stories that override config.rules don't drop it. To turn it off in a
+      // story, use options.rules too: config.rules can't override it.
+      options: {
+        rules: { 'target-size': { enabled: true } },
+      },
     },
     backgrounds: {
       options: {
-        default: { name: 'default', value: 'var(--general-surface-primary)' },
-        inverted: { name: 'inverted', value: 'var(--general-surface-inverted-primary)' },
-        brand: { name: 'brand', value: 'var(--general-surface-brand-primary)' },
+        default: { name: 'Default', value: 'var(--general-surface-primary)' },
+        inverted: { name: 'Inverted', value: 'var(--general-surface-inverted-primary)' },
+        brand: { name: 'Brand', value: 'var(--general-surface-brand-primary)' },
       },
     },
     docs: {
@@ -113,6 +153,12 @@ const preview: Preview = {
           color: '#fff',
           description:
             'This component lacks some TEDI-Ready functionality, e.g it may rely on another component that has not yet been developed',
+        },
+        deprecated: {
+          background: '#b00020',
+          color: '#fff',
+          description:
+            'This component is deprecated and will be removed in a future release. Migrate to its replacement.',
         },
         mobileViewDifference: {
           background: '#99BDDA',

@@ -3,7 +3,7 @@ import React, { ReactNode, useMemo, useState } from 'react';
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
 import { useLabels } from '../../../providers/label-provider';
 import { Text } from '../../base/typography/text/text';
-import Button, { ButtonProps } from '../../buttons/button/button';
+import Button, { ButtonProps, ButtonVisualProps } from '../../buttons/button/button';
 
 type TruncateBreakpointProps = {
   /**
@@ -35,9 +35,10 @@ export interface TruncateProps extends BreakpointSupport<TruncateBreakpointProps
   /**
    * Override default button properties
    */
-  button?: Partial<
-    Omit<ButtonProps, 'onClick'> & { onClick: (e: React.MouseEvent<HTMLButtonElement>, isTruncated: boolean) => void }
-  >;
+  button?: Partial<Omit<ButtonProps, 'onClick' | 'visualType' | 'color'>> &
+    ButtonVisualProps<'link'> & {
+      onClick?: (e: React.MouseEvent<HTMLButtonElement>, isTruncated: boolean) => void;
+    };
 }
 
 export const Truncate = (props: TruncateProps): JSX.Element => {

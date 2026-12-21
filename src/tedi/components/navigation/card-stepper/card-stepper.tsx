@@ -342,50 +342,55 @@ const CardStepperInner = forwardRef<HTMLDivElement, CardStepperProps>((props, re
       {current.bottomSlot && <div className={styles['tedi-card-stepper__bottom-slot']}>{current.bottomSlot}</div>}
 
       {showStepList && (
-        <Sheet open={modalOpen} onToggle={setModalOpen} title={resolvedLabels.modalHeading}>
-          <VerticalStepper aria-label={resolvedLabels.modalHeading}>
-            {steps.map((step, index) => {
-              const navigable = isStepNavigable(index);
-              const subSteps = step.subSteps;
-              const hasCurrentSubStep = !!subSteps?.some((sub) => sub.current);
-              return (
-                <VerticalStepper.Item
-                  key={step.id ?? index}
-                  title={step.title}
-                  description={step.description}
-                  state={step.disabled ? 'disabled' : step.state}
-                  current={index === active && !hasCurrentSubStep}
-                  onClick={
-                    navigable
-                      ? () => {
-                          goTo(index);
-                          setModalOpen(false);
-                        }
-                      : undefined
-                  }
-                  defaultOpen={subSteps ? step.defaultExpanded ?? index === active : undefined}
-                >
-                  {subSteps?.map((subStep, subIndex) => (
-                    <VerticalStepper.SubItem
-                      key={subStep.id ?? subIndex}
-                      title={subStep.title}
-                      state={subStep.disabled ? 'disabled' : subStep.state}
-                      current={subStep.current}
-                      href={subStep.href}
+        <Sheet open={modalOpen} onToggle={setModalOpen}>
+          <Sheet.Content>
+            <Sheet.Header title={resolvedLabels.modalHeading} variant="default" closeButton />
+            <Sheet.Body>
+              <VerticalStepper aria-label={resolvedLabels.modalHeading}>
+                {steps.map((step, index) => {
+                  const navigable = isStepNavigable(index);
+                  const subSteps = step.subSteps;
+                  const hasCurrentSubStep = !!subSteps?.some((sub) => sub.current);
+                  return (
+                    <VerticalStepper.Item
+                      key={step.id ?? index}
+                      title={step.title}
+                      description={step.description}
+                      state={step.disabled ? 'disabled' : step.state}
+                      current={index === active && !hasCurrentSubStep}
                       onClick={
-                        subStep.onClick
-                          ? (event) => {
-                              subStep.onClick?.(event);
+                        navigable
+                          ? () => {
+                              goTo(index);
                               setModalOpen(false);
                             }
                           : undefined
                       }
-                    />
-                  ))}
-                </VerticalStepper.Item>
-              );
-            })}
-          </VerticalStepper>
+                      defaultOpen={subSteps ? step.defaultExpanded ?? index === active : undefined}
+                    >
+                      {subSteps?.map((subStep, subIndex) => (
+                        <VerticalStepper.SubItem
+                          key={subStep.id ?? subIndex}
+                          title={subStep.title}
+                          state={subStep.disabled ? 'disabled' : subStep.state}
+                          current={subStep.current}
+                          href={subStep.href}
+                          onClick={
+                            subStep.onClick
+                              ? (event) => {
+                                  subStep.onClick?.(event);
+                                  setModalOpen(false);
+                                }
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </VerticalStepper.Item>
+                  );
+                })}
+              </VerticalStepper>
+            </Sheet.Body>
+          </Sheet.Content>
         </Sheet>
       )}
     </div>

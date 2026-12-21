@@ -162,12 +162,17 @@
     },
     {
       "id": "content/table-card",
-      "name": null,
+      "name": "TableCard",
       "category": "content",
       "sourcePath": "src/tedi/components/content/table-card",
       "status": [],
-      "description": null,
-      "keyProps": []
+      "description": "Turn a single table row into a stacked card of label / value pairs — the readable mobile counterpart of a Table.",
+      "keyProps": [
+        "rows",
+        "layout",
+        "columns",
+        "labelWidth"
+      ]
     },
     {
       "id": "content/calendar/calendar",
@@ -501,7 +506,7 @@
       "description": "Render a bordered content surface composed from Card.Header, Card.Content, and Card.Notification sub-components.",
       "keyProps": [
         "padding",
-        "background",
+        "backgroundColor",
         "borderless"
       ]
     },
@@ -559,7 +564,7 @@
       "keyProps": [
         "children",
         "compact",
-        "background"
+        "backgroundColor"
       ]
     },
     {
@@ -601,7 +606,9 @@
       "name": "TableOfContents",
       "category": "navigation",
       "sourcePath": "src/tedi/components/navigation/table-of-contents",
-      "status": [],
+      "status": [
+        "breakpointSupport"
+      ],
       "description": "Navigational table of contents for long pages or multistep forms, composed from nestable TableOfContents.Item entries.",
       "keyProps": [
         "activeId",
@@ -625,21 +632,29 @@
     },
     {
       "id": "navigation/vertical-stepper",
-      "name": null,
+      "name": "VerticalStepper",
       "category": "navigation",
       "sourcePath": "src/tedi/components/navigation/vertical-stepper",
       "status": [],
-      "description": null,
-      "keyProps": []
+      "description": "Render a vertical multi-step progress indicator with auto-numbered, selectable VerticalStepper.Item steps.",
+      "keyProps": [
+        "children",
+        "compact"
+      ]
     },
     {
       "id": "navigation/card-stepper",
-      "name": null,
+      "name": "CardStepper",
       "category": "navigation",
       "sourcePath": "src/tedi/components/navigation/card-stepper",
       "status": [],
-      "description": null,
-      "keyProps": []
+      "description": "Compact single-card stepper showing the active step, an N / M counter, a segmented progress bar and navigation.",
+      "keyProps": [
+        "steps",
+        "activeStep",
+        "onStepChange",
+        "showNavigation"
+      ]
     },
     {
       "id": "form/textfield/textfield",
@@ -740,12 +755,29 @@
       ]
     },
     {
-      "id": "form/radio/radio",
+      "id": "form/inline-edit/inline-edit",
+      "name": "InlineEdit",
+      "category": "form",
+      "sourcePath": "src/tedi/components/form/inline-edit/inline-edit",
+      "status": [],
+      "description": "Edit-in-place field: shows a value that becomes an inline editor on click. Control-agnostic via a children render function.",
+      "keyProps": [
+        "label",
+        "value",
+        "onChange",
+        "renderValue",
+        "children"
+      ]
+    },
+    {
+      "id": "form/radio",
       "name": "Radio",
       "category": "form",
-      "sourcePath": "src/tedi/components/form/radio/radio",
-      "status": [],
-      "description": "Single radio input control, typically used within a ChoiceGroup for mutually-exclusive selection.",
+      "sourcePath": "src/tedi/components/form/radio",
+      "status": [
+        "breakpointSupport"
+      ],
+      "description": "Single-select radio input with a label and helper text; supports a selectable card variant and grouping via Radio.Group.",
       "keyProps": [
         "id",
         "label",
@@ -777,13 +809,13 @@
       "category": "form",
       "sourcePath": "src/tedi/components/form/file-upload/file-upload",
       "status": [],
-      "description": "Button-triggered multi-file upload control with validation, size limits, and per-file progress/loading states.",
+      "description": "Button-triggered file upload field with type, size and custom validation, hint/error/success feedback, and per-file loading states.",
       "keyProps": [
-        "id",
         "name",
+        "label",
         "accept",
-        "multiple",
-        "maxSize"
+        "maxSize",
+        "validator"
       ]
     },
     {
@@ -792,13 +824,13 @@
       "category": "form",
       "sourcePath": "src/tedi/components/form/file-dropzone/file-dropzone",
       "status": [],
-      "description": "Drag-and-drop file upload area with validation, size limits, and per-file feedback via Attachment rows.",
+      "description": "Drag-and-drop file field with a field label above the zone, type, size and custom validation, duplicate handling, and Attachment rows that show each rejected file's reason.",
       "keyProps": [
         "name",
         "label",
         "accept",
-        "multiple",
-        "maxSize"
+        "maxSize",
+        "validator"
       ]
     },
     {
@@ -848,18 +880,20 @@
       ]
     },
     {
-      "id": "form/checkbox/checkbox",
+      "id": "form/checkbox",
       "name": "Checkbox",
       "category": "form",
-      "sourcePath": "src/tedi/components/form/checkbox/checkbox",
-      "status": [],
-      "description": "Single checkbox input control supporting a checked, unchecked, and indeterminate state.",
+      "sourcePath": "src/tedi/components/form/checkbox",
+      "status": [
+        "breakpointSupport"
+      ],
+      "description": "Checkbox input with a label and helper text; supports an indeterminate state, a selectable card variant, and grouping via Checkbox.Group.",
       "keyProps": [
         "id",
         "label",
+        "value",
         "checked",
-        "onChange",
-        "indeterminate"
+        "onChange"
       ]
     },
     {
@@ -1017,6 +1051,21 @@
       ]
     },
     {
+      "id": "overlays/sheet",
+      "name": "Sheet",
+      "category": "overlays",
+      "sourcePath": "src/tedi/components/overlays/sheet",
+      "status": [],
+      "description": "Bottom sheet dialog that slides up from the screen edge, with drag-to-dismiss, snap points, and a collapsible peek state, composed from Sheet.Trigger, Sheet.Content, Sheet.Header, Sheet.Body, Sheet.Footer, and Sheet.Closer. Wrap sheets in Sheet.Group to navigate between open ones.",
+      "keyProps": [
+        "open",
+        "defaultOpen",
+        "onToggle",
+        "collapsed",
+        "onCollapsedChange"
+      ]
+    },
+    {
       "id": "misc/separator/separator",
       "name": "Separator",
       "category": "misc",
@@ -1158,6 +1207,23 @@
       ]
     },
     {
+      "id": "form/rating/rating",
+      "name": "Rating",
+      "category": "form",
+      "sourcePath": "src/tedi/components/form/rating/rating",
+      "status": [
+        "breakpointSupport"
+      ],
+      "description": "Accessible rating scale (native radiogroup) with star, number, or icon fill; supports controlled/uncontrolled, a read-only summary/scale variant, and breakpoint-aware orientation.",
+      "keyProps": [
+        "label",
+        "type",
+        "value",
+        "onChange",
+        "count"
+      ]
+    },
+    {
       "id": "layout/sidenav",
       "name": "SideNav",
       "category": "layout",
@@ -1167,7 +1233,10 @@
       "keyProps": [
         "ariaLabel",
         "navItems",
-        "collapsible",
+        "isCollapsible",
+        "divided",
+        "header",
+        "footer",
         "mobileBreakpoint"
       ]
     },
@@ -1228,6 +1297,17 @@
         "md",
         "lg",
         "xl"
+      ]
+    },
+    {
+      "id": "layout/skip-links/skip-links",
+      "name": "SkipLinks",
+      "category": "layout",
+      "sourcePath": "src/tedi/components/layout/skip-links/skip-links",
+      "status": [],
+      "description": "Keyboard skip links to page landmarks, hidden until focused and shown as a strip over the top of the page; render first on the page, before Header.",
+      "keyProps": [
+        "links"
       ]
     }
   ]
