@@ -96,6 +96,10 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
 
   const helperId = helper ? helper.id ?? `${resolvedId}-helper` : undefined;
   const describedBy = helperId;
+  // TalkBack on Android Chrome did not announce a name taken from <label for> or aria-labelledby.
+  const labelText = typeof label === 'number' ? String(label) : label;
+  const ariaLabel = typeof labelText === 'string' && labelText ? labelText : undefined;
+  const labelId = `${resolvedId}-label`;
 
   const input = (
     <input
@@ -110,6 +114,8 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
       aria-invalid={invalidProp || undefined}
       onChange={onChangeHandler}
       className={styles['tedi-checkbox__input']}
+      aria-label={ariaLabel}
+      aria-labelledby={label && !ariaLabel ? labelId : undefined}
       aria-describedby={describedBy}
     />
   );
@@ -143,11 +149,7 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
   );
 
   if (variant === 'card') {
-    // The whole card is a <label> for click convenience, but that would fold the
-    // description and helper text into the control's accessible NAME. Name the
-    // input from the choice text only (aria-labelledby), and expose the
-    // description + helper as its accessible DESCRIPTION (aria-describedby).
-    const cardLabelId = `${resolvedId}-label`;
+    // The card is a <label>, so without an explicit name the description and helper would be read as part of it.
     const cardDescriptionId = description ? `${resolvedId}-description` : undefined;
     const cardDescribedBy = [cardDescriptionId, helperId].filter(Boolean).join(' ') || undefined;
 
@@ -166,14 +168,13 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
       >
         <span className={styles['tedi-checkbox__card-control']}>
           {React.cloneElement(input, {
-            'aria-labelledby': label ? cardLabelId : undefined,
             'aria-describedby': cardDescribedBy,
           })}
           {renderIndicator()}
           {icon && (
             <Icon name={icon} size={size === 'default' ? 18 : 24} className={styles['tedi-checkbox__card-icon']} />
           )}
-          <span id={cardLabelId} className={cn(styles['tedi-checkbox__card-label'], { 'sr-only': hideLabel })}>
+          <span id={labelId} className={cn(styles['tedi-checkbox__card-label'], { 'sr-only': hideLabel })}>
             {label}
           </span>
         </span>
@@ -209,6 +210,7 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
             <Label
               {...labelProps}
               className={LabelBEM}
+              id={labelId}
               htmlFor={resolvedId}
               data-testid="checkbox-label"
               visuallyHidden={hideLabel}
