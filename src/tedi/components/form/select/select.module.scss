@@ -217,6 +217,19 @@ div.tedi-select__multi-value-item {
   max-width: 100%;
 }
 
+.tedi-select__tag--ellipsis {
+  min-width: 0;
+  max-width: 100%;
+
+  > :not(button) {
+    min-width: 0;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
+}
+
 .tedi-select .tedi-select__group {
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;

@@ -348,7 +348,7 @@ export const ValueType: Story = {
 
 /**
  * `tagsEllipsis` truncates long tag labels: `end` → `Long label…`, `start` → `…label`. The full
- * label shows in a popover on hover/focus.
+ * label shows as a native title on hover and is in each remove button's accessible name.
  */
 export const EllipsisTags: Story = {
   parameters: {

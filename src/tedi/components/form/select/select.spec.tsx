@@ -2,11 +2,16 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
+import { useIsTouchDevice } from '../../../helpers/hooks/use-is-touch-device';
 import { StyleProvider } from '../../../providers/style-provider/style-provider';
 import { UnknownType } from '../../../types/commonTypes';
 import InputGroup from '../input-group/input-group';
 import { SelectMultiValueRemove } from './components/select-multi-value-remove';
 import { ISelectOption, Select, SelectProps } from './select';
+
+jest.mock('../../../helpers/hooks/use-is-touch-device', () => ({
+  useIsTouchDevice: jest.fn(() => false),
+}));
 
 async function openSelectWithKeyboard(selectElement: HTMLElement) {
   await act(async () => {
@@ -440,12 +445,30 @@ describe('Select component', () => {
     expect(container.querySelectorAll('[data-name="ellipsis"]')).toHaveLength(0);
   });
 
-  it('forwards tagsEllipsis to each selected tag', () => {
+  it('keeps a truncated tag non-interactive when tagsEllipsis is set', () => {
+    const scrollHeight = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(100);
+    const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(10);
+
     const { container } = render(
       <Select {...defaultProps} multiple value={[basicOptions[0], basicOptions[1]]} tagsEllipsis="end" />
     );
-    expect(container.querySelectorAll('.tedi-tag--ellipsis')).toHaveLength(2);
-    expect(container.querySelectorAll('[data-name="ellipsis"]')).toHaveLength(2);
+    const labels = container.querySelectorAll('[data-name="ellipsis"]');
+
+    expect(container.querySelectorAll('.tedi-select__tag--ellipsis')).toHaveLength(2);
+    expect(labels).toHaveLength(2);
+    labels.forEach((el) => {
+      expect(el).not.toHaveAttribute('role');
+      expect(el).not.toHaveAttribute('tabindex');
+      expect(el).not.toHaveAttribute('aria-describedby');
+    });
+
+    scrollHeight.mockRestore();
+    clientHeight.mockRestore();
+  });
+
+  it('shows the full label of an ellipsis tag as a hover title', () => {
+    render(<Select {...defaultProps} multiple value={[basicOptions[0]]} tagsEllipsis="end" />);
+    expect(screen.getByTitle('Apple')).toHaveTextContent('Apple');
   });
 
   it('marks the tag wrapper as shrinkable for ellipsis and handles mousedown', () => {
@@ -924,6 +947,115 @@ describe('Select component', () => {
       expect(screen.getByRole('button', { name: /remove Apple/i })).toBeInTheDocument();
     });
 
+    it('does not render selected tags as live regions', () => {
+      render(<Select {...defaultProps} multiple value={[basicOptions[0], basicOptions[1]]} isTagRemovable />);
+      expect(screen.queryAllByRole('status')).toHaveLength(0);
+    });
+
+    it('describes each tag remove button with the field label', () => {
+      render(<Select {...defaultProps} multiple value={[basicOptions[0]]} isTagRemovable />);
+      expect(screen.getByRole('button', { name: /remove Apple/i })).toHaveAccessibleDescription('Choose a fruit');
+    });
+
+    it('owns the portalled menu from the control while it is open', async () => {
+      render(<Select {...defaultProps} />);
+      const control = screen.getByRole('combobox').closest('.tedi-select__control') as HTMLElement;
+      expect(control).not.toHaveAttribute('aria-owns');
+
+      await openSelectWithKeyboard(screen.getByRole('combobox'));
+
+      const menuId = control.getAttribute('aria-owns');
+      expect(menuId).toBe('fruit-select-menu');
+      expect(document.getElementById(menuId!)).toContainElement(screen.getByRole('listbox'));
+    });
+
+    describe('focus after a tag is removed', () => {
+      const Controlled = () => {
+        const [value, setValue] = React.useState<ISelectOption[]>(basicOptions);
+        const [, setTouched] = React.useState(false);
+        return (
+          <Select
+            {...defaultProps}
+            multiple
+            isTagRemovable
+            value={value}
+            onChange={(next) => setValue(next as ISelectOption[])}
+            onBlur={() => setTouched(true)}
+          />
+        );
+      };
+      const removeButton = (name: string) => screen.getByRole('button', { name: new RegExp(`remove ${name}`, 'i') });
+
+      it('moves to the next remove button and stays there when the Select re-renders', async () => {
+        render(<Controlled />);
+
+        fireEvent.click(removeButton('Apple'));
+        await waitFor(() => expect(removeButton('Banana')).toHaveFocus());
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 10));
+        });
+        expect(removeButton('Banana')).toHaveFocus();
+      });
+
+      it('fires onBlur only when focus leaves the Select', async () => {
+        const handleBlur = jest.fn();
+        render(
+          <>
+            <Select {...defaultProps} multiple isTagRemovable defaultValue={basicOptions} onBlur={handleBlur} />
+            <button type="button">Outside</button>
+          </>
+        );
+
+        act(() => screen.getByRole('combobox').focus());
+        act(() => removeButton('Apple').focus());
+        fireEvent.click(removeButton('Apple'));
+        await waitFor(() => expect(removeButton('Banana')).toHaveFocus());
+        expect(handleBlur).not.toHaveBeenCalled();
+
+        act(() => screen.getByRole('button', { name: 'Outside' }).focus());
+        expect(handleBlur).toHaveBeenCalledTimes(1);
+      });
+
+      it('moves to the previous remove button when the last tag is removed', async () => {
+        render(<Controlled />);
+
+        fireEvent.click(removeButton('Orange'));
+        await waitFor(() => expect(removeButton('Banana')).toHaveFocus());
+      });
+
+      it('moves on Enter as well as on click', async () => {
+        render(<Controlled />);
+
+        fireEvent.keyDown(removeButton('Apple'), { key: 'Enter' });
+        await waitFor(() => expect(removeButton('Banana')).toHaveFocus());
+      });
+
+      it('moves to the input without opening the menu when no tags are left', async () => {
+        render(<Controlled />);
+
+        for (const name of ['Apple', 'Banana', 'Orange']) {
+          fireEvent.click(removeButton(name));
+          await act(async () => {
+            await new Promise((r) => setTimeout(r, 10));
+          });
+        }
+        expect(screen.getByRole('combobox')).toHaveFocus();
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      });
+    });
+
+    it('keeps a touch on a remove button from opening the menu', () => {
+      render(<Select {...defaultProps} multiple value={[basicOptions[0]]} isTagRemovable />);
+      fireEvent.touchEnd(screen.getByRole('button', { name: /remove Apple/i }));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('opens the menu on a touch on the tag label', () => {
+      render(<Select {...defaultProps} multiple value={[basicOptions[0]]} isTagRemovable />);
+      fireEvent.touchEnd(screen.getByText('Apple'));
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
     it('keeps the combobox named by the label of a surrounding labeled InputGroup', () => {
       // Regression: the group renders <label htmlFor={inputGroup.inputId}> and Select
       // hides its own label, so the combobox input (not the container) must own that id.
@@ -936,6 +1068,54 @@ describe('Select component', () => {
       const combobox = screen.getByRole('combobox');
       expect(combobox).toHaveAccessibleName('Choose a fruit');
       expect(combobox).toHaveAttribute('id', 'fruit-group');
+    });
+  });
+
+  describe('on touch devices', () => {
+    beforeEach(() => {
+      (useIsTouchDevice as jest.Mock).mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      (useIsTouchDevice as jest.Mock).mockReturnValue(false);
+    });
+
+    it('opens the menu when the input is focused without a tap (TalkBack double-tap)', async () => {
+      render(<Select {...defaultProps} />);
+      await act(async () => {
+        screen.getByRole('combobox').focus();
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    it('does not open the menu when focus arrives by Tab', async () => {
+      render(<Select {...defaultProps} />);
+      await act(async () => {
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        screen.getByRole('combobox').focus();
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('does not open the menu when the value is cleared', async () => {
+      render(<Select {...defaultProps} defaultValue={basicOptions[0]} isClearIndicatorVisible />);
+      fireEvent.mouseDown(screen.getByRole('button', { name: /clear/i }));
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 10));
+      });
+      expect(screen.getByRole('combobox')).toHaveFocus();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('does not open the menu on focus when openMenuOnClick is false', async () => {
+      render(<Select {...defaultProps} openMenuOnClick={false} />);
+      await act(async () => {
+        screen.getByRole('combobox').focus();
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
   });
 
