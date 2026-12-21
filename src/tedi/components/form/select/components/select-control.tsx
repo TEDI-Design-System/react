@@ -3,6 +3,7 @@ import { components as ReactSelectComponents, ControlProps } from 'react-select'
 
 import { ISelectOption } from '../select';
 import styles from '../select.module.scss';
+import { getSelectMenuId } from './select-menu';
 
 export const SelectControl = (props: ControlProps<ISelectOption, boolean>): JSX.Element => {
   const CustomControlBEM = cn(
@@ -13,5 +14,10 @@ export const SelectControl = (props: ControlProps<ISelectOption, boolean>): JSX.
     props.className
   );
 
-  return <ReactSelectComponents.Control {...props} className={CustomControlBEM} />;
+  // aria-owns puts the portalled menu after the combobox in the accessibility tree.
+  const innerProps = props.menuIsOpen
+    ? { ...props.innerProps, 'aria-owns': getSelectMenuId(props.selectProps.instanceId) }
+    : props.innerProps;
+
+  return <ReactSelectComponents.Control {...props} innerProps={innerProps} className={CustomControlBEM} />;
 };

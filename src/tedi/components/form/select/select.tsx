@@ -15,6 +15,7 @@ import AsyncSelect from 'react-select/async';
 
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
 import { useLabels } from '../../../../tedi/providers/label-provider';
+import { useIsTouchDevice } from '../../../helpers/hooks/use-is-touch-device';
 import { usePortalRoot } from '../../../providers/style-provider/style-provider';
 import { UnknownType } from '../../../types/commonTypes';
 import { TextProps } from '../../base/typography/text/text';
@@ -197,10 +198,8 @@ export interface SelectProps extends Omit<FormFieldLabelProps, 'id' | 'label'> {
    */
   tagsDirection?: 'stack' | 'row';
   /**
-   * Truncate each selected tag's label when it is width-constrained, revealing
-   * the full text in a popover on hover/focus. `end` shows a trailing ellipsis
-   * (`Long label…`); `start` a leading one (`…label`). `false` never truncates —
-   * long labels wrap. Forwarded to each tag's `ellipsis` prop.
+   * Truncates each tag's label when width-constrained: `end` gives `Long label…`, `start` gives
+   * `…label`, `false` wraps. The full label shows as a native hover title.
    * @default false
    */
   tagsEllipsis?: TagEllipsis;
@@ -516,6 +515,8 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     const helperId = helper ? helper?.id ?? `${resolvedId}-helper` : undefined;
     const describedBy =
       [...new Set([...(ariaDescribedBy?.split(/\s+/) ?? []), helperId].filter(Boolean))].join(' ') || undefined;
+    const labelId = `${resolvedId}-label`;
+    const tagsDescriptionId = multiple && isTagRemovable && label && !shouldHideLabel ? labelId : undefined;
     const element = React.useRef<SelectInstance<ISelectOption, boolean, IGroupedOptions<ISelectOption>> | null>(null);
     const portalRoot = usePortalRoot();
     const { getLabel } = useLabels();
@@ -568,11 +569,53 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
       setSuppressSoftKeyboard(!tappedInput);
     };
 
-    const handleBlur = () => {
+    // TalkBack's double-tap only focuses the input, so on touch a focus we didn't cause opens the menu.
+    const isTouchDevice = useIsTouchDevice();
+    const suppressFocusOpenRef = React.useRef(false);
+    const focusedByTabRef = React.useRef(false);
+
+    // Touchscreen laptops count as touch devices; tabbing through a form there must not open every Select.
+    React.useEffect(() => {
+      if (!isTouchDevice) return;
+
+      const handleDocumentKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== 'Tab') return;
+        focusedByTabRef.current = true;
+        setTimeout(() => {
+          focusedByTabRef.current = false;
+        }, 0);
+      };
+
+      document.addEventListener('keydown', handleDocumentKeyDown, true);
+      return () => document.removeEventListener('keydown', handleDocumentKeyDown, true);
+    }, [isTouchDevice]);
+
+    const handleFocus = () => {
+      const suppressed = suppressFocusOpenRef.current;
+      suppressFocusOpenRef.current = false;
+      if (!isTouchDevice || !openMenuOnClick || suppressed || focusedByTabRef.current) return;
+
+      setTimeout(() => {
+        const instance = element.current;
+        if (instance && !instance.props.menuIsOpen) instance.openMenu('first');
+      }, 0);
+    };
+
+    const rootRef = React.useRef<HTMLDivElement>(null);
+    const staysInside = (target: EventTarget | null) => target instanceof Node && !!rootRef.current?.contains(target);
+
+    const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
       // Reset when the field is left so an idle field never lingers with the
       // keyboard suppressed; the next touch-open re-evaluates from scratch.
       setSuppressSoftKeyboard(false);
-      onBlur?.();
+      suppressFocusOpenRef.current = false;
+      if (!staysInside(event.relatedTarget)) onBlur?.();
+    };
+
+    // Focus can also leave the field from a tag's remove button or the clear button.
+    const handleRootBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+      if (event.target === element.current?.inputRef || !staysInside(event.target)) return;
+      if (!staysInside(event.relatedTarget)) onBlur?.();
     };
 
     const showSelectAllMode = !!showSelectAll && multiple;
@@ -706,8 +749,15 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
 
       onChange?.(resolved);
 
-      if (!blurInputOnSelect && element.current) {
-        setTimeout(() => element.current?.inputRef?.focus(), 0);
+      if (actionMeta.action === 'remove-value' || actionMeta.action === 'clear') {
+        // react-select refocuses the input after these; that focus must not open the menu.
+        suppressFocusOpenRef.current = true;
+      } else if (!blurInputOnSelect && element.current) {
+        setTimeout(() => {
+          suppressFocusOpenRef.current = true;
+          element.current?.inputRef?.focus();
+          suppressFocusOpenRef.current = false;
+        }, 0);
       }
     };
 
@@ -757,7 +807,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
         Option: (props) => SelectOption({ renderOption, multiple, showRadioButtons, ...props }),
         Control: SelectControl,
         Input: SelectInput,
-        MultiValue: (props) => SelectMultiValue({ isTagRemovable, tagsEllipsis, ...props }),
+        MultiValue: SelectMultiValue,
         MultiValueRemove: SelectMultiValueRemove,
         SingleValue: SelectSingleValue,
         Group: SelectGroup,
@@ -782,6 +832,9 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           selectableGroups={selectableGroups}
           dropdownType={dropdownType}
           renderValue={renderValue}
+          tagsDescriptionId={tagsDescriptionId}
+          isTagRemovable={isTagRemovable}
+          tagsEllipsis={tagsEllipsis}
           keyboardMode={keyboardMode}
           exitKeyboardMode={exitKeyboardMode}
           onKeyDown={handleSelectKeyDown}
@@ -800,6 +853,7 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
           onChange={onChangeHandler}
           filterOption={showSelectAllMode || selectableGroupsMode ? filterOption : undefined}
           onInputChange={onInputChange}
+          onFocus={handleFocus}
           onBlur={handleBlur}
           softKeyboardSuppressed={!openKeyboardOnTouch && isSearchable && suppressSoftKeyboard}
           inputValue={inputValue}
@@ -877,11 +931,18 @@ export const Select = forwardRef<SelectInstance<ISelectOption, boolean, IGrouped
     );
 
     return (
-      <div data-name="select" className={SelectBEM} onPointerDownCapture={handlePointerDownCapture}>
+      <div
+        ref={rootRef}
+        data-name="select"
+        className={SelectBEM}
+        onPointerDownCapture={handlePointerDownCapture}
+        onBlur={handleRootBlur}
+      >
         <div className={styles['tedi-select__inner']}>
           {!shouldHideLabel && (
             <Label
               {...labelProps}
+              id={labelId}
               as={renderWithoutLabel ? 'span' : 'label'}
               htmlFor={`${resolvedId}-input`}
               required={required}
