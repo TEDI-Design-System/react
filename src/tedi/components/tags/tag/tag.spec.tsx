@@ -84,7 +84,7 @@ describe('Tag component', () => {
     expect(onCloseMock).toHaveBeenCalledTimes(1);
   });
 
-  it('does not render close button when isLoading is true', () => {
+  it('shows the spinner in place of the close button when isLoading is true', () => {
     const onCloseMock = jest.fn();
     render(
       <Tag isLoading onClose={onCloseMock}>
@@ -94,6 +94,7 @@ describe('Tag component', () => {
 
     const closeButton = screen.queryByRole('button');
     expect(closeButton).not.toBeInTheDocument();
+    expect(screen.getByTestId('tedi-spinner')).toBeInTheDocument();
 
     const tagWrapper = screen.getByText('Loading Tag').closest('.tedi-tag');
     expect(tagWrapper).not.toHaveClass('tedi-tag__close');

@@ -2,9 +2,9 @@ import cn from 'classnames';
 import React, { forwardRef, useState } from 'react';
 
 import { Icon } from '../../base/icon/icon';
+import { Label, LabelModifierProps } from '../../content/label/label';
 import { Spinner } from '../../loaders/spinner/spinner';
 import FeedbackText, { FeedbackTextProps } from '../feedback-text/feedback-text';
-import FormLabel from '../form-label/form-label';
 import styles from './toggle.module.scss';
 
 export interface ToggleProps {
@@ -94,6 +94,12 @@ export interface ToggleProps {
    * Useful for providing extra explanation without cluttering the UI.
    */
   tooltip?: string;
+  /**
+   * Additional props forwarded to the underlying `Label` component.
+   * Use `modifiers` to control how the label text wraps or breaks
+   * (e.g. `{ modifiers: 'nowrap' }`).
+   */
+  labelProps?: LabelModifierProps;
 }
 
 export const Toggle = forwardRef<HTMLInputElement, ToggleProps>((props, ref) => {
@@ -114,6 +120,7 @@ export const Toggle = forwardRef<HTMLInputElement, ToggleProps>((props, ref) => 
     disabled = false,
     isLoading = false,
     tooltip,
+    labelProps,
     ...rest
   } = props;
   const helperId = helper ? `${id}-helper` : undefined;
@@ -152,13 +159,15 @@ export const Toggle = forwardRef<HTMLInputElement, ToggleProps>((props, ref) => 
     <>
       <div className={controlClass}>
         {label && (
-          <FormLabel
-            id={id}
+          <Label
+            {...labelProps}
+            htmlFor={id}
             className={styles['tedi-toggle__label']}
-            hideLabel={hideLabel}
-            label={label}
+            visuallyHidden={hideLabel}
             tooltip={tooltip}
-          />
+          >
+            {label}
+          </Label>
         )}
 
         <div className={toggleClass}>

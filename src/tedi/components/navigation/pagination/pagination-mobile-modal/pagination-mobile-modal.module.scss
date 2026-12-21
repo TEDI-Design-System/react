@@ -1,12 +1,3 @@
-.tedi-pagination-mobile-modal__content {
-  --modal-body-padding: 0;
-  --modal-body-padding-sm: 0;
-}
-
-.tedi-pagination-mobile-modal__close {
-  margin-left: auto;
-}
-
 .tedi-pagination-mobile-modal__list {
   display: flex;
   flex-direction: column;
@@ -60,8 +51,8 @@
   flex-shrink: 0;
   width: var(--form-checkbox-radio-size-responsive);
   height: var(--form-checkbox-radio-size-responsive);
-  background: var(--form-checkbox-radio-default-background-default);
-  border: 1px solid var(--form-checkbox-radio-default-border-default);
+  background: var(--form-choice-radio-unselected-background-default);
+  border: 1px solid var(--form-choice-radio-unselected-border-default);
   border-radius: var(--form-checkbox-radio-indicator-radius-radio);
 }
 

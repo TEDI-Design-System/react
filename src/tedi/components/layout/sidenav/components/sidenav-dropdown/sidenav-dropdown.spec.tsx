@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { SideNavDropdown as PublicSideNavDropdown } from '../../index';
 import { SideNavDropdown } from '../sidenav-dropdown/sidenav-dropdown';
 import { SideNavItemProps } from '../sidenav-item/sidenav-item';
 import styles from './sidenav-dropdown.module.scss';
@@ -42,6 +43,26 @@ const nestedGroups = [
 ];
 
 describe('SideNavDropdown', () => {
+  it('titles the groups of a nested item', () => {
+    const groups = [
+      {
+        subItems: [
+          {
+            children: 'Parent Item',
+            href: '/parent',
+            subItemGroups: [{ subHeading: 'Nested group', subItems: [{ children: 'Child Item', href: '/child' }] }],
+          },
+        ],
+      },
+    ];
+    render(<SideNavDropdown trigger={<span>Open menu</span>} groups={groups} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+
+    expect(screen.getByText('Nested group')).toBeInTheDocument();
+    expect(screen.getByText('Child Item')).toBeInTheDocument();
+  });
+
   it('renders the trigger button', () => {
     render(<SideNavDropdown trigger={<span>Open menu</span>} groups={mockGroups} />);
     expect(screen.getByRole('button', { name: /open menu/i })).toBeInTheDocument();
@@ -164,5 +185,23 @@ describe('SideNavDropdown', () => {
     fireEvent.click(screen.getByRole('button'));
 
     expect(document.querySelector(`.${styles['tedi-sidenav__bullet']}`)).toBeInTheDocument();
+  });
+
+  it('leaves a sub-item’s icon out', () => {
+    const groups = [{ subItems: [{ children: 'With icon', href: '/icon', icon: 'home' }] }];
+    render(<SideNavDropdown trigger={<span>Menu</span>} groups={groups} />);
+    fireEvent.click(screen.getByText('Menu'));
+
+    expect(screen.getByRole('menuitem', { name: 'With icon' })).not.toHaveTextContent('home');
+  });
+
+  it('warns that it is deprecated only from its public export', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    render(<SideNavDropdown trigger={<span>Menu</span>} groups={mockGroups} />);
+    expect(warn).not.toHaveBeenCalled();
+
+    render(<PublicSideNavDropdown trigger={<span>Public menu</span>} groups={mockGroups} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('SideNavDropdown is deprecated'));
+    warn.mockRestore();
   });
 });

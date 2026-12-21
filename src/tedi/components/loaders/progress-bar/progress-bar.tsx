@@ -2,8 +2,8 @@ import cn from 'classnames';
 import { useId } from 'react';
 
 import { BreakpointSupport, useBreakpointProps } from '../../../helpers';
+import { Label } from '../../content/label/label';
 import { FeedbackText, FeedbackTextProps } from '../../form/feedback-text/feedback-text';
-import { FormLabel } from '../../form/form-label/form-label';
 import styles from './progress-bar.module.scss';
 
 export type ProgressBarLabelPosition = 'top' | 'horizontal';
@@ -100,18 +100,16 @@ export const ProgressBar = (props: ProgressBarProps): JSX.Element => {
   const displayValue = valueLabel ?? `${Math.round(safeValue)}%`;
 
   const renderLabel = label ? (
-    <FormLabel
-      id={resolvedId}
-      label={label}
-      required={required}
-      renderWithoutLabel
-      className={styles['tedi-progress-bar__label']}
-    />
+    <Label as="span" required={required} className={styles['tedi-progress-bar__label']}>
+      {label}
+    </Label>
   ) : null;
 
   const renderValue =
     showValue && valuePosition === 'horizontal' ? (
-      <span className={styles['tedi-progress-bar__value']}>{displayValue}</span>
+      <span className={styles['tedi-progress-bar__value']} aria-hidden="true">
+        {displayValue}
+      </span>
     ) : null;
 
   const bar = (
@@ -149,7 +147,11 @@ export const ProgressBar = (props: ProgressBarProps): JSX.Element => {
         {helper ? (
           <FeedbackText {...helper} id={helperId} className={cn(styles['tedi-progress-bar__hint'], helper.className)} />
         ) : null}
-        {hasValueBelow ? <span className={styles['tedi-progress-bar__value']}>{displayValue}</span> : null}
+        {hasValueBelow ? (
+          <span className={styles['tedi-progress-bar__value']} aria-hidden="true">
+            {displayValue}
+          </span>
+        ) : null}
       </div>
     ) : null;
 

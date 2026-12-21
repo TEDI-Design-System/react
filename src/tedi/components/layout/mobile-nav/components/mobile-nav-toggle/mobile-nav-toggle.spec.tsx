@@ -6,7 +6,7 @@ import MobileNavToggle from './mobile-nav-toggle';
 jest.mock('../../../../../../tedi/providers/label-provider', () => ({
   useLabels: () => ({
     getLabel: jest.fn((key: string) => {
-      if (key === 'header.toggle') return 'Toggle Menu';
+      if (key === 'sidenav.toggle') return 'Toggle Menu';
       return '';
     }),
   }),
@@ -108,6 +108,11 @@ describe('MobileNavToggle', () => {
     expect(button.className).toContain('tedi-mobile-nav-toggle--open');
   });
 
+  test('falls back to the i18n label for a blank `label`', () => {
+    render(<MobileNavToggle {...defaultProps} label="  " />);
+    expect(screen.getByRole('button', { name: 'Toggle Menu' })).toBeInTheDocument();
+  });
+
   test('overrides the i18n label when a string `label` prop is passed', () => {
     render(<MobileNavToggle {...defaultProps} showLabel label="Menüü" />);
     const button = screen.getByRole('button', { name: 'Menüü' });
@@ -189,5 +194,22 @@ describe('MobileNavToggle', () => {
     render(<MobileNavToggle {...defaultProps} variant="collapse" menuOpen />);
     expect(screen.getByRole('button')).toHaveClass('tedi-mobile-nav-toggle--collapse');
     expect(screen.getByRole('button')).toHaveClass('tedi-mobile-nav-toggle--open');
+  });
+
+  test('exposes the mobile menu state and a stable data-name for the header', () => {
+    const { rerender } = render(<MobileNavToggle {...defaultProps} />);
+    const button = screen.getByRole('button');
+
+    expect(button).toHaveAttribute('data-name', 'mobile-nav-toggle');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(<MobileNavToggle {...defaultProps} menuOpen />);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('does not set aria-expanded on the collapse variant', () => {
+    render(<MobileNavToggle {...defaultProps} variant="collapse" />);
+
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-expanded');
   });
 });

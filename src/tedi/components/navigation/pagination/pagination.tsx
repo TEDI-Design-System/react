@@ -40,45 +40,51 @@ export interface PaginationPageSizeOption {
 export interface PaginationLabels {
   /**
    * Accessible label for the nav wrapper.
-   * @default 'Pagination'
+   * @default getLabel('pagination.title')
    */
   ariaLabel: string;
   /**
    * Previous button label (icon-only, used as aria-label).
-   * @default 'Previous page'
+   * @default getLabel('pagination.prev-page')
    */
   previous: string;
   /**
    * Next button label (icon-only, used as aria-label).
-   * @default 'Next page'
+   * @default getLabel('pagination.next-page')
    */
   next: string;
   /**
-   * Function that builds the aria-label for a numeric page button.
-   * @default (page) => `Go to page ${page}`
+   * Function that builds the aria-label for a numeric page button. The current page also gets `aria-current="page"`.
+   * @default (page) => getLabel('pagination.page', page)
    */
   pageAriaLabel: (page: number) => string;
   /**
-   * Function that builds the aria-label for the currently active page.
-   * @default (page) => `Current page, page ${page}`
+   * Function that builds the aria-label for the current page.
+   * @default pageAriaLabel
+   * @deprecated The current page is conveyed by `aria-current="page"`; a different label makes screen readers announce it twice. Use `pageAriaLabel`.
    */
   currentPageAriaLabel: (page: number) => string;
   /**
    * Rendered to the left of the pagination nav when `totalItems` is set.
    * Returns any React node, so consumers can mix copy with formatting markup
    * (e.g. a bold count or a status badge) — not just a plain string.
-   * @default (count) => `${count} results`
+   * @default (count) => getLabel('pagination.results', count)
    */
   results: (count: number) => ReactNode;
   /**
    * Prefix label for the page-size select.
-   * @default 'Show per page'
+   * @default getLabel('pagination.page-size')
    */
   pageSize: string;
   /**
+   * Heading of the mobile page picker.
+   * @default getLabel('pagination.select-page')
+   */
+  pagePickerTitle: string;
+  /**
    * Announcement for the polite aria-live region when the page changes.
    * Lets screen reader users know they moved without stealing focus.
-   * @default (page, total) => `Page ${page} of ${total}`
+   * @default (page, pageCount) => getLabel('pagination.page-status', page, pageCount)
    */
   pageStatus: (page: number, pageCount: number) => string;
 }
@@ -101,6 +107,11 @@ type PaginationBreakpointProps = {
    * separately via `borders`.
    * @default white
    */
+  backgroundColor?: PaginationBackground;
+  /**
+   * **Deprecated.** Use `backgroundColor` instead.
+   * @deprecated Use `backgroundColor` instead.
+   */
   background?: PaginationBackground;
   /**
    * Where the separator border is drawn around the pagination strip:
@@ -112,7 +123,7 @@ type PaginationBreakpointProps = {
    * - `'none'` — borderless, for embedded contexts where the outer container
    *   already provides framing.
    *
-   * Ignored when `background='transparent'` — that variant is always borderless.
+   * Ignored when `backgroundColor='transparent'` — that variant is always borderless.
    * @default top
    */
   borders?: PaginationBorders;
@@ -256,7 +267,8 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
   const {
     boundaryCount = 1,
     siblingCount = 1,
-    background = 'white',
+    backgroundColor: backgroundColorProp,
+    background,
     borders = 'top',
     showPrevNextButtons = false,
     showEdgeNavLabels = false,
@@ -264,25 +276,27 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
     nextIcon = 'arrow_forward',
     arrowVariant = 'default',
   } = getCurrentBreakpointProps<PaginationBreakpointProps>(props);
+  const backgroundColor = backgroundColorProp ?? background ?? 'white';
 
   const { getLabel } = useLabels();
   const breakpoint = useBreakpoint();
   const useCompactPicker = isBreakpointBelow(breakpoint, 'md');
 
-  const mergedLabels = useMemo<PaginationLabels>(
-    () => ({
+  const mergedLabels = useMemo<PaginationLabels>(() => {
+    const pageAriaLabel = labels?.pageAriaLabel ?? ((pageNumber: number) => getLabel('pagination.page', pageNumber));
+    return {
       ariaLabel: getLabel('pagination.title'),
       previous: getLabel('pagination.prev-page'),
       next: getLabel('pagination.next-page'),
-      pageAriaLabel: (pageNumber) => getLabel('pagination.page', pageNumber, false),
-      currentPageAriaLabel: (pageNumber) => getLabel('pagination.page', pageNumber, true),
+      pageAriaLabel,
+      currentPageAriaLabel: pageAriaLabel,
       results: (count) => getLabel('pagination.results', count),
       pageSize: getLabel('pagination.page-size'),
+      pagePickerTitle: getLabel('pagination.select-page'),
       pageStatus: (current, total) => getLabel('pagination.page-status', current, total),
       ...labels,
-    }),
-    [getLabel, labels]
-  );
+    };
+  }, [getLabel, labels]);
 
   const [uncontrolledPage, setUncontrolledPage] = useState<number>(defaultPage);
   const rawPage = page ?? uncontrolledPage;
@@ -381,8 +395,8 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
 
   const rootClassName = cn(
     styles['tedi-pagination'],
-    styles[`tedi-pagination--bg-${background}`],
-    background !== 'transparent' && styles[`tedi-pagination--borders-${borders}`],
+    styles[`tedi-pagination--bg-${backgroundColor}`],
+    backgroundColor !== 'transparent' && styles[`tedi-pagination--borders-${borders}`],
     {
       [styles['tedi-pagination--no-pager']]: !showPager,
       [styles['tedi-pagination--no-results']]: !showResults,
@@ -618,6 +632,7 @@ export const Pagination = forwardRef<HTMLDivElement, PaginationProps>((props, re
           selectedValue={currentPage}
           onSelect={handlePageChange}
           ariaLabel={mergedLabels.ariaLabel}
+          title={mergedLabels.pagePickerTitle}
           ariaCurrent="page"
         />
       )}

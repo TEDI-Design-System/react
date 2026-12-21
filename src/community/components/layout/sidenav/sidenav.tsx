@@ -16,8 +16,7 @@ import { useSidenavRendered } from './utility';
 type ConditionalTypes<C extends React.ElementType = 'a'> =
   | {
       /**
-       * Render all anchors (except logoLink and skipLink) as this component<br />
-       * See [Anchor/CustomComponent](/?path=/docs/components-anchor--custom-component) for an example
+       * Render all anchors (except logoLink and skipLink) as this component
        */
       linkAs: AllowedHTMLTags<C, 'a' | React.ComponentType<IntentionalAny>>;
       /**
@@ -30,6 +29,9 @@ type ConditionalTypes<C extends React.ElementType = 'a'> =
       navItems: SideNavItem<IntentionalAny>[];
     };
 
+/**
+ * @deprecated Use `SideNavProps` from `@tedi-design-system/react/tedi` instead.
+ */
 export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C> & {
   /**
    * SideNav menu aria-label used for
@@ -65,6 +67,9 @@ export type SideNavProps<C extends React.ElementType = 'a'> = ConditionalTypes<C
   className?: string;
 };
 
+/**
+ * @deprecated Use `SideNavItemProps` from `@tedi-design-system/react/tedi` instead.
+ */
 export type SideNavItem<C extends React.ElementType = 'a'> = AnchorProps<C> & {
   /**
    * Icon of the item
@@ -111,7 +116,7 @@ export const SideNav = <C extends React.ElementType = 'a'>(props: SideNavProps<C
   const renderSidebar = (
     <Print visibility="hide">
       <nav data-name="sidenav" {...rest} className={BEM} aria-label={ariaLabel}>
-        <ul className={styles['sidenav__list']} role="menubar" aria-label={ariaLabel}>
+        <ul className={styles['sidenav__list']}>
           {navItems.map((item, key) => (
             <SideNavItem as={linkAs} {...item} key={key} />
           ))}
@@ -162,6 +167,7 @@ const SideNavItem = <C extends React.ElementType = 'a'>(props: SideNavItem<C>) =
             ...defaultIconProps,
             ...icon,
             className: cn(defaultIconProps.className, icon?.className),
+            backgroundColor: undefined,
             background: undefined,
           };
 
@@ -189,18 +195,17 @@ const SideNavItem = <C extends React.ElementType = 'a'>(props: SideNavItem<C>) =
   };
 
   return (
-    <li data-name="sidenav-item" className={SideNavItemBEM} role="presentation">
+    <li data-name="sidenav-item" className={SideNavItemBEM}>
       {subItems ? (
         <Collapse
           id={collapseId}
           hideCollapseText
+          contentAsRegion={false}
           open={isActive}
           title={
             <span
               {...(({ _href, ...spanRest }) => spanRest)(rest)}
               className={styles['sidenav__link']}
-              noStyle={true}
-              role="menuitem"
               aria-current={isActive ? 'page' : undefined}
             >
               {icon && getIcon(icon)}
@@ -208,7 +213,7 @@ const SideNavItem = <C extends React.ElementType = 'a'>(props: SideNavItem<C>) =
             </span>
           }
         >
-          <ul className={styles['sidenav__list']} role="menubar">
+          <ul className={styles['sidenav__list']}>
             {subItems.map((item, key) => (
               <SideNavItem as={as} {...item} key={key} />
             ))}
@@ -224,7 +229,6 @@ const SideNavItem = <C extends React.ElementType = 'a'>(props: SideNavItem<C>) =
           onClick={handleClick}
           className={styles['sidenav__link']}
           noStyle={true}
-          role="menuitem"
           aria-current={isActive ? 'page' : undefined}
         >
           {icon && getIcon(icon)}

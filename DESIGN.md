@@ -29,283 +29,54 @@ for how to wire components together.
 
 ## Design tokens
 
-Full machine-readable data: `@tedi-design-system/core/tokens.json` (generated in core from Figma,
-published with the stylesheet it describes). The table below is the subset you write in your own
-CSS — the `general-*` and `form-*` **role** tokens of the default theme. Reach for these, never raw
-`--tedi-*` primitives:
+**Look token values up; do not read them from this file.** They live in
+`@tedi-design-system/core/tokens.json`, generated in core from Figma and published with the
+stylesheet it describes, so it ships to every consumer:
+
+```bash
+T=node_modules/@tedi-design-system/core/tokens.json
+# one token: both the var() chain and the computed value
+python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['themes']['default']['semantic']['general-surface-primary'])" $T
+# every member of a family
+python3 -c "import json,sys;print([k for k in json.load(open(sys.argv[1]))['themes']['default']['semantic'] if k.startswith('general-text-')])" $T
+```
+
+That file is also the only place the **dark theme** (`themes.dark`) and the **per-breakpoint**
+(`breakpoints.mobile`, `breakpoints.tablet`) overrides exist. A default-theme value is not the
+value: treat every role token as theme-dependent unless you have checked.
+
+The table below is a map of the vocabulary, not a data source. It groups the `general-*` and
+`form-*` **role** tokens of the semantic tier into families so you can see which roles exist and
+roughly how granular each is. Reach for these, never raw `--tedi-*` primitives. Note that the
+heavily-populated `form-<component>-*` families (`form-checkbox-*`, `form-toggle-*`,
+`form-slider-*`) are component internals; an application author normally writes `general-*`,
+`form-field-*`, `form-input-*` and `form-general-*`.
 
 <!-- tokens:start -->
-| Semantic token | Default value |
-| --- | --- |
-| `form-calendar-date-width` | `40px` |
-| `form-checkbox-radio-card-checkbox-icon-padding-y` | `0.375rem` |
-| `form-checkbox-radio-card-checkbox-indicator-padding-y` | `11px` |
-| `form-checkbox-radio-card-checkbox-padding-x` | `0.5rem` |
-| `form-checkbox-radio-card-checkbox-padding-y` | `0.5rem` |
-| `form-checkbox-radio-card-disabled-text` | `rgb(146 147 164)` |
-| `form-checkbox-radio-card-gutter` | `0.5rem` |
-| `form-checkbox-radio-card-inner-spacing` | `0.375rem` |
-| `form-checkbox-radio-card-primary-default-background` | `rgb(240 240 242)` |
-| `form-checkbox-radio-card-primary-default-border-group` | `rgb(146 147 164)` |
-| `form-checkbox-radio-card-primary-default-border-separate` | `rgb(240 240 242)` |
-| `form-checkbox-radio-card-primary-default-text` | `rgb(75 78 98)` |
-| `form-checkbox-radio-card-primary-disabled-default-background` | `rgb(240 240 242)` |
-| `form-checkbox-radio-card-primary-disabled-default-text` | `rgb(146 147 164)` |
-| `form-checkbox-radio-card-primary-disabled-selected-background` | `rgb(153 189 218)` |
-| `form-checkbox-radio-card-primary-disabled-selected-text` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-primary-hover-background` | `rgb(0 66 119)` |
-| `form-checkbox-radio-card-primary-hover-border` | `rgb(0 66 119)` |
-| `form-checkbox-radio-card-primary-hover-text` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-primary-selected-background` | `rgb(0 90 163)` |
-| `form-checkbox-radio-card-primary-selected-border-group` | `rgb(0 54 98)` |
-| `form-checkbox-radio-card-primary-selected-border-separate` | `rgb(0 90 163)` |
-| `form-checkbox-radio-card-primary-selected-text` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-radio-icon-padding-y` | `0.375rem` |
-| `form-checkbox-radio-card-radio-indicator-padding-y` | `0.625rem` |
-| `form-checkbox-radio-card-radio-padding-x` | `0.5rem` |
-| `form-checkbox-radio-card-radio-padding-y` | `0.5rem` |
-| `form-checkbox-radio-card-radius` | `0.25rem` |
-| `form-checkbox-radio-card-secondary-default-background` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-secondary-default-border` | `rgb(146 147 164)` |
-| `form-checkbox-radio-card-secondary-default-text` | `rgb(75 78 98)` |
-| `form-checkbox-radio-card-secondary-disabled-default-background` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-secondary-disabled-default-border` | `rgb(225 226 229)` |
-| `form-checkbox-radio-card-secondary-disabled-default-text` | `rgb(146 147 164)` |
-| `form-checkbox-radio-card-secondary-disabled-selected-background` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-secondary-disabled-selected-border` | `rgb(153 189 218)` |
-| `form-checkbox-radio-card-secondary-disabled-selected-text` | `rgb(153 189 218)` |
-| `form-checkbox-radio-card-secondary-hover-background` | `rgb(231 240 246)` |
-| `form-checkbox-radio-card-secondary-hover-border` | `rgb(0 90 163)` |
-| `form-checkbox-radio-card-secondary-hover-text` | `rgb(0 90 163)` |
-| `form-checkbox-radio-card-secondary-selected-background` | `rgb(255 255 255)` |
-| `form-checkbox-radio-card-secondary-selected-border` | `rgb(0 90 163)` |
-| `form-checkbox-radio-card-secondary-selected-text` | `rgb(0 90 163)` |
-| `form-checkbox-radio-default-background-active` | `rgb(0 66 119)` |
-| `form-checkbox-radio-default-background-default` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-background-error` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-background-focus` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-background-hover` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-background-inverted` | `rgb(0 90 163)` |
-| `form-checkbox-radio-default-background-selected` | `rgb(0 90 163)` |
-| `form-checkbox-radio-default-background-selected-disabled` | `rgb(153 189 218)` |
-| `form-checkbox-radio-default-background-selected-inverted` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-border-active` | `rgb(0 66 119)` |
-| `form-checkbox-radio-default-border-default` | `rgb(131 132 148)` |
-| `form-checkbox-radio-default-border-focus` | `rgb(131 132 148)` |
-| `form-checkbox-radio-default-border-hover` | `rgb(0 90 163)` |
-| `form-checkbox-radio-default-border-inverted` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-border-selected` | `rgb(0 90 163)` |
-| `form-checkbox-radio-default-border-selected-disabled` | `rgb(153 189 218)` |
-| `form-checkbox-radio-default-border-selected-inverted` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-check-indicator-active` | `rgb(255 255 255)` |
-| `form-checkbox-radio-default-check-indicator-default` | `rgb(255 255 255)` |
-| `form-checkbox-radio-gutter-x` | `0.75rem` |
-| `form-checkbox-radio-gutter-y` | `0.25rem` |
-| `form-checkbox-radio-indicator-container-height` | `1.5rem` |
-| `form-checkbox-radio-indicator-radius-checkbox` | `0.125rem` |
-| `form-checkbox-radio-indicator-radius-radio` | `22.5rem` |
-| `form-checkbox-radio-inner-spacing` | `0.5rem` |
-| `form-checkbox-radio-label-gutter-y` | `0` |
-| `form-checkbox-radio-size-fixed` | `1.125rem` |
-| `form-checkbox-radio-size-large` | `1.5rem` |
-| `form-checkbox-radio-size-responsive` | `1.125rem` |
-| `form-checkbox-radio-subitem-padding-left` | `2rem` |
-| `form-datepicker-date-active` | `rgb(208 225 238)` |
-| `form-datepicker-date-available` | `rgb(234 243 238)` |
-| `form-datepicker-date-default` | `rgb(255 255 255)` |
-| `form-datepicker-date-hover` | `rgb(231 240 246)` |
-| `form-datepicker-date-selected` | `rgb(0 90 163)` |
-| `form-datepicker-date-selected-hover` | `rgb(0 66 119)` |
-| `form-datepicker-date-text-available` | `rgb(38 107 66)` |
-| `form-datepicker-date-text-muted` | `rgb(146 147 164)` |
-| `form-datepicker-date-text-selected` | `rgb(255 255 255)` |
-| `form-datepicker-today-border` | `rgb(0 90 163)` |
-| `form-datepicker-today-border-secondary` | `rgb(255 255 255)` |
-| `form-field-button-height` | `2rem` |
-| `form-field-button-height-sm` | `1.5rem` |
-| `form-field-height` | `2.5rem` |
-| `form-field-height-lg` | `3.5rem` |
-| `form-field-height-sm` | `2rem` |
-| `form-field-inner-spacing` | `0.5rem` |
-| `form-field-inner-spacing-sm` | `0.25rem` |
-| `form-field-outer-spacing` | `0.25rem` |
-| `form-field-padding-x-lg` | `1rem` |
-| `form-field-padding-x-md-default` | `0.5rem` |
-| `form-field-padding-x-sm` | `0.25rem` |
-| `form-field-padding-y-lg` | `1rem` |
-| `form-field-padding-y-md-default` | `0.5rem` |
-| `form-field-padding-y-md-has-button` | `0.25rem` |
-| `form-field-padding-y-sm` | `0.25rem` |
-| `form-field-padding-y-sm-has-button` | `0.25rem` |
-| `form-field-padding-y-xs` | `0.125rem` |
-| `form-field-padding-y-xxs` | `0` |
-| `form-field-radius` | `0.25rem` |
-| `form-general-background-action-background` | `rgb(249 249 249)` |
-| `form-general-background-default` | `rgb(255 255 255)` |
-| `form-general-background-disabled` | `rgb(240 240 242)` |
-| `form-general-border-default` | `rgb(131 132 148)` |
-| `form-general-border-disabled` | `rgb(225 226 229)` |
-| `form-general-feedback-error-border` | `rgb(172 50 50)` |
-| `form-general-feedback-error-text` | `rgb(172 50 50)` |
-| `form-general-feedback-success-border` | `rgb(48 134 83)` |
-| `form-general-feedback-success-text` | `rgb(38 107 66)` |
-| `form-hidden-default` | `rgb(0 0 0 / 0.1%)` |
-| `form-hidden-hover` | `rgb(240 240 242)` |
-| `form-input-background-default` | `rgb(255 255 255)` |
-| `form-input-background-disabled` | `rgb(240 240 242)` |
-| `form-input-border-active` | `rgb(0 90 163)` |
-| `form-input-border-default` | `rgb(131 132 148)` |
-| `form-input-border-disabled` | `rgb(225 226 229)` |
-| `form-input-border-focus` | `rgb(0 90 163)` |
-| `form-input-border-hover` | `rgb(0 90 163)` |
-| `form-input-text-disabled` | `rgb(75 78 98)` |
-| `form-input-text-filled` | `rgb(21 25 38)` |
-| `form-input-text-placeholder` | `rgb(115 116 130)` |
-| `form-label` | `rgb(75 78 98)` |
-| `form-number-input-min-width` | `5rem` |
-| `form-number-min-width` | `163px` |
-| `form-select-area-max-height` | `300px` |
-| `form-select-area-radius` | `0.25rem` |
-| `form-slider-active-background-active` | `rgb(0 54 98)` |
-| `form-slider-active-background-default` | `rgb(0 90 163)` |
-| `form-slider-active-background-disabled` | `rgb(210 211 216)` |
-| `form-slider-active-background-focus` | `rgb(0 90 163)` |
-| `form-slider-active-background-hover` | `rgb(0 66 119)` |
-| `form-slider-border-default` | `rgb(131 132 148)` |
-| `form-slider-height` | `0.5rem` |
-| `form-slider-inner-spacing` | `0.75rem` |
-| `form-slider-passive-background-default` | `rgb(249 249 249)` |
-| `form-slider-radius` | `0.25rem` |
-| `form-slider-range-label-text` | `rgb(93 96 113)` |
-| `form-slider-thumb-background-active` | `rgb(208 225 238)` |
-| `form-slider-thumb-background-default` | `rgb(255 255 255)` |
-| `form-slider-thumb-background-disabled` | `rgb(255 255 255)` |
-| `form-slider-thumb-background-focus` | `rgb(255 255 255)` |
-| `form-slider-thumb-background-hover` | `rgb(208 225 238)` |
-| `form-slider-thumb-border-active` | `rgb(0 54 98)` |
-| `form-slider-thumb-border-default` | `rgb(0 90 163)` |
-| `form-slider-thumb-border-disabled` | `rgb(210 211 216)` |
-| `form-slider-thumb-border-focus` | `rgb(0 90 163)` |
-| `form-slider-thumb-border-hover` | `rgb(0 66 119)` |
-| `form-slider-thumb-size` | `1.5rem` |
-| `form-slider-track` | `rgb(255 255 255)` |
-| `form-textarea-min-height` | `2.5rem` |
-| `form-toggle-colored-active-active` | `rgb(29 80 50)` |
-| `form-toggle-colored-active-default` | `rgb(48 134 83)` |
-| `form-toggle-colored-active-hover` | `rgb(38 107 66)` |
-| `form-toggle-colored-active-icon` | `rgb(38 107 66)` |
-| `form-toggle-colored-active-icon-outlined` | `rgb(255 255 255)` |
-| `form-toggle-colored-active-indicator` | `rgb(255 255 255)` |
-| `form-toggle-colored-inactive-active` | `rgb(129 37 37)` |
-| `form-toggle-colored-inactive-default` | `rgb(215 62 62)` |
-| `form-toggle-colored-inactive-hover` | `rgb(172 50 50)` |
-| `form-toggle-colored-inactive-icon` | `rgb(172 50 50)` |
-| `form-toggle-colored-inactive-icon-outlined` | `rgb(255 255 255)` |
-| `form-toggle-colored-inactive-indicator` | `rgb(255 255 255)` |
-| `form-toggle-default-height` | `20px` |
-| `form-toggle-default-indicator` | `1rem` |
-| `form-toggle-default-margin-y` | `0.125rem` |
-| `form-toggle-default-width` | `2.5rem` |
-| `form-toggle-large-height` | `28px` |
-| `form-toggle-large-indicator` | `24px` |
-| `form-toggle-large-width` | `56px` |
-| `form-toggle-outlined-background` | `rgb(0 0 0 / 0.1%)` |
-| `form-toggle-padding` | `0.125rem` |
-| `form-toggle-primary-active-active` | `rgb(0 54 98)` |
-| `form-toggle-primary-active-default` | `rgb(0 90 163)` |
-| `form-toggle-primary-active-hover` | `rgb(0 66 119)` |
-| `form-toggle-primary-active-icon` | `rgb(0 90 163)` |
-| `form-toggle-primary-active-icon-outlined` | `rgb(255 255 255)` |
-| `form-toggle-primary-active-indicator` | `rgb(255 255 255)` |
-| `form-toggle-primary-inactive-active` | `rgb(115 116 130)` |
-| `form-toggle-primary-inactive-default` | `rgb(146 147 164)` |
-| `form-toggle-primary-inactive-hover` | `rgb(131 132 148)` |
-| `form-toggle-primary-inactive-icon` | `rgb(146 147 164)` |
-| `form-toggle-primary-inactive-icon-outlined` | `rgb(255 255 255)` |
-| `form-toggle-primary-inactive-indicator` | `rgb(255 255 255)` |
-| `form-toggle-radius` | `1rem` |
-| `general-border-accent` | `rgb(231 116 0)` |
-| `general-border-brand` | `rgb(0 90 163)` |
-| `general-border-primary` | `rgb(225 226 229)` |
-| `general-border-secondary` | `rgb(146 147 164)` |
-| `general-border-transparent-white` | `rgb(255 255 255 / 30%)` |
-| `general-border-white` | `rgb(255 255 255)` |
-| `general-border-width-default` | `0.0625rem` |
-| `general-border-width-selected` | `0.125rem` |
-| `general-effect-colors-elevation-dropdown-area-drop-shadow` | `rgb(0 0 0 / 20%)` |
-| `general-effect-colors-elevation-general-primary` | `rgb(0 0 0 / 20%)` |
-| `general-effect-colors-elevation-general-secondary` | `rgb(0 0 0 / 14%)` |
-| `general-effect-colors-focus-inset-inner-shadow-1` | `rgb(51 123 181)` |
-| `general-effect-colors-focus-inset-inner-shadow-2` | `rgb(255 255 255)` |
-| `general-effect-colors-focus-inverted-inner-shadow` | `rgb(21 25 38)` |
-| `general-effect-colors-focus-inverted-outer-shadow` | `rgb(255 255 255)` |
-| `general-effect-colors-focus-outset-inner-shadow` | `rgb(255 255 255)` |
-| `general-effect-colors-focus-outset-outer-shadow` | `rgb(0 90 163)` |
-| `general-effect-colors-focus-outset-primary` | `rgb(255 255 255)` |
-| `general-icon-accent` | `rgb(153 77 0)` |
-| `general-icon-background-brand-primary` | `rgb(0 90 163)` |
-| `general-icon-background-brand-secondary` | `rgb(208 225 238)` |
-| `general-icon-background-primary` | `rgb(255 255 255)` |
-| `general-icon-background-secondary` | `rgb(255 255 255 / 30%)` |
-| `general-icon-brand` | `rgb(0 90 163)` |
-| `general-icon-brand-dark` | `rgb(0 66 119)` |
-| `general-icon-danger` | `rgb(172 50 50)` |
-| `general-icon-primary` | `rgb(21 25 38)` |
-| `general-icon-secondary` | `rgb(75 78 98)` |
-| `general-icon-success` | `rgb(38 107 66)` |
-| `general-icon-tertiary` | `rgb(146 147 164)` |
-| `general-icon-warning` | `rgb(148 105 13)` |
-| `general-icon-warning-dark` | `rgb(102 72 7)` |
-| `general-icon-white` | `rgb(255 255 255)` |
-| `general-separator-primary` | `rgb(225 226 229)` |
-| `general-status-danger-background-primary` | `rgb(251 236 236)` |
-| `general-status-danger-background-secondary` | `rgb(215 62 62)` |
-| `general-status-danger-background-tertiary` | `rgb(172 50 50)` |
-| `general-status-danger-border` | `rgb(223 101 101)` |
-| `general-status-danger-text` | `rgb(172 50 50)` |
-| `general-status-info-background-dark` | `rgb(0 90 163)` |
-| `general-status-info-background-light` | `rgb(208 225 238)` |
-| `general-status-info-border` | `rgb(51 123 181)` |
-| `general-status-info-text` | `rgb(0 66 119)` |
-| `general-status-neutral-background-dark` | `rgb(146 147 164)` |
-| `general-status-neutral-background-light` | `rgb(240 240 242)` |
-| `general-status-neutral-border` | `rgb(146 147 164)` |
-| `general-status-neutral-text` | `rgb(21 25 38)` |
-| `general-status-success-background-primary` | `rgb(234 243 238)` |
-| `general-status-success-background-secondary` | `rgb(48 134 83)` |
-| `general-status-success-background-tertiary` | `rgb(38 107 66)` |
-| `general-status-success-border` | `rgb(89 158 117)` |
-| `general-status-success-text` | `rgb(38 107 66)` |
-| `general-status-warning-background-dark` | `rgb(186 131 13)` |
-| `general-status-warning-background-light` | `rgb(255 240 207)` |
-| `general-status-warning-background-primary` | `rgb(255 248 231)` |
-| `general-status-warning-border` | `rgb(186 131 13)` |
-| `general-status-warning-text` | `rgb(102 72 7)` |
-| `general-surface-accent` | `rgb(255 230 204)` |
-| `general-surface-active` | `rgb(0 66 119)` |
-| `general-surface-brand-primary` | `rgb(0 90 163)` |
-| `general-surface-brand-quaternary` | `rgb(231 240 246)` |
-| `general-surface-brand-secondary` | `rgb(0 66 119)` |
-| `general-surface-brand-tertiary` | `rgb(208 225 238)` |
-| `general-surface-disabled` | `rgb(210 211 216)` |
-| `general-surface-hover` | `rgb(231 240 246)` |
-| `general-surface-inverted-primary` | `rgb(93 96 113)` |
-| `general-surface-inverted-secondary` | `rgb(52 57 76)` |
-| `general-surface-inverted-tertiary` | `rgb(38 43 59)` |
-| `general-surface-overlay` | `rgb(23 23 23 / 40%)` |
-| `general-surface-primary` | `rgb(255 255 255)` |
-| `general-surface-secondary` | `rgb(249 249 249)` |
-| `general-surface-selected` | `rgb(0 90 163)` |
-| `general-surface-success` | `rgb(234 243 238)` |
-| `general-surface-tertiary` | `rgb(240 240 242)` |
-| `general-text-brand` | `rgb(0 90 163)` |
-| `general-text-dark` | `rgb(21 25 38)` |
-| `general-text-disabled` | `rgb(146 147 164)` |
-| `general-text-primary` | `rgb(21 25 38)` |
-| `general-text-secondary` | `rgb(75 78 98)` |
-| `general-text-tertiary` | `rgb(93 96 113)` |
-| `general-text-text-inverted-tehik` | `rgb(255 255 255)` |
-| `general-text-white` | `rgb(255 255 255)` |
+| Role family | Tokens | Example members |
+| --- | --- | --- |
+| `form-calendar-*` | 1 | `form-calendar-date-width` |
+| `form-checkbox-*` | 22 | `form-checkbox-radio-card-checkbox-icon-padding-y`, `form-checkbox-radio-card-checkbox-indicator-padding-y` |
+| `form-choice-*` | 111 | `form-choice-card-primary-selected-background-active`, `form-choice-card-primary-selected-background-default` |
+| `form-datepicker-*` | 11 | `form-datepicker-date-active`, `form-datepicker-date-available` |
+| `form-field-*` | 18 | `form-field-button-height`, `form-field-button-height-sm` |
+| `form-general-*` | 9 | `form-general-background-action-background`, `form-general-background-default` |
+| `form-hidden-*` | 2 | `form-hidden-default`, `form-hidden-hover` |
+| `form-input-*` | 10 | `form-input-background-default`, `form-input-background-disabled` |
+| `form-label-*` | 1 | `form-label` |
+| `form-number-*` | 2 | `form-number-input-min-width`, `form-number-min-width` |
+| `form-rating-*` | 18 | `form-rating-selected-background-default`, `form-rating-selected-background-disabled` |
+| `form-select-*` | 2 | `form-select-area-max-height`, `form-select-area-radius` |
+| `form-slider-*` | 23 | `form-slider-active-background-active`, `form-slider-active-background-default` |
+| `form-textarea-*` | 1 | `form-textarea-min-height` |
+| `form-toggle-*` | 34 | `form-toggle-colored-selected-active`, `form-toggle-colored-selected-default` |
+| `general-border-*` | 10 | `general-border-accent`, `general-border-brand` |
+| `general-effect-*` | 10 | `general-effect-colors-elevation-dropdown-area-drop-shadow`, `general-effect-colors-elevation-general-primary` |
+| `general-icon-*` | 15 | `general-icon-accent`, `general-icon-background-brand-primary` |
+| `general-state-*` | 4 | `general-state-active`, `general-state-hover` |
+| `general-status-*` | 22 | `general-status-danger-background-primary`, `general-status-danger-background-secondary` |
+| `general-surface-*` | 15 | `general-surface-accent`, `general-surface-brand-primary` |
+| `general-text-*` | 7 | `general-text-brand`, `general-text-dark` |
 <!-- tokens:end -->
 
 ## Colors, Typography, Shapes, Layout
@@ -320,35 +91,42 @@ the general-purpose roles (`general-*`, `form-*`) and component-scoped ones (`bu
 your own CSS reach for the `general-*` / `form-*` roles listed in the table above. Everything is in
 `@tedi-design-system/core/tokens.json` under `themes.default.semantic` if you need a value the
 table does not list. The single exception to "never touch base" is the `--tedi-dimensions-*`
-spacing scale, which the semantic spacing roles are themselves built from — see *Typography,
-spacing, radius, dimensions* below for when to reach for it directly.
+spacing scale, from which the semantic spacing roles are built: see *Typography, spacing, radius,
+dimensions* below for when to reach for it directly.
 
 **Colour, by role.** Semantic colours are grouped by intent, so pick the role that matches meaning,
 not appearance:
 
-- **Text** — `general-text-*` (`primary`, `secondary`, `tertiary`, `brand`, `disabled`, `white`).
-- **Surface / background** — `general-surface-*` for panels and fills, `general-icon-background-*`
+- **Text**: `general-text-*` (`primary`, `secondary`, `tertiary`, `brand`, `dark`, `disabled`,
+  `white`).
+- **Surface / background**: `general-surface-*` for panels and fills, `general-icon-background-*`
   for icon chips.
-- **Border & separators** — `general-border-*` and `general-separator-primary`.
-- **Icons** — `general-icon-*` (`primary`, `brand`, `danger`, `success`, `warning`, …).
-- **Status** — `general-status-{info,success,warning,danger,neutral}-*` for feedback surfaces,
+- **Border**: `general-border-*`, also for dividers (there is no separate separator colour role;
+  prefer the `Separator` component).
+- **Interaction states**: `general-state-*` (`hover`, `active`, `selected`, `selected-hover`) for
+  hover and selection fills on your own interactive surfaces.
+- **Icons**: `general-icon-*` (`primary`, `brand`, `danger`, `success`, `warning`, …).
+- **Status**: `general-status-{info,success,warning,danger,neutral}-*` for feedback surfaces,
   borders and text.
-- **Forms** — `form-*` roles (`form-input-*`, `form-field-*`, `form-label`, `form-checkbox-radio-*`,
-  `form-toggle-*`, `form-slider-*`, `form-datepicker-*`) already drive the built-in form controls;
-  reuse them only when building form-adjacent UI.
+- **Forms**: `form-*` roles (`form-input-*`, `form-field-*`, `form-label`, `form-choice-*`,
+  `form-checkbox-*`, `form-toggle-*`, `form-slider-*`, `form-datepicker-*`, `form-rating-*`)
+  already drive the built-in form controls; reuse them only when building form-adjacent UI.
 
 **Typography, spacing, radius, dimensions.** These also come from tokens — sizing/spacing/radius
 values such as `form-field-height`, `form-field-radius` and role-level spacing like
 `form-field-inner-spacing` rather than hardcoded pixels. The underlying scale is
-`--tedi-dimensions-00` … `--tedi-dimensions-25` (`0` → `24rem`); prefer a semantic role token where
+`--tedi-dimensions-00` … `--tedi-dimensions-26` (`0` → `24rem`); prefer a semantic role token where
 one exists, and fall back to the dimensions scale for layout spacing that has no role. Use the
 token; do not invent a value.
 
-**Theming.** A theme is a CSS class on `<html>` (`tedi-theme--default`, `tedi-theme--dark`) set by
-`ThemeProvider`. Dark mode is a semantic-token override subset — see `themes.dark` in
-`@tedi-design-system/core/tokens.json`. Because you only ever reference semantic tokens, correctly built UI
-follows the active theme automatically. For the how-to (provider setup, custom themes, SCSS token
-usage) see `skills/tedi-react/references/theming.md`.
+**Theming.** A theme is a CSS class on `<html>`, `tedi-theme--<theme>`, set by `ThemeProvider`
+(which removes any other `tedi-theme--*` class, so exactly one is active). TEDI ships `default`
+and `dark`; dark mode overrides colours only (see `themes.dark` in
+`@tedi-design-system/core/tokens.json`). `theme` also accepts any other name, so an organisation
+theme loaded after TEDI's CSS (for example from the Figma TEDI Variables Exporter) is
+`theme="<brand>"` and `theme="<brand>-dark"`. Because you only ever reference semantic tokens,
+correctly built UI follows the active theme automatically. For the how-to (provider setup,
+custom themes, SCSS token usage) see `skills/tedi-react/references/theming.md`.
 <!-- /prose:foundations -->
 
 ## Components
@@ -364,12 +142,35 @@ paths) is `component.manifest.json`; all of them import from
 `skills/tedi-react/references/forms.md`. High-level rules for generation:
 
 - **Prefer composition.** Many components are compound (e.g. `Card.Header`, `Dropdown.Item`) or
-  polymorphic via an `as` prop — assemble from the provided parts rather than rebuilding markup.
+  polymorphic via an `as` prop; assemble from the provided parts rather than rebuilding markup.
 - **Prefer tedi-ready over community.** Only reach for `@tedi-design-system/react/community` when no
   tedi-ready equivalent exists.
 - **Forms follow standard React.** Every form control supports both **controlled** (`value` +
   `onChange`) and **uncontrolled** (`defaultValue`) modes; use inline feedback via the `helper` prop
-  rather than custom error markup. See the forms reference for the full control list.
+  (`{ text, type: 'hint' | 'valid' | 'error' }`) rather than custom error markup. See the forms
+  reference for the full control list.
+- **Responsive props, not media queries.** Most components read their direct props as the `xs`
+  (smallest) values and take a partial props object for each larger breakpoint (`sm`, `md`, `lg`,
+  `xl`, `xxl`; there is no `xs` prop), e.g. `<Button fullWidth lg={{ fullWidth: false }}>`.
+  Not every component does (`Section` doesn't): use breakpoint keys only where the component's
+  props declare them.
+- **You own the page shell.** There is no `Layout` component and `SideNav` does not position
+  itself: it is `height: 100%`, so its row must be a stretching flex row and `main` must own
+  scrolling (`overflow-y: auto`, `min-width: 0`). Breaking this gives a wrong-looking page with no
+  error.
+- **The same concept has different prop names.** Open/close is `onToggle` (`Modal`, `Collapse`),
+  `onOpenChange` (`Dropdown`) or `onMenuToggle` (`SideNav`, `TopNav`); visual style is
+  `visualType` (`Button`, `Link`), `variant` (`StatusBadge`, `Checkbox`) or `type` (`Alert`).
+  Check the prop contract instead of guessing from a sibling. `Button`'s colour is a separate
+  `color` prop: `visualType="danger"` does not exist.
+- **Icon-only buttons still take `children`**: with `icon` set the label is visually hidden and is
+  the accessible name, so never pass an empty label.
+- **Toasts are imperative**: call `sendNotification()` and mount `ToastContainer` once; there is no
+  `Toast` component.
+
+The full version of these rules, with the page-shell template and a worked example, is the
+overview the Claude Design System artifact ships (`build/conventions.md` on the `rc` branch
+of [TEDI-Design-System/claude-design-system](https://github.com/TEDI-Design-System/claude-design-system/tree/rc/build)).
 <!-- /prose:components -->
 
 ## Do's and Don'ts
@@ -378,29 +179,42 @@ paths) is `component.manifest.json`; all of them import from
 **Do**
 
 - Import components from `@tedi-design-system/react/tedi`.
-- Wrap the app in `ThemeProvider` → `LabelProvider` → `StyleProvider`, and import the base styles
-  with `import '@tedi-design-system/react/index.css'` (or `@use '@tedi-design-system/core/scss'`).
+- Wrap the app in `ThemeProvider` → `PrintingProvider` → `LabelProvider`, and import the base
+  styles with `import '@tedi-design-system/react/index.css'` (or `@use '@tedi-design-system/core/scss'`).
+  `PrintingProvider` is required: `Collapse` and `SideNav` throw without it, and so does anything
+  that renders a `Collapse`. `LabelProvider` is required too: without it built-in labels render as
+  keys (`file-upload.add`). Add `AccessibilityProvider` when you use its loader hooks;
+  `StyleProvider` currently renders nothing and is optional.
 - Use semantic tokens (`general-*` / `form-*`) for every colour, spacing, radius and dimension.
 - Prefer tedi-ready components; assemble from compound/polymorphic parts instead of custom markup.
+- For layout glue between components, use `Row` / `Col` and `VerticalSpacing` first, then TEDI's
+  shipped utilities (`flex`, `gap-0` … `gap-5`, `align-items-*`, `justify-content-*`, with
+  breakpoint infixes such as `flex-lg-row`).
 - Wire forms as controlled or uncontrolled per `skills/tedi-react/references/forms.md`, and show
   validation via the `helper` prop.
 - Defer to the `tedi-react` skill for setup, theming and forms details.
 - In scaffolds that also ship a utility CSS framework (Tailwind in Figma Make), reach for a TEDI
-  component first and fall back to utilities only where TEDI has no equivalent — see
+  component first and fall back to utilities only where TEDI has no equivalent; see
   *Using TEDI in Figma Make*.
 
 **Don't**
 
 - Don't import from `@tedi-design-system/react/community` when a tedi-ready component exists.
 - Don't hardcode hex/rgb colours or pixel values, and don't reference raw `--tedi-*` primitive
-  tokens — go through the semantic layer. The one exception is the `--tedi-dimensions-*` scale,
-  which semantic spacing roles are themselves built from: use it directly only for spacing that has
-  no semantic role.
-- Don't add `var()` fallbacks — write `var(--token-name)`, not `var(--token-name, #fff)`.
+  tokens; go through the semantic layer. The one exception is the `--tedi-dimensions-*` scale, from
+  which the semantic spacing roles are built: use it directly only for spacing that has no semantic
+  role.
+- Don't add `var()` fallbacks: write `var(--token-name)`, not `var(--token-name, #fff)`.
 - Don't hand-roll inputs, dropdowns, modals or date/time pickers that TEDI already provides.
-- Don't skip the providers or the stylesheet import — components render unstyled or without theming.
+- Don't skip the providers or the stylesheet import: components render unstyled, show label keys
+  or throw.
+- Don't write or target TEDI's component class names: they are hashed CSS Modules
+  (`tedi-btn-f8b478d7`), not an API. Utilities that don't exist (`fixed`, `sticky`, `h-full`,
+  `display-flex`) do nothing.
+- Don't style bare elements in app CSS (`a:hover { ... }`): element selectors beat TEDI's hashed
+  classes and recolour components such as `SideNav` and `Footer`. Scope them to your own container.
 - Don't rebuild a TEDI component out of utility classes, and don't restyle one with utility colour,
-  spacing or typography classes — both bypass the semantic token layer and drift from the system.
+  spacing or typography classes; both bypass the semantic token layer and drift from the system.
 <!-- /prose:dosdonts -->
 
 ## Where to look things up
@@ -428,63 +242,89 @@ Generated summaries are lossy in two specific ways worth knowing: prop descripti
 truncated in some tooling, and types referenced by props are often not expanded. When a
 description ends mid-sentence, assume there is more and go to the source.
 
-## Using TEDI in Claude Design
+## Using TEDI as a design system in Claude
 
-[claude.ai/design](https://claude.ai/design) can host TEDI as a design system, so
-prototypes are built from real TEDI components rather than approximations.
+Claude can host TEDI as a design system, so designs, prototypes and slide decks are built
+from real TEDI components rather than approximations. Design systems live in Claude as
+**Design System artifacts**: Claude Design moved into Claude, and the standalone
+claude.ai/design site closes on 14 December 2026.
 
-> **Creating the design system from this repository's URL does not work.** It produces
-> token-level styling and approximated markup, not working TEDI components — TEDI's class
-> names are hashed CSS Modules, so there is no class contract an importer can target from
-> source. Committing the compiled bundle to the repo was tested (2026-08-11) and did not
-> close the gap either. Use the flow below.
+**Each organisation keeps its own copy.** Design System artifacts are shared inside an
+organisation, and nothing documents a design system shared from another organisation showing
+up in the design-system picker. If your organisation already has a TEDI Design System
+artifact, pick it under **+ › Design system** in a Claude chat, or let Claude use it when it
+is the organisation default; Claude Code reads it too. If not, publish one from
+[TEDI-Design-System/claude-design-system](https://github.com/TEDI-Design-System/claude-design-system).
 
-**You cannot be given access to the TEHIK-owned project.** Design-system projects are
-org-scoped — sharing is `invited` or `org`, and neither crosses an organisation boundary.
-Each organisation runs its own. That is also the better outcome: you own a project you can
-refresh on your own schedule rather than waiting on someone else.
+> **Do not run `/design-sync`.** It uploads only to standalone Claude Design projects and
+> stops once a system has moved to Claude.
+>
+> **Do not import the design system from this repository's URL.** TEDI's class names are
+> hashed CSS Modules, so an importer reading source produces token-level styling and
+> approximated markup. Claude's own "from code" flow works when it is allowed to run the
+> build (it then ships the compiled components), but its previews and docs are generic.
 
-### The flow
+### Publishing it
+
+[TEDI-Design-System/claude-design-system](https://github.com/TEDI-Design-System/claude-design-system)
+holds the artifact's files, built from each release of this library: `main` has each
+stable release (tagged `react-<version>`), `rc` only the latest release candidate. No build
+is needed:
 
 ```bash
-git clone https://github.com/TEDI-Design-System/react.git
-cd react
-nvm use            # Node >= 24, npm >= 11
-npm ci
+git clone --depth 1 --branch main https://github.com/TEDI-Design-System/claude-design-system.git
+cd claude-design-system
+claude
 ```
 
-Then, in Claude Code inside the repo:
+Then ask Claude Code to "publish this TEDI design system to Claude", or, for a later release,
+to "update our TEDI design system: <artifact link>". It follows the repository's `AGENTS.md`;
+you approve the publishes. Pick the release line your applications are on. Until the first
+stable release after the move, only `rc` exists: clone with `--branch rc`.
 
-```text
-/design-sync
-```
+The artifact is **read-only on its page** (`"editing": "code"`): every update replaces its
+files, so changes belong in the source: the components and stories in this repository, the
+overview and per-component docs in claude-design-system's `build/` (on `rc`). They reach the
+artifact with the next release.
 
-The skill runs the library build, builds the reference Storybook, converts, renders and
-grades every component, and uploads — you do not run those steps yourself.
+### Organisation themes
 
-**There is nothing to configure.** The committed config pins the TEHIK-owned project; the
-sync checks whether it can write there and, when it can't, creates a design system in your
-own organisation instead. You will not be asked to edit a config file or supply an id.
+An organisation that themes TEDI in Figma can publish its artifact in that theme. Export the
+theme with the **TEDI Variables Exporter** plugin (the ZIP of `_*-variables__<theme>*.css`
+files your applications load after TEDI's CSS) and give it to Claude Code when it asks during
+publishing. The distribution repository's `apply-theme.mjs` writes the theme's colours,
+dimensions and type into the files before they are published: the light colours become the
+artifact's defaults, the dark colours its dark mode, and `tokens.json` and the README record
+the theme's name and a hash of the export. Its report lists theme variables TEDI doesn't know,
+references to variables the theme doesn't define, and text colours below 4.5:1 contrast on the
+primary surface, so check it before approving the publish.
+
+- **One artifact carries one theme.** Its title is `TEDI Design System · <brand>`, so
+  organisations with several brands publish one artifact per brand.
+- **Keep the export.** Every update starts from clean files and applies the theme again.
+- **Some component tints stay TEDI's.** A few translucent hover and selected tints are literal
+  colours in the component CSS rather than tokens, so they don't follow a theme.
+- In application code the same theme is `ThemeProvider theme="<theme>"` and
+  `theme="<theme>-dark"`, not `default` and `dark`.
 
 ### What you get
 
-**82 TEDI-Ready components**, each with its real TypeScript prop contract (including the
-shapes of referenced types), a live preview rendering the actual compiled component, and
-per-component usage docs with the silent-failure gotchas. Designs the agent produces are
-made of real TEDI parts and map to code your engineers can ship.
+**Every TEDI-Ready component** (plus the providers), each with its real TypeScript prop contract (including the
+shapes of referenced types), a live preview rendering the actual compiled component in
+light and dark, and per-component usage docs with the silent-failure gotchas. Tokens
+(colours in both themes, type styles, spacing, radius, borders, containers, z-index) come
+from `@tedi-design-system/core`. Designs Claude produces are made of real TEDI parts and
+map to code your engineers can ship.
 
-Everything repo-specific is already committed under `.design-sync/` — converter config,
-provider chain, per-component overrides, adapter forks, the conventions header and
-per-component docs — so you inherit the setup rather than rediscovering it. This is
-verified, not assumed: rebuilding `dist/` and the reference Storybook from source and
-re-running the converter reproduces a byte-identical result.
+### How the files are made
 
-### Timing
-
-The mechanical pipeline is about **two minutes** (library build ~1–1.5 min, Storybook
-~1 min, converter ~35 s). The rest of a first run is the verification pass — every
-component rendered and compared against Storybook — which is the part to budget for.
-Later refreshes only touch what changed.
+The build lives in claude-design-system's [`build/`](https://github.com/TEDI-Design-System/claude-design-system/tree/rc/build) on its `rc` branch, not here. When this repository's
+release workflow tags a release, it sends claude-design-system a `react-release` dispatch with
+the tag; claude-design-system checks this repository out at that tag, builds it, writes the
+artifact's files from `dist/`, the stories and core, renders every card and pushes the result
+to `rc` or (after a reviewer has compared the cards with Storybook) `main`.
+`build/NOTES.md` there covers the details. The build reads the story files, `.storybook/preview.tsx`, `public/` and
+`dist/` as they are, so a change to their shape here can break the next release there.
 
 ## Using TEDI in Figma Make
 
@@ -516,8 +356,9 @@ tries to implement the prototype. Order of preference:
    (`var(--tedi-dimensions-10)`). Another library's own palette and scale are not TEDI's and will
    not follow the active theme.
 
-**Bare utility classes for spacing and flex layout are unsafe.** `index.css` ships 261 of TEDI's own
-Bootstrap-style utilities (`gap-*`, `flex-*`, `order-*`, `justify-content-*`, `align-items-*`), all
+**Bare utility classes for spacing and flex layout are unsafe next to another utility
+framework.** (Without one, TEDI's own utilities are the intended layout glue; see *Do's and
+Don'ts*.) `index.css` ships 261 of TEDI's own Bootstrap-style utilities (`gap-*`, `flex-*`, `order-*`, `justify-content-*`, `align-items-*`), all
 declared `!important`, and the names overlap common utility frameworks at different values — TEDI's
 `gap-3`/`gap-4`/`gap-5` are `1rem`/`1.5rem`/`3rem` against Tailwind's `0.75rem`/`1rem`/`1.25rem`,
 while `gap-0`–`gap-2` coincide. TEDI wins every collision regardless of import order, so the
@@ -532,8 +373,8 @@ of a prop as a signal that the design is off-system rather than a reason to over
 ### Keeping a kit healthy
 
 - **Import `@tedi-design-system/react/index.css`** and wrap the app in the provider chain
-  (`ThemeProvider` → `LabelProvider` → `StyleProvider`). Without these, components render unstyled
-  or unthemed — which pushes an agent toward rebuilding them in Tailwind.
+  (`ThemeProvider` → `PrintingProvider` → `LabelProvider`). Without these, components render
+  unstyled, show label keys or throw, which pushes an agent toward rebuilding them in Tailwind.
 - **Keep the kit's version pin current.** A caret range cannot cross a major boundary, so a kit
   pinned to an older major silently loses every component added since — and Make will invent
   Tailwind substitutes for them rather than fail. Bump the pin as part of the release checklist.

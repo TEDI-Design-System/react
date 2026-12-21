@@ -6,8 +6,7 @@ import styles from './skip-links.module.scss';
 type ConditionalTypes<C extends React.ElementType = 'a'> =
   | {
       /**
-       * Render all links as this component<br />
-       * See [Anchor/CustomComponent](/?path=/docs/components-anchor--custom-component) for an example
+       * Render all links as this component
        */
       linkAs: AllowedHTMLTags<C, 'a' | React.ComponentType<IntentionalAny>>;
       /**
@@ -20,8 +19,14 @@ type ConditionalTypes<C extends React.ElementType = 'a'> =
       links: AnchorProps<IntentionalAny>[];
     };
 
+/**
+ * @deprecated Use `SkipLinks` from `@tedi-design-system/react/tedi` instead.
+ */
 export type SkipLinksProps<C extends React.ElementType = 'a'> = ConditionalTypes<C>;
 
+/**
+ * @deprecated Use `SkipLinks` from `@tedi-design-system/react/tedi` instead.
+ */
 export const SkipLinks = <C extends React.ElementType = 'a'>(props: SkipLinksProps<C>): JSX.Element => {
   const { links, linkAs } = props;
   return (

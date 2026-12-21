@@ -2,11 +2,12 @@ import cn from 'classnames';
 import React, { useState } from 'react';
 
 import { FeedbackText, FeedbackTextProps } from '../../../../tedi/components/form/feedback-text/feedback-text';
-import FormLabel, { FormLabelProps } from '../../../../tedi/components/form/form-label/form-label';
 import { useLabels } from '../../../../tedi/providers/label-provider';
 import { BreakpointSupport, isBreakpointBelow, useBreakpoint, useBreakpointProps } from '../../../helpers';
+import { Label } from '../../content/label/label';
 import { Col, Direction, Row, RowProps } from '../../layout/grid';
 import Checkbox, { CheckboxProps } from '../checkbox/checkbox';
+import { FormFieldLabelProps, toVisuallyHidden } from '../form-field-label';
 import styles from './choice-group.module.scss';
 import {
   ChoiceGroupIndeterminateState,
@@ -19,7 +20,7 @@ import {
 import { ChoiceGroupContext, IChoiceGroupContext } from './choice-group-context';
 import ChoiceGroupItem, { ExtendedChoiceGroupItemProps } from './components/choice-group-item/choice-group-item';
 
-interface ChoiceGroupAllProps extends Omit<FormLabelProps, 'id' | 'label'> {
+interface ChoiceGroupAllProps extends Omit<FormFieldLabelProps, 'id' | 'label'> {
   id: string;
   items: ExtendedChoiceGroupItemProps[];
   name: string;
@@ -42,8 +43,19 @@ interface ChoiceGroupAllProps extends Omit<FormLabelProps, 'id' | 'label'> {
   >;
 }
 
+/**
+ * @deprecated Use the compound `Radio.Group` / `Checkbox.Group` (with composable
+ * `Radio` / `Checkbox` children, including `variant="card"`) instead. `ChoiceGroup`
+ * remains for backwards compatibility and will be removed in a future major version.
+ */
 export interface ChoiceGroupProps extends BreakpointSupport<ChoiceGroupAllProps> {}
 
+/**
+ * @deprecated Use the compound `Radio.Group` / `Checkbox.Group` instead — e.g.
+ * `<Radio.Group label="…"><Radio value="a" label="A" /></Radio.Group>`, with
+ * `variant="card"` for the card layout. `ChoiceGroup` stays for backwards
+ * compatibility and will be removed in a future major version.
+ */
 export const ChoiceGroup = (props: ChoiceGroupProps): React.ReactElement => {
   const { getLabel } = useLabels();
   const currentBreakpoint = useBreakpoint(props.defaultServerBreakpoint);
@@ -64,6 +76,7 @@ export const ChoiceGroup = (props: ChoiceGroupProps): React.ReactElement => {
     defaultValue,
     onChange,
     hideLabel,
+    labelProps,
     indeterminateCheck,
     indeterminateCheckProps = {},
     color,
@@ -171,10 +184,10 @@ export const ChoiceGroup = (props: ChoiceGroupProps): React.ReactElement => {
         name={name}
         aria-describedby={helper && inputType !== 'radio' ? helperId : undefined}
       >
-        {label && typeof label === 'string' ? (
-          <FormLabel id={id} label={label} required={required} hideLabel={hideLabel} renderWithoutLabel={true} />
-        ) : (
-          <label htmlFor={id}>{label}</label>
+        {label && (
+          <Label {...labelProps} as="span" required={required} visuallyHidden={toVisuallyHidden(hideLabel)}>
+            {label}
+          </Label>
         )}
         <Row>
           <Col>
