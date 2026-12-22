@@ -2,7 +2,6 @@ import cn from 'classnames';
 import React from 'react';
 
 import { isBreakpointBelow, useBreakpoint } from '../../../helpers';
-import { countRows } from '../../../helpers/file-rows';
 import {
   FileUploadFeedbackProps,
   FileUploadFile,
@@ -222,16 +221,19 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
   const focusAddButton = () => addButtonRef.current?.focus();
 
   const listRef = React.useRef<HTMLUListElement>(null);
-  const pendingRemoval = React.useRef<{ file: FileUploadFile; index: number; rows: number }>();
+  const pendingRemoval = React.useRef<{ button: HTMLElement; index: number }>();
 
   // The pressed button leaves the DOM; focus goes to the next remove button, else the previous, else the add button.
   React.useEffect(() => {
     const removal = pendingRemoval.current;
     if (!removal) return;
 
-    const { file, index, rows } = removal;
-    // A controlled list that still holds the file still has its button, and the focus with it.
-    if (countRows(getFiles, file) >= rows) return;
+    const { button, index } = removal;
+    // A list that still shows the row still has its button. Once the user has left it there is nothing to restore.
+    if (button.isConnected) {
+      if (document.activeElement !== button) pendingRemoval.current = undefined;
+      return;
+    }
 
     pendingRemoval.current = undefined;
     // A controlled list may drop the file much later; by then the user may be somewhere else.
@@ -244,8 +246,8 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
     (target ?? addButtonRef.current)?.focus();
   }, [getFiles]);
 
-  const handleFileRemove = (file: FileUploadFile) => {
-    pendingRemoval.current = { file, index: getFiles.indexOf(file), rows: countRows(getFiles, file) };
+  const handleFileRemove = (file: FileUploadFile, button: HTMLElement) => {
+    pendingRemoval.current = { button, index: getFiles.indexOf(file) };
     onFileRemove(file);
     // The summary of the discarded files goes once no invalid file is left for it to describe.
     if (!getFiles.some((current) => current !== file && isInvalidFile(current))) {
@@ -266,7 +268,11 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
         <Tag
           role="presentation"
           color={isFailed ? 'danger' : 'primary'}
-          onClose={!file.isLoading && !disabled && !readOnly ? () => handleFileRemove(file) : undefined}
+          onClose={
+            !file.isLoading && !disabled && !readOnly
+              ? (event) => handleFileRemove(file, event.currentTarget)
+              : undefined
+          }
           isLoading={file.isLoading}
           closeButtonProps={{ title: `${getLabel('remove')} ${file.name}` }}
         >

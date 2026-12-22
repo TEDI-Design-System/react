@@ -21,9 +21,20 @@ export const LiveAnnouncement = ({ message }: LiveAnnouncementProps): JSX.Elemen
 
   // Content outside a modal dialog is hidden from assistive technology, so the region stays inside one.
   React.useEffect(() => {
-    const dialog = anchorRef.current?.closest('dialog, [aria-modal="true"]');
+    const anchor = anchorRef.current;
+    if (!anchor) return undefined;
 
-    setContainer(dialog ?? (portalRoot === undefined ? document.body : portalRoot));
+    const place = () => {
+      const dialog = anchor.closest('dialog, [aria-modal="true"]');
+
+      setContainer(dialog ?? (portalRoot === undefined ? document.body : portalRoot));
+    };
+
+    place();
+    // A Sheet turns modal when it expands from docked, without re-rendering what it holds.
+    const observer = new MutationObserver(place);
+    observer.observe(anchor.getRootNode(), { attributes: true, attributeFilter: ['aria-modal'], subtree: true });
+    return () => observer.disconnect();
   }, [portalRoot]);
 
   return (

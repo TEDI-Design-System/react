@@ -369,6 +369,23 @@ describe('FileUpload component', () => {
       expect(removeButton('b.jpg')).toHaveFocus();
     });
 
+    it('keeps waiting when a controlled list changes a still-listed file without an id', () => {
+      const withoutIds = [
+        { name: 'a.jpg', size: 1 },
+        { name: 'b.png', size: 1 },
+        { name: 'c.png', size: 1 },
+      ];
+      const { rerender } = render(<FileUpload {...defaultProps} files={withoutIds} />);
+
+      removeButton('c.png').focus();
+      fireEvent.click(removeButton('c.png'));
+      rerender(<FileUpload {...defaultProps} files={[withoutIds[0], withoutIds[1], { name: 'c.png', size: 2 }]} />);
+      expect(removeButton('c.png')).toHaveFocus();
+
+      rerender(<FileUpload {...defaultProps} files={withoutIds.slice(0, 2)} />);
+      expect(removeButton('b.png')).toHaveFocus();
+    });
+
     it('waits for a controlled list to drop the file before moving focus', () => {
       const { rerender } = render(<FileUpload {...defaultProps} files={threeFiles} />);
 

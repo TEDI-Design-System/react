@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import { StyleProvider } from '../providers/style-provider/style-provider';
 import { LiveAnnouncement } from './live-announcement';
@@ -55,6 +55,23 @@ describe('LiveAnnouncement', () => {
     const [region] = regions();
 
     expect(region.parentElement).toHaveAttribute('aria-modal', 'true');
+  });
+
+  it('follows a dialog that turns modal, or stops being modal, after it mounted', async () => {
+    render(
+      <div role="dialog" aria-modal="false">
+        <LiveAnnouncement message="Saved" />
+      </div>
+    );
+    const sheet = screen.getByRole('dialog');
+
+    expect(regions()[0].parentElement).toBe(document.body);
+
+    sheet.setAttribute('aria-modal', 'true');
+    await waitFor(() => expect(regions()[0].parentElement).toBe(sheet));
+
+    sheet.setAttribute('aria-modal', 'false');
+    await waitFor(() => expect(regions()[0].parentElement).toBe(document.body));
   });
 
   it('renders into the StyleProvider container, and waits while it is still mounting', () => {
