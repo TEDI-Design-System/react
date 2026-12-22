@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
+import { Checkbox } from '../checkbox';
 import { Radio } from '../radio';
 import { ISelectOption, Select } from '../select/select';
 import { TextField } from '../textfield/textfield';
@@ -167,6 +168,54 @@ describe('InlineEdit', () => {
       const radios = screen.getAllByRole('radio');
       radios.forEach((radio) => expect(radio).not.toHaveAttribute('aria-describedby', 'grp-helper'));
       expect(document.querySelector('[aria-describedby~="grp-helper"]')).toBeInTheDocument();
+    });
+
+    it('describes a checkbox group as a whole, not one checkbox', async () => {
+      const user = userEvent.setup();
+      render(
+        <InlineEdit<string[]>
+          id="grp"
+          label="Toppings"
+          defaultValue={['cheese']}
+          renderValue={(v) => v.join(', ')}
+          helper={helper}
+        >
+          {({ value, onChange }) => (
+            <Checkbox.Group id="toppings" label="Toppings" hideLabel value={value} onChange={onChange}>
+              <Checkbox value="cheese" label="Cheese" />
+              <Checkbox value="ham" label="Ham" />
+            </Checkbox.Group>
+          )}
+        </InlineEdit>
+      );
+
+      await user.click(screen.getByRole('button', { name: /toppings/i }));
+
+      screen.getAllByRole('checkbox').forEach((box) => {
+        expect(box).not.toHaveAttribute('aria-describedby', 'grp-helper');
+        expect(box).not.toHaveAttribute('aria-invalid');
+      });
+      expect(screen.getByRole('group', { name: 'Toppings' }).getAttribute('aria-describedby')).toContain('grp-helper');
+    });
+
+    it('describes the input inside a generic group wrapper, not the wrapper', async () => {
+      const user = userEvent.setup();
+      render(
+        <InlineEdit<string> id="wrapped" label="Nimi" defaultValue="Mari" helper={helper}>
+          {({ value, onChange }) => (
+            <div role="group" aria-label="Wrapper">
+              <input aria-label="Nimi" value={value} onChange={(event) => onChange(event.target.value)} />
+            </div>
+          )}
+        </InlineEdit>
+      );
+
+      await user.click(screen.getByRole('button', { name: /nimi/i }));
+
+      const input = screen.getByRole('textbox', { name: 'Nimi' });
+      expect(input.getAttribute('aria-describedby')).toContain('wrapped-helper');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('group', { name: 'Wrapper' })).not.toHaveAttribute('aria-describedby');
     });
 
     it('adds nothing without helper text', async () => {

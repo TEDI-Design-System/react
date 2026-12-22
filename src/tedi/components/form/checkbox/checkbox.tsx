@@ -6,6 +6,7 @@ import { Icon } from '../../base/icon/icon';
 import { Label } from '../../content/label/label';
 import { Col, Row } from '../../layout/grid';
 import { ChoiceInputProps } from '../choice-input.types';
+import { FeedbackLiveRegion } from '../feedback-text/feedback-live-region';
 import FeedbackText from '../feedback-text/feedback-text';
 import styles from './checkbox.module.scss';
 import { CheckboxGroupContext } from './checkbox-group/checkbox-group-context';
@@ -61,7 +62,7 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
   if (variant === 'card' && !!tooltip) {
     console.warn('Checkbox: `tooltip` is not supported with `variant="card"` and will be ignored. Use `description`.');
   }
-  const disabled = disabledProp ?? group?.disabled ?? false;
+  const disabled = !!(group?.disabled || disabledProp);
   const invalid = invalidProp;
   const required = requiredProp;
 
@@ -107,7 +108,7 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
       disabled={disabled}
       checked={getChecked !== 'mixed' ? getChecked : false}
       required={required}
-      aria-invalid={invalidProp || undefined}
+      aria-invalid={invalidProp || group?.invalid || undefined}
       onChange={onChangeHandler}
       className={styles['tedi-checkbox__input']}
       aria-describedby={describedBy}
@@ -182,9 +183,11 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
             {description}
           </span>
         )}
-        {helper && (
-          <FeedbackText id={helperId} {...helper} className={cn(styles['tedi-checkbox__helper'], helper.className)} />
-        )}
+        <FeedbackLiveRegion>
+          {helper && (
+            <FeedbackText id={helperId} {...helper} className={cn(styles['tedi-checkbox__helper'], helper.className)} />
+          )}
+        </FeedbackLiveRegion>
       </label>
     );
   }
@@ -220,9 +223,11 @@ export const Checkbox = ((props: CheckboxProps): JSX.Element => {
           </Col>
         )}
       </Row>
-      {helper && (
-        <FeedbackText id={helperId} {...helper} className={cn(styles['tedi-checkbox__helper'], helper.className)} />
-      )}
+      <FeedbackLiveRegion>
+        {helper && (
+          <FeedbackText id={helperId} {...helper} className={cn(styles['tedi-checkbox__helper'], helper.className)} />
+        )}
+      </FeedbackLiveRegion>
     </div>
   );
 }) as CheckboxComponent;

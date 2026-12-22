@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 
+import { FeedbackLiveRegion } from './feedback-live-region';
 import { FeedbackText, FeedbackTextProps } from './feedback-text';
 
 import '@testing-library/jest-dom';
@@ -72,5 +73,18 @@ describe('FeedbackText component', () => {
     const helperElement = container.querySelector('div[data-name="feedback-text"]');
     expect(helperElement).toBeInTheDocument();
     expect(helperElement).toHaveClass('tedi-feedback-text--right');
+  });
+
+  it('is its own live region for errors, unless it sits inside a FeedbackLiveRegion', () => {
+    const { container, rerender } = render(<FeedbackText text="Wrong" type="error" />);
+    expect(container.querySelector('[data-name="feedback-text"]')).toHaveAttribute('aria-live', 'polite');
+
+    rerender(
+      <FeedbackLiveRegion>
+        <FeedbackText text="Wrong" type="error" />
+      </FeedbackLiveRegion>
+    );
+    expect(container.querySelector('[data-name="feedback-text"]')).not.toHaveAttribute('aria-live');
+    expect(container.querySelectorAll('[aria-live]')).toHaveLength(1);
   });
 });

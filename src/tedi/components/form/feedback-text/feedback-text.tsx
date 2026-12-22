@@ -1,5 +1,6 @@
 import cn from 'classnames';
 
+import { useFeedbackLiveRegion } from './feedback-live-region';
 import styles from './feedback-text.module.scss';
 
 export type FeedbackTextType = 'hint' | 'valid' | 'error';
@@ -34,7 +35,8 @@ export interface FeedbackTextProps {
 export const FeedbackText = (props: FeedbackTextProps): JSX.Element => {
   const { text, id, className, type = 'hint', position = 'left', ...rest } = props;
 
-  const ariaLive = type === 'error' || type === 'valid' ? 'polite' : undefined;
+  const isInLiveRegion = useFeedbackLiveRegion();
+  const ariaLive = !isInLiveRegion && (type === 'error' || type === 'valid') ? 'polite' : undefined;
 
   return (
     <div

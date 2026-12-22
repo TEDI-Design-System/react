@@ -170,7 +170,7 @@ describe('Checkbox.Group', () => {
     });
   });
 
-  it('carries group required/invalid on the container, never as native constraints on the boxes', () => {
+  it('marks every box invalid for a group that is invalid, since the group role does not support it', () => {
     render(
       <Checkbox.Group label="Toppings" required invalid>
         <Checkbox value="cheese" label="Cheese" />
@@ -180,11 +180,108 @@ describe('Checkbox.Group', () => {
     const group = screen.getByRole('group', { name: /Toppings/ });
 
     expect(group).not.toHaveAttribute('aria-required');
-    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).not.toHaveAttribute('aria-invalid');
 
     const box = screen.getByRole('checkbox', { name: 'Cheese' });
     expect(box).not.toBeRequired();
-    expect(box).not.toHaveAttribute('aria-invalid');
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('is a labelled group, not a fieldset, and describes itself with the helper', () => {
+    const { container } = render(
+      <Checkbox.Group id="toppings" label="Toppings" helper={{ text: 'Pick at least one', type: 'error' }}>
+        <Checkbox value="cheese" label="Cheese" />
+      </Checkbox.Group>
+    );
+
+    const group = screen.getByRole('group', { name: 'Toppings' });
+
+    expect(container.querySelector('fieldset, legend')).toBeNull();
+    expect(group).toHaveAccessibleDescription('Pick at least one');
+  });
+
+  it('disables every box and the select-all box of a disabled group', () => {
+    render(
+      <Checkbox.Group label="Toppings" disabled indeterminateCheck>
+        <Checkbox value="cheese" label="Cheese" />
+      </Checkbox.Group>
+    );
+
+    expect(screen.getByRole('group', { name: 'Toppings' })).toHaveAttribute('aria-disabled', 'true');
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled());
+  });
+
+  it('keeps a disabled group disabled whatever its boxes and select-all props say', () => {
+    render(
+      <Checkbox.Group label="Toppings" disabled indeterminateCheck indeterminateCheckProps={{ disabled: false }}>
+        <Checkbox value="cheese" label="Cheese" disabled={false} />
+      </Checkbox.Group>
+    );
+
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled());
+  });
+
+  it('disables a nested group with its parent, without sharing its selection', () => {
+    const onInnerChange = jest.fn();
+    const { rerender } = render(
+      <Checkbox.Group label="Food" disabled defaultValue={['fruit']}>
+        <Checkbox value="fruit" label="Fruit" />
+        <Checkbox.Group label="Vegetables" disabled={false} defaultValue={['carrot']} onChange={onInnerChange}>
+          <Checkbox value="carrot" label="Carrot" />
+          <Checkbox value="potato" label="Potato" />
+        </Checkbox.Group>
+      </Checkbox.Group>
+    );
+
+    expect(screen.getByRole('group', { name: 'Vegetables' })).toHaveAttribute('aria-disabled', 'true');
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled());
+    expect(screen.getByRole('checkbox', { name: 'Carrot' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Potato' })).not.toBeChecked();
+
+    rerender(
+      <Checkbox.Group label="Food" defaultValue={['fruit']}>
+        <Checkbox value="fruit" label="Fruit" />
+        <Checkbox.Group label="Vegetables" defaultValue={['carrot']} onChange={onInnerChange}>
+          <Checkbox value="carrot" label="Carrot" />
+          <Checkbox value="potato" label="Potato" />
+        </Checkbox.Group>
+      </Checkbox.Group>
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Potato' })).toBeEnabled();
+  });
+
+  it('does not mark the select-all box invalid', () => {
+    render(
+      <Checkbox.Group label="Toppings" invalid indeterminateCheck="All">
+        <Checkbox value="cheese" label="Cheese" />
+      </Checkbox.Group>
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'All' })).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('keeps one live region on the page before a helper appears, and adds the text to it', () => {
+    const { container, rerender } = render(
+      <Checkbox.Group label="Toppings">
+        <Checkbox value="cheese" label="Cheese" />
+      </Checkbox.Group>
+    );
+    const group = screen.getByRole('group', { name: 'Toppings' });
+    const region = Array.from(group.children).find((child) => child.getAttribute('aria-live') === 'polite');
+
+    expect(region).toBeEmptyDOMElement();
+
+    rerender(
+      <Checkbox.Group label="Toppings" helper={{ text: 'Pick at least one', type: 'error' }}>
+        <Checkbox value="cheese" label="Cheese" />
+      </Checkbox.Group>
+    );
+
+    expect(region).toHaveTextContent('Pick at least one');
+    // A live region nested in another one is not announced by VoiceOver with Chrome.
+    expect(region?.querySelector('[aria-live]')).toBeNull();
+    expect(container.querySelectorAll('[role="group"] > [aria-live]')).toHaveLength(1);
   });
 
   it('keeps the boxes in their default look when only the group is invalid', () => {

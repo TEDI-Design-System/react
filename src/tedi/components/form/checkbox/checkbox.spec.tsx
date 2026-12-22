@@ -309,6 +309,31 @@ describe('Checkbox component', () => {
     expect(Icon).toHaveBeenCalledWith(expect.objectContaining({ name: 'eco', size: 24 }), expect.anything());
   });
 
+  it('keeps a live region on the page before a helper appears, and adds the text to it', () => {
+    const { container, rerender } = render(<Checkbox id="terms" label="Terms" value="terms" />);
+    const region = container.querySelector('[aria-live="polite"]');
+
+    expect(region).toBeEmptyDOMElement();
+
+    rerender(<Checkbox id="terms" label="Terms" value="terms" helper={{ text: 'Required', type: 'error' }} />);
+
+    expect(region).toHaveTextContent('Required');
+    expect(region?.querySelector('[aria-live]')).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Terms' })).toHaveAccessibleDescription('Required');
+  });
+
+  it('card variant: keeps a live region before a helper appears', () => {
+    const { container, rerender } = render(<Checkbox id="card" variant="card" label="Card" value="a" />);
+    const region = container.querySelector('[aria-live="polite"]');
+
+    expect(region).toBeEmptyDOMElement();
+
+    rerender(<Checkbox id="card" variant="card" label="Card" value="a" helper={{ text: 'Required', type: 'error' }} />);
+
+    expect(region).toHaveTextContent('Required');
+    expect(region?.querySelector('[aria-live]')).toBeNull();
+  });
+
   it('card variant: does not point aria-labelledby at a missing label', () => {
     render(<Checkbox id="check-card-unlabelled" variant="card" label="" value="a" />);
     expect(screen.getByRole('checkbox')).not.toHaveAttribute('aria-labelledby');

@@ -10,6 +10,8 @@ export interface CheckboxGroupContextValue {
   /** Called by a `Checkbox` when it is toggled. */
   onToggle: (value: string, checked: boolean) => void;
   disabled?: boolean;
+  /** Set on every checkbox as `aria-invalid`; the `group` role does not support it. */
+  invalid?: boolean;
   size?: 'default' | 'large';
   variant?: ChoiceInputVariant;
   cardVariant?: ChoiceInputCardVariant;
