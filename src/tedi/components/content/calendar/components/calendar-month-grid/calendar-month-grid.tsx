@@ -59,6 +59,7 @@ export const MonthGrid = ({
           {currentMonth.toLocaleString(localeCode, { month: 'short' })} {year}
         </>
       }
+      groupLabel={`${getLabel('pickers.monthSelection')}, ${year}`}
       prevAriaLabel={getLabel('pickers.previousMonth')}
       nextAriaLabel={getLabel('pickers.nextMonth')}
       onPrev={() => onNavigate(new Date(year, currentMonth.getMonth() - 1))}

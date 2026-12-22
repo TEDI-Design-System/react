@@ -446,7 +446,7 @@ describe('DateField component', () => {
     expect(within(dialog).getByRole('grid', { name: 'juuni 2025' })).toBeInTheDocument();
     expect(dialog.querySelector('thead')).toHaveAttribute('aria-hidden', 'true');
     expect(within(dialog).queryAllByRole('columnheader')).toHaveLength(0);
-    expect(within(dialog).getByRole('gridcell', { name: 'esmaspäev, 16. juuni' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'esmaspäev, 16. juuni' })).toBeInTheDocument();
   });
 
   describe('dayStatus (popover path)', () => {
@@ -469,7 +469,7 @@ describe('DateField component', () => {
       await user.click(screen.getByRole('button'));
       await screen.findByRole('dialog');
       expect(document.querySelector('.tedi-calendar__day-status')).toBeInTheDocument();
-      expect(screen.getByRole('gridcell', { name: /Kinnitatud vastuvõtt/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Kinnitatud vastuvõtt/ })).toBeInTheDocument();
     });
   });
 

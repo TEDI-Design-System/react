@@ -247,6 +247,14 @@ autoComplete: 'current-password' }}`. There is no `PasswordField`; a password fi
 
 ### Accessibility that props alone won't get right
 
+- **Calendar days are buttons inside grid cells.** In `Calendar`, `DateField` and `DateTimeField`
+  the `<td>` is the `gridcell` and carries `aria-selected`; the day itself is a `<button>` named
+  with the date and its state ("neljapäev, 17. detsember, valitud", "…, vahemiku algus", "…,
+  saadaval"). In tests query `getByRole('button', { name })`, or `getByRole('gridcell', { selected: true })`
+  for the cell. The state words come from the `calendar.*` labels and the DayPicker `locale`.
+  Override `calendar.availableDay` in `LabelProvider` when "saadaval" is too general for your app
+  ("vaba aeg" for bookings, say). A custom `labels.labelDayButton` replaces the whole name, so it
+  has to add these states itself.
 - **Icon-only `Table.HeaderButton` requires `aria-label`.** With visible `children` the text
   supplies the accessible name and `aria-label` is optional (still worth passing for a richer name).
   An icon-only button (a filter trigger, say) has no text and _must_ have one.
