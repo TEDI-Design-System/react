@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { et, faIR } from 'react-day-picker/locale';
 
 import { useBreakpointProps } from '../../../helpers';
+import { LabelProvider } from '../../../providers/label-provider';
 import { Calendar, CalendarProps } from './calendar';
 
 import '@testing-library/jest-dom';
@@ -26,7 +27,9 @@ jest.mock('react-day-picker', () => ({
     return (
       <div data-testid="day-picker" className={props.classNames?.root} data-mode={props.mode}>
         {MonthCaption && <MonthCaption {...props} />}
-        {mockDaySlot.current?.(props.components)}
+        <div role="group" aria-label="days">
+          {mockDaySlot.current?.(props.components)}
+        </div>
 
         <button onClick={() => props.onSelect?.(new Date(2025, 0, 15))}>select</button>
         <button onClick={() => props.onMonthChange?.(new Date(2025, 1))}>change-month</button>
@@ -72,8 +75,10 @@ describe('Calendar', () => {
 
   const renderDays = (slot: (components: any) => ReactNode, props: Partial<CalendarProps> = {}) => {
     mockDaySlot.current = slot;
-    return render(<Calendar {...baseProps} {...props} />);
+    return render(<Calendar {...baseProps} {...props} />, { wrapper: LabelProvider });
   };
+
+  const dayButton = () => within(screen.getByRole('group', { name: 'days' })).getByRole('button');
 
   beforeEach(() => {
     mockDaySlot.current = null;
@@ -108,7 +113,7 @@ describe('Calendar', () => {
 
     fireEvent.click(screen.getByText('select'));
 
-    expect(handleSelect).toHaveBeenCalledWith(new Date(2025, 0, 15));
+    expect(handleSelect.mock.calls[0][0]).toEqual(new Date(2025, 0, 15));
   });
 
   it('calls setCurrentMonth when month changes', () => {
@@ -386,7 +391,7 @@ describe('Calendar', () => {
     const november = new Date(2026, 10, 1);
     const labelFor = (day: { date: Date; displayMonth: Date }, modifiers = {}, props: Partial<CalendarProps> = {}) => {
       const { unmount } = renderDays(({ DayButton }) => <DayButton day={day} modifiers={modifiers} />, props);
-      const label = screen.getByRole('gridcell').getAttribute('aria-label');
+      const label = dayButton().getAttribute('aria-label');
       unmount();
       return label;
     };
@@ -395,10 +400,25 @@ describe('Calendar', () => {
       expect(labelFor({ date, displayMonth: november })).toBe('esmaspäev, 16. november');
     });
 
-    it('keeps the today wording from the locale and leaves the selected state out of the name', () => {
+    it('keeps the today and selected wording from the locale', () => {
       expect(labelFor({ date, displayMonth: november }, { today: true, selected: true })).toBe(
-        'Täna, esmaspäev, 16. november'
+        'Täna, esmaspäev, 16. november, valitud'
       );
+    });
+
+    it('names the position of a day in a selected range instead of the selected state', () => {
+      const name = (modifiers: Record<string, boolean>) =>
+        labelFor({ date, displayMonth: november }, { selected: true, ...modifiers }, { mode: 'range' });
+
+      expect(name({})).toBe('esmaspäev, 16. november, vahemiku algus');
+      expect(name({ range_start: true })).toBe('esmaspäev, 16. november, vahemiku algus');
+      expect(name({ range_start: true, range_end: true })).toBe('esmaspäev, 16. november, valitud');
+      expect(name({ range_middle: true })).toBe('esmaspäev, 16. november, vahemikus');
+      expect(name({ range_end: true })).toBe('esmaspäev, 16. november, vahemiku lõpp');
+    });
+
+    it('names an available day', () => {
+      expect(labelFor({ date, displayMonth: november }, { available: true })).toBe('esmaspäev, 16. november, saadaval');
     });
 
     it('adds the year only to outside days from another year than their month grid', () => {
@@ -433,7 +453,7 @@ describe('Calendar', () => {
         { labels: { labelDayButton: () => label } }
       );
 
-      expect(screen.getByRole('gridcell')).toHaveAttribute('aria-label', label);
+      expect(dayButton()).toHaveAttribute('aria-label', label);
     });
 
     it('uses string labels from the locale', () => {
@@ -467,57 +487,40 @@ describe('Calendar', () => {
         props
       );
 
-    it('puts the gridcell role and selected state on the day button', () => {
-      const date = new Date(2025, 0, 16);
-      const { container } = renderDays(({ Day, DayButton }) => (
-        <table>
-          <tbody>
-            <tr>
-              <Day day={{ date }} modifiers={{ selected: true }} role="gridcell" aria-selected>
-                <DayButton day={{ date, displayMonth: date }} modifiers={{ selected: true }}>
-                  16
-                </DayButton>
-              </Day>
-              <Day day={{ date }} modifiers={{ hidden: true }} role="gridcell" />
-            </tr>
-          </tbody>
-        </table>
-      ));
-      const [visibleCell, hiddenCell] = Array.from(container.querySelectorAll('td'));
+    it('leaves the gridcell role and selected state on the cell', () => {
+      renderDayButton(new Date(2025, 0, 16));
 
-      expect(visibleCell).toHaveAttribute('role', 'presentation');
-      expect(visibleCell).not.toHaveAttribute('aria-selected');
-      expect(hiddenCell).toHaveAttribute('role', 'gridcell');
-      expect(screen.getByRole('gridcell', { name: 'neljapäev, 16. jaanuar', selected: true })).toBe(
-        container.querySelector('td button')
-      );
+      expect(mockDayPickerProps.current.components.Day).toBeUndefined();
+      expect(dayButton()).not.toHaveAttribute('role');
+      expect(dayButton()).not.toHaveAttribute('aria-selected');
     });
 
     it('overlays a StatusIndicator and appends the status label to aria-label for matching days', () => {
       const { container } = renderDayButton(new Date(2025, 0, 15), { dayStatus });
 
       expect(container.querySelector('[data-name="status-indicator"]')).toBeInTheDocument();
-      expect(screen.getByRole('gridcell')).toHaveAttribute('aria-label', 'kolmapäev, 15. jaanuar, Available');
+      expect(dayButton()).toHaveAttribute('aria-label', 'kolmapäev, 15. jaanuar, Available');
     });
 
     it('renders a plain day button without an indicator for days that have no status', () => {
       const { container } = renderDayButton(new Date(2025, 0, 16), { dayStatus });
 
       expect(container.querySelector('[data-name="status-indicator"]')).not.toBeInTheDocument();
-      expect(screen.getByRole('gridcell')).toHaveAttribute('aria-label', 'neljapäev, 16. jaanuar');
+      expect(dayButton()).toHaveAttribute('aria-label', 'neljapäev, 16. jaanuar');
     });
 
     it('keeps the day button mounted when an inline dayStatus or locale changes identity', () => {
       const date = new Date(2025, 0, 16);
       const { rerender } = renderDayButton(date, { dayStatus: (d) => dayStatus(d), locale: { ...et } });
-      const { Day, DayButton } = mockDayPickerProps.current.components;
-      const button = screen.getByRole('gridcell');
+      const { MonthCaption, DayButton } = mockDayPickerProps.current.components;
+      const button = dayButton();
 
       rerender(<Calendar {...baseProps} dayStatus={() => ({ type: 'danger', label: 'Busy' })} locale={{ ...et }} />);
 
-      expect(mockDayPickerProps.current.components.Day).toBe(Day);
+      expect(mockDayPickerProps.current.components.MonthCaption).toBe(MonthCaption);
       expect(mockDayPickerProps.current.components.DayButton).toBe(DayButton);
-      expect(screen.getByRole('gridcell', { name: 'neljapäev, 16. jaanuar, Busy' })).toBe(button);
+      expect(dayButton()).toBe(button);
+      expect(button).toHaveAttribute('aria-label', 'neljapäev, 16. jaanuar, Busy');
     });
   });
 

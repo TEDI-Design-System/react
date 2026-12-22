@@ -14,6 +14,10 @@ export interface CalendarGridItem<T> {
 
 export interface CalendarGridProps<T> {
   headerLabel: React.ReactNode;
+  /**
+   * Accessible name of the group of options.
+   */
+  groupLabel?: string;
   prevAriaLabel: string;
   nextAriaLabel: string;
   onPrev: () => void;
@@ -26,6 +30,7 @@ export interface CalendarGridProps<T> {
 
 export const CalendarGrid = <T,>({
   headerLabel,
+  groupLabel,
   prevAriaLabel,
   nextAriaLabel,
   onPrev,
@@ -60,7 +65,7 @@ export const CalendarGrid = <T,>({
         )}
       </div>
 
-      <div className={classNames(styles['tedi-calendar__picker-grid'])}>
+      <div className={classNames(styles['tedi-calendar__picker-grid'])} role="group" aria-label={groupLabel}>
         <Row gutter={2}>
           {items.map((item) => (
             <Col key={item.key} width={4}>

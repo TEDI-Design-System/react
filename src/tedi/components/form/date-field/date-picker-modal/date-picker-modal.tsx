@@ -120,12 +120,11 @@ export const DatePickerModal = (props: DatePickerModalProps): JSX.Element => {
   const [view, setView] = useState<CalendarView>(initialView ?? selectionLevel);
   const [currentMonth, setCurrentMonth] = useState<Date>(() => getInitialMonth(value, initialMonth));
 
+  // Also reset on close, so the calendar does not reopen on the abandoned month and announce the change back.
   useEffect(() => {
-    if (open) {
-      setDraft(value);
-      setView(initialView ?? selectionLevel);
-      setCurrentMonth(getInitialMonth(value, initialMonth));
-    }
+    setDraft(value);
+    setView(initialView ?? selectionLevel);
+    setCurrentMonth(getInitialMonth(value, initialMonth));
   }, [open, value, selectionLevel, initialView, initialMonth]);
 
   const handleSelect: OnSelectHandler<DateValue> = useCallback(

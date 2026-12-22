@@ -50,6 +50,7 @@ export const YearGrid = ({ currentMonth, onSelectYear, onNavigate, showNavigatio
   return (
     <CalendarGrid
       headerLabel={currentYear}
+      groupLabel={`${getLabel('pickers.yearSelection')}, ${startYear}–${startYear + 11}`}
       prevAriaLabel={getLabel('pickers.previousYear')}
       nextAriaLabel={getLabel('pickers.nextYear')}
       onPrev={() => onNavigate(new Date(startYear - 12, 0))}

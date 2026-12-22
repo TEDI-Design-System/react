@@ -70,12 +70,12 @@ const CalendarTemplate: React.FC<Partial<CalendarProps>> = (props) => {
       setCurrentMonth={setCurrentMonth}
       setView={setView}
       mode="single"
-      value={value}
       locale={et}
       showOutsideDays
+      {...props}
+      value={value}
       handleSelect={handleSelect}
       applyValue={applyValue}
-      {...props}
     />
   );
 };

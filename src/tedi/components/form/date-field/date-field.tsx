@@ -292,8 +292,7 @@ export interface DateFieldProps
    */
   readOnly?: boolean;
   /**
-   * Specify available days. Can be an array of `Date` objects or a function that receives a date and returns `true` if that date is available.
-   * This is useful for highlighting specific dates as available while keeping other dates enabled.
+   * Dates, or a predicate, that stay selectable and are highlighted; every other day is disabled.
    */
   availableDays?: Date[] | ((date: Date) => boolean);
   /**
