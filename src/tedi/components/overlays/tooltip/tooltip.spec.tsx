@@ -59,30 +59,30 @@ describe('Tooltip component', () => {
     renderTooltip({ children: 'Trigger content' }, { children: 'Tooltip content' });
 
     const trigger = screen.getByText('Trigger content');
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     fireEvent.mouseEnter(trigger);
-    expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
 
     fireEvent.mouseLeave(trigger);
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('shows tooltip content on click', () => {
     renderTooltip({ children: 'Trigger content' }, { children: 'Tooltip content' }, { openWith: 'click' });
 
     const trigger = screen.getByText('Trigger content');
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     expect(trigger).toHaveClass('tedi-overlay__trigger--click');
 
     fireEvent.mouseEnter(trigger);
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     fireEvent.click(trigger);
-    expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
 
     fireEvent.click(trigger);
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('defers to the touch-aware default on touch devices: opens via tap, not stuck via focus (mobile regression)', () => {
@@ -96,14 +96,14 @@ describe('Tooltip component', () => {
     // A tap focuses the trigger natively; in click mode this must not open the tooltip on its own,
     // otherwise there is no reliable way to close it again on a touch device (no real blur/hover-out).
     fireEvent.focus(trigger);
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     fireEvent.click(trigger);
-    expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
 
     // Click mode dismisses on 'mousedown' (see overlay.tsx's outsidePressEvent).
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('clones element children with correct props', () => {
@@ -131,14 +131,94 @@ describe('Tooltip component', () => {
     expect(button).toHaveAttribute('aria-label', 'test button');
   });
 
-  it('wires aria-describedby to the trigger when open (default)', () => {
+  it('describes the trigger with the tooltip text before it is ever opened', () => {
     renderTooltip({ children: 'Trigger content' }, { children: 'Tooltip content' });
 
     const trigger = screen.getByText('Trigger content');
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(trigger).toHaveAccessibleDescription('Tooltip content');
+  });
+
+  it('keeps one hidden description, which is no stop in the reading order', () => {
+    renderTooltip({ children: 'Trigger content' }, { children: 'Tooltip content' });
+
+    const trigger = screen.getByText('Trigger content');
+    const description = document.getElementById(trigger.getAttribute('aria-describedby') ?? '');
+
+    expect(description).toHaveAttribute('hidden');
+    expect(description).toHaveTextContent('Tooltip content');
+    expect(screen.getAllByText('Tooltip content')).toHaveLength(1);
+
     fireEvent.mouseEnter(trigger);
 
-    expect(screen.getByText('Tooltip content')).toBeInTheDocument();
-    expect(trigger).toHaveAttribute('aria-describedby');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
+    expect(document.getElementById(trigger.getAttribute('aria-describedby') ?? '')).toBe(description);
+    expect(trigger).toHaveAccessibleDescription('Tooltip content');
+  });
+
+  it('adds no description for a trigger without content, and drops it when the content goes', () => {
+    const { rerender } = render(
+      <Tooltip>
+        <Tooltip.Trigger>
+          <button>Trigger content</button>
+        </Tooltip.Trigger>
+      </Tooltip>
+    );
+    const trigger = screen.getByRole('button', { name: 'Trigger content' });
+
+    expect(trigger).not.toHaveAttribute('aria-describedby');
+
+    rerender(
+      <Tooltip>
+        <Tooltip.Trigger>
+          <button>Trigger content</button>
+        </Tooltip.Trigger>
+        <Tooltip.Content>Tooltip content</Tooltip.Content>
+      </Tooltip>
+    );
+    expect(trigger).toHaveAccessibleDescription('Tooltip content');
+
+    rerender(
+      <Tooltip>
+        <Tooltip.Trigger>
+          <button>Trigger content</button>
+        </Tooltip.Trigger>
+      </Tooltip>
+    );
+    expect(trigger).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('renders no hidden copy for a visual-only tooltip', () => {
+    render(
+      <Tooltip ariaHidden>
+        <Tooltip.Trigger>
+          <button>Trigger content</button>
+        </Tooltip.Trigger>
+        <Tooltip.Content>Tooltip content</Tooltip.Content>
+      </Tooltip>
+    );
+
+    expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trigger content' })).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('keeps a description the trigger already has', () => {
+    render(
+      <>
+        <span id="own">Own description</span>
+        <Tooltip>
+          <Tooltip.Trigger>
+            <button aria-describedby="own">Trigger content</button>
+          </Tooltip.Trigger>
+          <Tooltip.Content>Tooltip content</Tooltip.Content>
+        </Tooltip>
+      </>
+    );
+
+    expect(screen.getByRole('button', { name: 'Trigger content' })).toHaveAccessibleDescription(
+      'Own description Tooltip content'
+    );
   });
 
   it('is visual-only when ariaHidden: no aria-describedby on the trigger, content is aria-hidden', () => {
@@ -162,10 +242,10 @@ describe('Tooltip component', () => {
 
       fireEvent.mouseEnter(screen.getByText('Trigger content'));
       act(() => jest.advanceTimersByTime(199));
-      expect(screen.queryByText('Tooltip content')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
       act(() => jest.advanceTimersByTime(1));
-      expect(screen.getByText('Tooltip content')).toBeInTheDocument();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
     });
   });
 });

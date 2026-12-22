@@ -22,47 +22,50 @@ export interface OverlayTriggerProps {
 export const OverlayTrigger = (props: OverlayTriggerProps) => {
   const { children, className } = props;
   const { getLabel } = useLabels();
-  const { getReferenceProps, reference, openWith, open, role, ariaHidden, contentId } = useContext(OverlayContext);
+  const { getReferenceProps, reference, openWith, role, ariaHidden, descriptionId } = useContext(OverlayContext);
 
   const childRef = isValidElement(children) ? getElementRef(children) : undefined;
   const refs = useMergeRefs([reference, childRef]);
   const isInteractivePopup = role !== 'tooltip' && role !== 'label' && !ariaHidden;
-  const extraProps =
-    role === 'tooltip' && !ariaHidden
-      ? {
-          'aria-describedby': open ? contentId : undefined,
-        }
-      : {};
+  const isDescribed = role === 'tooltip' && !ariaHidden;
+  // Always set, not only while open: a touch screen reader reaches the trigger without opening the tooltip.
+  const withDescription = (referenceProps: Record<string, unknown>, own?: string): Record<string, unknown> =>
+    isDescribed
+      ? { ...referenceProps, 'aria-describedby': [own, descriptionId].filter(Boolean).join(' ') || undefined }
+      : referenceProps;
 
   if (isValidElement(children)) {
     return cloneElement(
       children,
-      getReferenceProps({
-        tabIndex: 0,
-        ...extraProps,
-        label: children.type === Icon ? getLabel('tooltip.icon-trigger') : undefined,
-        ...children.props,
-        ref: refs,
-      })
+      withDescription(
+        getReferenceProps({
+          tabIndex: 0,
+          label: children.type === Icon ? getLabel('tooltip.icon-trigger') : undefined,
+          ...children.props,
+          ref: refs,
+        }),
+        children.props['aria-describedby']
+      )
     );
   }
 
   return (
     <div
-      {...getReferenceProps({
-        ref: refs,
-        tabIndex: 0,
-        role: isInteractivePopup ? 'button' : undefined,
-        className: cn(
-          styles['tedi-overlay__trigger'],
-          styles['tedi-overlay__trigger--text'],
-          {
-            [styles['tedi-overlay__trigger--click']]: openWith === 'click',
-          },
-          className
-        ),
-        ...extraProps,
-      })}
+      {...withDescription(
+        getReferenceProps({
+          ref: refs,
+          tabIndex: 0,
+          role: isInteractivePopup ? 'button' : undefined,
+          className: cn(
+            styles['tedi-overlay__trigger'],
+            styles['tedi-overlay__trigger--text'],
+            {
+              [styles['tedi-overlay__trigger--click']]: openWith === 'click',
+            },
+            className
+          ),
+        })
+      )}
     >
       {children}
     </div>

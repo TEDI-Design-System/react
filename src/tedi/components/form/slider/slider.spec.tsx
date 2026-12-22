@@ -10,6 +10,9 @@ jest.mock('../../../helpers', () => ({
   useBreakpointProps: jest.fn(),
 }));
 
+// Visual only, so it has no role: its anchor is hidden from assistive technology.
+const tooltip = () => document.querySelector('.tedi-tooltip');
+
 describe('Slider component', () => {
   beforeEach(() => {
     (useBreakpointProps as jest.Mock).mockReturnValue({
@@ -129,7 +132,7 @@ describe('Slider component', () => {
 
   it('does not show the tooltip until the slider is hovered or focused', () => {
     render(<Slider {...defaultProps} defaultValue={42} valueFormatter={(value) => `${value}%`} />);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(tooltip()).not.toBeInTheDocument();
   });
 
   it('shows the tooltip with the current value on hover', () => {
@@ -137,10 +140,10 @@ describe('Slider component', () => {
     const input = screen.getByRole('slider');
 
     fireEvent.mouseEnter(input);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('42%');
+    expect(tooltip()).toHaveTextContent('42%');
 
     fireEvent.mouseLeave(input);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(tooltip()).not.toBeInTheDocument();
   });
 
   it('shows the tooltip on keyboard focus', () => {
@@ -148,24 +151,24 @@ describe('Slider component', () => {
     const input = screen.getByRole('slider');
 
     fireEvent.focus(input);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('30');
+    expect(tooltip()).toHaveTextContent('30');
 
     fireEvent.blur(input);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(tooltip()).not.toBeInTheDocument();
   });
 
   it('does not render the tooltip when tooltip={false}', () => {
     render(<Slider {...defaultProps} defaultValue={42} tooltip={false} />);
     const input = screen.getByRole('slider');
     fireEvent.mouseEnter(input);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(tooltip()).not.toBeInTheDocument();
   });
 
   it('does not render the tooltip when disabled', () => {
     render(<Slider {...defaultProps} defaultValue={42} disabled />);
     const input = screen.getByRole('slider');
     fireEvent.mouseEnter(input);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(tooltip()).not.toBeInTheDocument();
   });
 
   it('updates the tooltip content when the value changes while open', () => {
@@ -173,10 +176,10 @@ describe('Slider component', () => {
     const input = screen.getByRole('slider');
 
     fireEvent.mouseEnter(input);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('10%');
+    expect(tooltip()).toHaveTextContent('10%');
 
     fireEvent.change(input, { target: { value: '75' } });
-    expect(screen.getByRole('tooltip')).toHaveTextContent('75%');
+    expect(tooltip()).toHaveTextContent('75%');
   });
 
   it('keeps the tooltip visible while dragging, even after the pointer leaves the track', () => {
@@ -187,11 +190,11 @@ describe('Slider component', () => {
     fireEvent.pointerDown(input, { pointerId: 1 });
     fireEvent.mouseLeave(input);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent('40%');
+    expect(tooltip()).toHaveTextContent('40%');
 
     fireEvent.pointerUp(window, { pointerId: 1 });
 
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(tooltip()).not.toBeInTheDocument();
   });
 
   it('applies the dragging class while the pointer is down and removes it on pointerup', () => {

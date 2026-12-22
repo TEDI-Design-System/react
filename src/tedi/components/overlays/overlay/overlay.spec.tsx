@@ -394,7 +394,7 @@ describe('Overlay component', () => {
     expect(span).not.toHaveAttribute('aria-label', getLabel('tooltip.icon-trigger'));
   });
 
-  it('removes aria-describedby when tooltip is closed', async () => {
+  it('keeps the tooltip trigger described whether the tooltip is open or closed', async () => {
     render(
       <Overlay role="tooltip">
         <Overlay.Trigger>
@@ -405,18 +405,19 @@ describe('Overlay component', () => {
     );
 
     const trigger = screen.getByTestId('div-trigger');
-    expect(trigger).not.toHaveAttribute('aria-describedby');
+    const describedBy = trigger.getAttribute('aria-describedby');
+    expect(trigger).toHaveAccessibleDescription('Hidden tooltip');
 
     await act(async () => {
       fireEvent.mouseEnter(trigger);
     });
 
-    expect(trigger).toHaveAttribute('aria-describedby');
+    expect(trigger).toHaveAttribute('aria-describedby', describedBy);
 
     await act(async () => {
       fireEvent.mouseLeave(trigger);
     });
 
-    expect(trigger).not.toHaveAttribute('aria-describedby');
+    expect(trigger).toHaveAttribute('aria-describedby', describedBy);
   });
 });

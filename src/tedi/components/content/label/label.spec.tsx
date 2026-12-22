@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { useBreakpointProps } from '../../../helpers';
 import { Label } from './label';
@@ -157,8 +157,9 @@ describe('Label component', () => {
     );
 
     fireEvent.mouseEnter(screen.getByRole('button'));
-    expect(screen.getByText('Bold').tagName).toBe('STRONG');
-    expect(screen.getByRole('link', { name: 'link' })).toBeInTheDocument();
+    const tooltip = within(screen.getByRole('tooltip'));
+    expect(tooltip.getByText('Bold').tagName).toBe('STRONG');
+    expect(tooltip.getByRole('link', { name: 'link' })).toBeInTheDocument();
   });
 
   it('renders the tooltip trigger outside the label element', () => {
