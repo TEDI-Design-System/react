@@ -9,6 +9,7 @@ import {
   getFileUploadFeedback,
   useFileUpload,
 } from '../../../helpers/hooks/use-file-upload';
+import { LiveAnnouncement } from '../../../helpers/live-announcement';
 import { useLabels } from '../../../providers/label-provider';
 import { Text } from '../../base/typography/text/text';
 import { Button } from '../../buttons/button/button';
@@ -219,13 +220,39 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
 
   const focusAddButton = () => addButtonRef.current?.focus();
 
-  const handleFileRemove = (file: FileUploadFile) => {
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const pendingRemoval = React.useRef<{ button: HTMLElement; index: number }>();
+
+  // The pressed button leaves the DOM; focus goes to the next remove button, else the previous, else the add button.
+  React.useEffect(() => {
+    const removal = pendingRemoval.current;
+    if (!removal) return;
+
+    const { button, index } = removal;
+    // A list that still shows the row still has its button. Once the user has left it there is nothing to restore.
+    if (button.isConnected) {
+      if (document.activeElement !== button) pendingRemoval.current = undefined;
+      return;
+    }
+
+    pendingRemoval.current = undefined;
+    // A controlled list may drop the file much later; by then the user may be somewhere else.
+    const active = document.activeElement;
+    if (active && active !== document.body && document.contains(active)) return;
+
+    const buttons = Array.from(listRef.current?.children ?? [], (item) => item.querySelector<HTMLElement>('button'));
+    const target = buttons.slice(index).find(Boolean) ?? buttons.slice(0, index).reverse().find(Boolean);
+
+    (target ?? addButtonRef.current)?.focus();
+  }, [getFiles]);
+
+  const handleFileRemove = (file: FileUploadFile, button: HTMLElement) => {
+    pendingRemoval.current = { button, index: getFiles.indexOf(file) };
     onFileRemove(file);
     // The summary of the discarded files goes once no invalid file is left for it to describe.
     if (!getFiles.some((current) => current !== file && isInvalidFile(current))) {
       clearSelectionError();
     }
-    focusAddButton();
   };
 
   const handleClearAndFocus = () => {
@@ -241,7 +268,11 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
         <Tag
           role="presentation"
           color={isFailed ? 'danger' : 'primary'}
-          onClose={!file.isLoading && !disabled && !readOnly ? () => handleFileRemove(file) : undefined}
+          onClose={
+            !file.isLoading && !disabled && !readOnly
+              ? (event) => handleFileRemove(file, event.currentTarget)
+              : undefined
+          }
           isLoading={file.isLoading}
           closeButtonProps={{ title: `${getLabel('remove')} ${file.name}` }}
         >
@@ -264,6 +295,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
 
       return (
         <ul
+          ref={listRef}
           className={cn(styles['tedi-file-upload__items'], {
             [styles['tedi-file-upload__items--read-only']]: readOnly,
           })}
@@ -309,9 +341,7 @@ export const FileUpload = (props: FileUploadProps): JSX.Element => {
         )}
       </div>
 
-      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-        {announcement}
-      </div>
+      <LiveAnnouncement message={announcement} />
 
       {readOnly ? (
         showFiles()

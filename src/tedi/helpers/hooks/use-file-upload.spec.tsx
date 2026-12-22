@@ -71,7 +71,7 @@ describe('useFileUpload — more files than a single-file field holds', () => {
 
     act(() => view.result.current.onFileChange(changeEvent(files)));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     return view.result;
@@ -146,10 +146,13 @@ describe('useFileUpload — replacing the file of a single-file field', () => {
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     const listed = result.current.innerFiles[0];
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     expect(result.current.innerFiles).toEqual([listed]);
@@ -175,10 +178,13 @@ describe('useFileUpload — replacing the file of a single-file field', () => {
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     const listed = result.current.innerFiles[0];
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     expect(result.current.innerFiles).toHaveLength(1);
@@ -195,10 +201,13 @@ describe('useFileUpload — replacing the file of a single-file field', () => {
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     const listed = result.current.innerFiles[0];
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
 
     act(() => result.current.onFileChange(changeEvent([sizedFile('scan.pdf', 3)])));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     expect(result.current.innerFiles).toHaveLength(1);
@@ -844,12 +853,12 @@ describe('useFileUpload — an upload the consumer reports back', () => {
       initialProps: { files: before },
     });
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     view.rerender({ files: after });
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     return view.result.current.announcement;
@@ -989,11 +998,11 @@ describe('useFileUpload — an upload the consumer reports back', () => {
 
     view.rerender({ files: [{ id: '1', name: 'a.pdf', isLoading: false }, other] });
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
     act(() => view.result.current.onFileRemove(other));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     expect(view.result.current.announcement).toBe('file-upload.removed b.pdf');
@@ -1007,12 +1016,74 @@ describe('useFileUpload — an upload the consumer reports back', () => {
     view.rerender({ files: [{ id: '1', name: 'a.pdf', isLoading: false }] });
     act(() => view.result.current.onFileChange(changeEvent([makeFile('notes.txt', 'text/plain')])));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     expect(view.result.current.announcement).toBe(
-      `file-upload.extension-rejected ${q('notes.txt')} 1. file-upload.uploaded ${q('a.pdf')} 1`
+      `file-upload.uploaded ${q('a.pdf')} 1. file-upload.extension-rejected ${q('notes.txt')} 1`
     );
+  });
+
+  it('does not let upload results trickling in extend the wait', () => {
+    const loading = (names: string[], done: string[]): Files =>
+      names.map((name, index) => ({ id: String(index), name, isLoading: !done.includes(name) }));
+    const names = ['a.pdf', 'b.pdf', 'c.pdf'];
+    const view = renderHook(({ files }) => useFileUpload({ multiple: true, files }), {
+      initialProps: { files: loading(names, []) },
+    });
+
+    view.rerender({ files: loading(names, ['a.pdf']) });
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    view.rerender({ files: loading(names, ['a.pdf', 'b.pdf']) });
+    act(() => {
+      jest.advanceTimersByTime(200);
+    });
+
+    expect(view.result.current.announcement).toBe(
+      `file-upload.uploaded ${q('a.pdf')} 1. file-upload.uploaded ${q('b.pdf')} 1`
+    );
+  });
+
+  it('starts a new wait for an upload result that arrives while a message is shown', () => {
+    const other = { id: '2', name: 'b.pdf' };
+    const view = renderHook(({ files }) => useFileUpload({ multiple: true, files }), {
+      initialProps: { files: [{ id: '1', name: 'a.pdf', isLoading: true }, other] as Files },
+    });
+
+    act(() => view.result.current.onFileRemove(other));
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+    expect(view.result.current.announcement).toBe('file-upload.removed b.pdf');
+
+    view.rerender({ files: [{ id: '1', name: 'a.pdf', isLoading: false }, other] });
+    expect(view.result.current.announcement).toBe('');
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+
+    expect(view.result.current.announcement).toBe(`file-upload.uploaded ${q('a.pdf')} 1`);
+  });
+
+  it('reads quick successive removals together, in order', () => {
+    const first = { id: '1', name: 'a.pdf' };
+    const second = { id: '2', name: 'b.pdf' };
+    const view = renderHook(() => useFileUpload({ multiple: true, defaultFiles: [first, second] as Files }));
+
+    act(() => view.result.current.onFileRemove(view.result.current.innerFiles[0]));
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(view.result.current.announcement).toBe('');
+
+    act(() => view.result.current.onFileRemove(view.result.current.innerFiles[0]));
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+
+    expect(view.result.current.announcement).toBe('file-upload.removed a.pdf. file-upload.removed b.pdf');
   });
 
   it('keeps an upload result not yet shown when a file is removed meanwhile', () => {
@@ -1024,10 +1095,10 @@ describe('useFileUpload — an upload the consumer reports back', () => {
     view.rerender({ files: [{ id: '1', name: 'a.pdf', isLoading: false }, other] });
     act(() => view.result.current.onFileRemove(other));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
-    expect(view.result.current.announcement).toBe(`file-upload.removed b.pdf. file-upload.uploaded ${q('a.pdf')} 1`);
+    expect(view.result.current.announcement).toBe(`file-upload.uploaded ${q('a.pdf')} 1. file-upload.removed b.pdf`);
   });
 
   it('reads a selection result not yet shown together with the upload result', () => {
@@ -1038,7 +1109,7 @@ describe('useFileUpload — an upload the consumer reports back', () => {
     act(() => view.result.current.onFileChange(changeEvent([makeFile('notes.txt', 'text/plain')])));
     view.rerender({ files: [{ id: '1', name: 'a.pdf', isLoading: false }] });
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     // The rejection is still heard: an upload result does not replace it.
@@ -1069,7 +1140,7 @@ describe('useFileUpload — under StrictMode', () => {
 
     act(() => result.current.onFileChange(changeEvent([makeFile('a.pdf', 'application/pdf')])));
     act(() => {
-      jest.advanceTimersByTime(100);
+      jest.advanceTimersByTime(700);
     });
 
     expect(result.current.announcement).toBe('file-upload.added 1');

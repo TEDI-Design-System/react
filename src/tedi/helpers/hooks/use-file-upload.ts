@@ -96,7 +96,7 @@ export interface UseFileUploadProps {
    */
   files?: FileUploadFile[];
   /**
-   * How long (ms) the announcement message should be visible.
+   * How long (ms) the message stays in the live region before it is cleared.
    * @default 5000
    */
   announcementTimeout?: number;
@@ -391,7 +391,8 @@ interface FileRejection {
   message?: string;
 }
 
-const ANNOUNCEMENT_RESET_DELAY = 100;
+// A screen reader busy with a closing dialog or a focus move drops a message inserted meanwhile.
+const ANNOUNCEMENT_DELAY = 700;
 
 export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicatesProps) => {
   const { getLabel, locale } = useLabels();
@@ -425,6 +426,8 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
   const isMounted = React.useRef(true);
   const announceShowTimer = React.useRef<ReturnType<typeof setTimeout>>();
   const announceHideTimer = React.useRef<ReturnType<typeof setTimeout>>();
+  /** Messages waiting out the delay, in the order they happened. */
+  const pendingMessages = React.useRef<string[]>([]);
 
   useEffect(() => {
     // Set on every mount: StrictMode mounts twice in development, and the first cleanup must not
@@ -435,35 +438,36 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       isMounted.current = false;
       if (announceShowTimer.current) clearTimeout(announceShowTimer.current);
       if (announceHideTimer.current) clearTimeout(announceHideTimer.current);
+      // Refs outlive a cleanup that is followed by a re-run, and a stale wait would swallow upload results.
+      announceShowTimer.current = undefined;
+      announceHideTimer.current = undefined;
+      pendingMessages.current = [];
     };
   }, []);
 
-  /** The selection or removal message waiting to be shown; a newer one replaces it. */
-  const pendingMessage = React.useRef<string>();
-  /** Upload results waiting to be shown. They are queued apart, so a newer message keeps them. */
-  const pendingResults = React.useRef<string[]>([]);
-
+  // Restarts the wait, so quick removals are read together instead of cutting each other off.
   const announce = React.useCallback(
     (message: string, isUploadResult = false) => {
       if (!message || !isMounted.current) return;
 
-      if (isUploadResult) pendingResults.current.push(message);
-      else pendingMessage.current = message;
+      pendingMessages.current.push(message);
+      // Upload results can trickle in for a long time; they join the wait instead of extending it.
+      if (isUploadResult && announceShowTimer.current) return;
 
       setAnnouncement('');
       if (announceShowTimer.current) clearTimeout(announceShowTimer.current);
       if (announceHideTimer.current) clearTimeout(announceHideTimer.current);
       announceShowTimer.current = setTimeout(() => {
-        const text = [pendingMessage.current, ...pendingResults.current].filter(Boolean).join('. ');
+        const text = pendingMessages.current.join('. ');
 
-        pendingMessage.current = undefined;
-        pendingResults.current = [];
+        announceShowTimer.current = undefined;
+        pendingMessages.current = [];
         if (!isMounted.current) return;
         setAnnouncement(text);
         announceHideTimer.current = setTimeout(() => {
           if (isMounted.current) setAnnouncement('');
         }, announcementTimeout);
-      }, ANNOUNCEMENT_RESET_DELAY);
+      }, ANNOUNCEMENT_DELAY);
     },
     [announcementTimeout]
   );
@@ -693,7 +697,7 @@ export const useFileUpload = (props: UseFileUploadProps & UseFileUploadDuplicate
       const selectionSummary = getRejectionSummary(Array.from(rejections.values()));
       setUnlistedRejections(unlisted);
 
-      // The live region holds one message, so the results of a selection are announced together.
+      // The results of one selection are announced as one message.
       const addedCount = multiple ? kept.filter((file) => file.isValid).length : Number(!!single?.isValid);
       const messages = [
         selectionSummary,

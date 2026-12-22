@@ -2,6 +2,7 @@ import cn from 'classnames';
 import React from 'react';
 import { useDropzone } from 'react-dropzone';
 
+import { countRows, rowKeyOf } from '../../../helpers/file-rows';
 import {
   FileUploadFeedbackProps,
   FileUploadFile,
@@ -11,6 +12,7 @@ import {
   UseFileUploadDuplicatesProps,
   UseFileUploadProps,
 } from '../../../helpers/hooks/use-file-upload';
+import { LiveAnnouncement } from '../../../helpers/live-announcement';
 import { useLabels } from '../../../providers/label-provider';
 import { Icon } from '../../base/icon/icon';
 import { Button } from '../../buttons/button/button';
@@ -104,14 +106,6 @@ export interface FileDropzoneProps extends UseFileUploadProps, UseFileUploadDupl
 
 /** A file is invalid when it is marked so, or when it carries an error to show. */
 const isInvalidFile = (file: FileUploadFile): boolean => file.isValid === false || !!file.error;
-
-/** Identifies a file's row: by its id, or else by what the file itself gives away. */
-const rowKeyOf = (file: FileUploadFile): string =>
-  file.id ?? `${file.webkitRelativePath ?? ''}-${file.name ?? 'file'}-${file.size ?? ''}-${file.lastModified ?? ''}`;
-
-// Counted by row key, not by object: a controlled parent may hand back copies of the files.
-const countRows = (files: FileUploadFile[], file: FileUploadFile): number =>
-  files.filter((listed) => rowKeyOf(listed) === rowKeyOf(file)).length;
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -232,8 +226,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     onFileRemove(file);
   };
 
-  // The pressed button leaves the DOM with its row, so focus would fall to `<body>`. It goes to the
-  // previous row rather than the next, so repeated presses cannot walk destructively down the list.
+  // The pressed button leaves the DOM with its row; focus goes to the row that took its place, else the last row.
   React.useEffect(() => {
     const pending = removed.current;
     if (!pending) return;
@@ -248,7 +241,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
     if (active && active !== document.body && document.contains(active)) return;
 
     const rows = document.getElementById(fileListId)?.children;
-    const row = rows?.[Math.min(Math.max(pending.index - 1, 0), rows.length - 1)];
+    const row = rows?.[Math.min(pending.index, rows.length - 1)];
 
     (row?.querySelector<HTMLElement>(FOCUSABLE) ?? rootRef.current)?.focus();
   }, [innerFiles, fileListId, rootRef]);
@@ -399,9 +392,7 @@ export const FileDropzone = (props: FileDropzoneProps): JSX.Element => {
         </List>
       )}
 
-      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </div>
+      <LiveAnnouncement message={announcement} />
     </div>
   );
 };

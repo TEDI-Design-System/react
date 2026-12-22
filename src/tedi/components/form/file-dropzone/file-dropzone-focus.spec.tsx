@@ -22,19 +22,35 @@ const removeButton = (name: string) => screen.getByRole('button', { name: `remov
 const zone = () => screen.getByRole('button', { name: /file-dropzone.instructions/ });
 
 describe('FileDropzone focus after removing a file', () => {
-  it('moves to the previous row, so repeated presses do not walk down the list', () => {
+  it('moves to the next row, so several files can be removed in a row', () => {
     render(<FileDropzone id="focus" name="file" multiple defaultFiles={files} />);
 
     fireEvent.click(removeButton('b.pdf'));
 
     expect(screen.queryByText('b.pdf')).not.toBeInTheDocument();
-    expect(removeButton('a.pdf')).toHaveFocus();
+    expect(removeButton('c.pdf')).toHaveFocus();
   });
 
-  it('moves to the row that took its place when the first file is removed', () => {
-    render(<FileDropzone id="focus" name="file" multiple defaultFiles={files} />);
+  it('moves to the first control of the next row, which may be a custom action', () => {
+    render(
+      <FileDropzone
+        id="focus"
+        name="file"
+        multiple
+        defaultFiles={files}
+        attachmentProps={{ actions: <button type="button">Download</button> }}
+      />
+    );
 
     fireEvent.click(removeButton('a.pdf'));
+
+    expect(screen.getAllByRole('button', { name: 'Download' })[0]).toHaveFocus();
+  });
+
+  it('moves to the previous row when the last file is removed', () => {
+    render(<FileDropzone id="focus" name="file" multiple defaultFiles={files} />);
+
+    fireEvent.click(removeButton('c.pdf'));
 
     expect(removeButton('b.pdf')).toHaveFocus();
   });
@@ -51,7 +67,7 @@ describe('FileDropzone focus after removing a file', () => {
 
     fireEvent.click(removeButton('a.pdf'));
 
-    expect(removeButton('bad.png')).toHaveFocus();
+    expect(removeButton('b.pdf')).toHaveFocus();
   });
 
   it('moves to the dropzone when the last file is removed', () => {
@@ -106,7 +122,7 @@ describe('FileDropzone focus after removing a file', () => {
         jest.advanceTimersByTime(50);
       });
 
-      expect(removeButton('a.pdf')).toHaveFocus();
+      expect(removeButton('c.pdf')).toHaveFocus();
     });
   });
 
@@ -146,7 +162,7 @@ describe('FileDropzone focus after removing a file', () => {
       });
 
       expect(screen.queryByText('b.pdf')).not.toBeInTheDocument();
-      expect(removeButton('a.pdf')).toHaveFocus();
+      expect(removeButton('c.pdf')).toHaveFocus();
     } finally {
       jest.useRealTimers();
     }
