@@ -448,6 +448,8 @@ export const SideNavItem = <C extends React.ElementType = 'a'>(
         placement="right"
         delay={tooltipDelay}
         focusManager={undefined}
+        // Described only when the name is a short label that the tooltip adds to; else it would be read twice.
+        ariaHidden={collapsedName !== undefined || !collapsedLabel}
         open={isTooltipOpen && !isSecondaryOpen}
         onToggle={setIsTooltipOpen}
       >

@@ -78,7 +78,26 @@ export const OverlayContent = (props: OverlayContentProps) => {
     contentId,
     role,
     ariaHidden,
+    setHasDescription,
   } = useContext(OverlayContext);
+
+  const isDescribed = role === 'tooltip' && !ariaHidden;
+
+  useEffect(() => {
+    if (!isDescribed) return undefined;
+
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [isDescribed, setHasDescription]);
+
+  // Hidden, so it is no stop in the reading order, yet always there for the trigger's aria-describedby.
+  const description = isDescribed ? (
+    <StylePortal>
+      <span id={`${contentId}-description`} hidden>
+        {children}
+      </span>
+    </StylePortal>
+  ) : null;
 
   const isScrollContainerLocked = useScrollContainerLock(!!scrollLock && open);
 
@@ -96,7 +115,7 @@ export const OverlayContent = (props: OverlayContentProps) => {
     };
   }, [open, scrollLock, isScrollContainerLocked]);
 
-  if (!open) return null;
+  if (!open) return description;
 
   const floatingNode = (
     <div
@@ -135,14 +154,17 @@ export const OverlayContent = (props: OverlayContentProps) => {
   );
 
   return (
-    <StylePortal>
-      {role === 'tooltip' ? (
-        floatingNode
-      ) : (
-        <FloatingFocusManager modal={focusManager?.modal || false} {...focusManager} context={context}>
-          {floatingNode}
-        </FloatingFocusManager>
-      )}
-    </StylePortal>
+    <>
+      {description}
+      <StylePortal>
+        {role === 'tooltip' ? (
+          floatingNode
+        ) : (
+          <FloatingFocusManager modal={focusManager?.modal || false} {...focusManager} context={context}>
+            {floatingNode}
+          </FloatingFocusManager>
+        )}
+      </StylePortal>
+    </>
   );
 };

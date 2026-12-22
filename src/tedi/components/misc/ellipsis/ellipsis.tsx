@@ -119,7 +119,8 @@ export const Ellipsis = (props: EllipsisProps): JSX.Element => {
   );
 
   return showTooltip ? (
-    <Tooltip>
+    // Visual only: the full text is already in the element, cut off by CSS alone.
+    <Tooltip ariaHidden>
       <Tooltip.Trigger>{ellipsis}</Tooltip.Trigger>
       <Tooltip.Content>
         <span className={styles['tedi-ellipsis__overlay']}>{children}</span>

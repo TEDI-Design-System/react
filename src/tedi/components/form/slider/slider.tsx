@@ -289,6 +289,8 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>((props, ref) => 
                 focusManager={{ returnFocus: false, initialFocus: -1 }}
                 placement="top"
                 trackReferencePosition
+                // Visual only: its anchor is hidden from assistive technology, and the input carries the value.
+                ariaHidden
               >
                 <TooltipTrigger>
                   <span className={styles['tedi-slider__thumb-anchor']} aria-hidden="true" tabIndex={-1} />

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
 
 import * as helpers from '../../../helpers';
@@ -86,7 +86,13 @@ describe('Ellipsis Component', () => {
 
     fireEvent.mouseEnter(screen.getByText('Ellipsis content').closest('[data-name="ellipsis"]') as HTMLElement);
 
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Ellipsis content');
+    // Visual only: the tooltip repeats text the element already holds, so it is hidden from assistive technology.
+    await waitFor(() => expect(screen.getAllByText('Ellipsis content')).toHaveLength(2));
+    const [truncated, shown] = screen.getAllByText('Ellipsis content');
+
+    expect(shown.closest('[aria-hidden="true"]')).toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(truncated.closest('[data-name="ellipsis"]')).not.toHaveAttribute('aria-describedby');
   });
 
   it('does not show tooltip when content fits within container', () => {

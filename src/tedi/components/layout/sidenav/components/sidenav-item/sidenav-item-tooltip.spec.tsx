@@ -44,3 +44,32 @@ describe('SideNavItem collapsed tooltip delay', () => {
     expect(mockTooltipProps).toHaveBeenLastCalledWith(expect.objectContaining({ delay: 0 }));
   });
 });
+
+describe('SideNavItem collapsed tooltip as a description', () => {
+  beforeEach(() => mockTooltipProps.mockClear());
+
+  const renderItem = (props: { collapsedLabel?: string; children: ReactNode }) =>
+    render(
+      <SideNavContext.Provider
+        value={{ isCollapsed: true, isCollapsible: true, isMobile: false, toggleCollapse: jest.fn() }}
+      >
+        <SideNavItem href="/test" icon="home" isCollapsed collapsedLabel={props.collapsedLabel}>
+          {props.children}
+        </SideNavItem>
+      </SideNavContext.Provider>
+    );
+
+  it.each([
+    ['a string, which is already the name', { children: 'Reports' }, true],
+    ['an element with no short label, which is already the name', { children: <span>Reports</span> }, true],
+    [
+      'an element behind a short label, which the name lacks',
+      { children: <span>Reports</span>, collapsedLabel: 'Rep' },
+      false,
+    ],
+  ])('is visual only for %s: %#', (_, props, ariaHidden) => {
+    renderItem(props);
+
+    expect(mockTooltipProps).toHaveBeenLastCalledWith(expect.objectContaining({ ariaHidden }));
+  });
+});

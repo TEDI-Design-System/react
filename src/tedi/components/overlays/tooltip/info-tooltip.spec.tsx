@@ -25,14 +25,14 @@ describe('InfoTooltip', () => {
     render(<InfoTooltip>Helpful hint</InfoTooltip>);
 
     expect(screen.getByRole('button')).toHaveAccessibleName('infoButton.moreInformation');
-    expect(screen.queryByText('Helpful hint')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('shows the tooltip content on hover', () => {
     render(<InfoTooltip>Helpful hint</InfoTooltip>);
 
     fireEvent.mouseEnter(screen.getByRole('button'));
-    expect(screen.getByText('Helpful hint')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Helpful hint');
   });
 
   it('opens via tap and dismisses on outside press on touch devices, instead of getting stuck open (mobile regression, see MapButton fix)', () => {
@@ -44,13 +44,13 @@ describe('InfoTooltip', () => {
     // A tap focuses the trigger natively; this must not open the tooltip on its own, otherwise
     // there is no reliable way to close it again on a touch device (no real blur/hover-out).
     fireEvent.focus(trigger);
-    expect(screen.queryByText('Helpful hint')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
     fireEvent.click(trigger);
-    expect(screen.getByText('Helpful hint')).toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Helpful hint');
 
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByText('Helpful hint')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('uses a custom ariaLabel for the trigger', () => {

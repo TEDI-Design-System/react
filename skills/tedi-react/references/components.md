@@ -247,6 +247,11 @@ autoComplete: 'current-password' }}`. There is no `PasswordField`; a password fi
 
 ### Accessibility that props alone won't get right
 
+- **Tooltip text is always in the DOM.** A hidden element holding the content describes the
+  trigger at all times, so a touch screen reader gets it without opening the tooltip. In tests,
+  query the visible tooltip with `getByRole('tooltip')`, not `getByText`. The content renders
+  twice while open, so keep ids, refs and side effects out of it. Pass `ariaHidden` to a `Tooltip`
+  that only repeats what its trigger already says.
 - **Icon-only `Table.HeaderButton` requires `aria-label`.** With visible `children` the text
   supplies the accessible name and `aria-label` is optional (still worth passing for a richer name).
   An icon-only button (a filter trigger, say) has no text and _must_ have one.

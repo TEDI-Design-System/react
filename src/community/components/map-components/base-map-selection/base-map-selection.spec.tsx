@@ -331,7 +331,7 @@ describe('BaseMapOption', () => {
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toHaveTextContent('Streets');
       expect(tooltip).toHaveTextContent('Additional information');
-      expect(screen.getAllByText('Streets')).toHaveLength(2);
+      expect(within(tooltip).getAllByText('Streets')).toHaveLength(1);
     });
   });
 
@@ -354,11 +354,11 @@ describe('BaseMapOption', () => {
       );
 
       expect(screen.getByText('info')).toBeInTheDocument();
-      expect(screen.queryByText('Additional information')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
       fireEvent.mouseEnter(screen.getByRole('button'));
 
-      expect(screen.getByText('Additional information')).toBeInTheDocument();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Additional information');
     });
 
     it('keeps the info tooltip available when the option is disabled', () => {
@@ -374,7 +374,7 @@ describe('BaseMapOption', () => {
 
       fireEvent.mouseEnter(screen.getByRole('button'));
 
-      expect(screen.getByText('Additional information')).toBeInTheDocument();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Additional information');
     });
 
     it('reveals the tooltip text when an enabled option is reached by keyboard', async () => {
@@ -391,7 +391,7 @@ describe('BaseMapOption', () => {
       await user.tab();
 
       expect(screen.getByRole('button')).toHaveFocus();
-      expect(screen.getByText('Additional information')).toBeInTheDocument();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Additional information');
     });
 
     it('keeps a disabled option with tooltip text reachable by keyboard', async () => {
@@ -414,7 +414,7 @@ describe('BaseMapOption', () => {
       expect(option).toBeEnabled();
       expect(option).toHaveAttribute('aria-disabled', 'true');
       expect(option).toHaveFocus();
-      expect(screen.getByText('Kaardikiht ei ole hetkel saadaval.')).toBeInTheDocument();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Kaardikiht ei ole hetkel saadaval.');
     });
 
     it('still does not select a keyboard-focusable disabled option on Enter or Space', async () => {
@@ -453,7 +453,7 @@ describe('BaseMapOption', () => {
 
       fireEvent.mouseEnter(screen.getByRole('button'));
 
-      expect(screen.getByText('This layer is unavailable')).toBeInTheDocument();
+      expect(screen.getByRole('tooltip')).toHaveTextContent('This layer is unavailable');
     });
 
     it('renders the icon at a single size, leaving the responsive step to CSS', () => {

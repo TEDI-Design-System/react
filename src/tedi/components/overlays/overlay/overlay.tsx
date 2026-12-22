@@ -162,6 +162,10 @@ export interface OverlayContextType {
   role?: UseRoleProps['role'];
   ariaHidden?: boolean;
   contentId: string;
+  /** Id of the tooltip's always-present hidden description, once its content has mounted. */
+  descriptionId?: string;
+  /** Called by the tooltip content to say whether that description is rendered. */
+  setHasDescription: (hasDescription: boolean) => void;
 }
 
 export const OverlayContext = createContext<OverlayContextType>({
@@ -189,6 +193,7 @@ export const OverlayContext = createContext<OverlayContextType>({
   context: {} as FloatingContext,
   scrollLock: undefined,
   contentId: '',
+  setHasDescription: () => {},
 });
 
 export const Overlay = (props: OverlayProps) => {
@@ -279,6 +284,8 @@ export const Overlay = (props: OverlayProps) => {
   ]);
 
   const contentId = useId();
+  const [hasDescription, setHasDescription] = useState(false);
+  const descriptionId = hasDescription ? `${contentId}-description` : undefined;
   const contextValue = useMemo<OverlayContextType>(
     () => ({
       open: isOpen,
@@ -312,6 +319,8 @@ export const Overlay = (props: OverlayProps) => {
       role,
       ariaHidden,
       contentId,
+      descriptionId,
+      setHasDescription,
     }),
     [
       isOpen,
@@ -336,6 +345,7 @@ export const Overlay = (props: OverlayProps) => {
       role,
       ariaHidden,
       contentId,
+      descriptionId,
       modal,
       order,
       resolvedInitialFocus,
