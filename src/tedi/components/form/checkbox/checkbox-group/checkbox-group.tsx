@@ -106,6 +106,9 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
 
   const generatedId = React.useId();
   const resolvedId = id ?? generatedId;
+  // A fieldset disabled its nested groups natively; a div has to pass that down itself.
+  const parentGroup = React.useContext(CheckboxGroupContext);
+  const isDisabled = !!(parentGroup?.disabled || disabled);
 
   const isControlled = value !== undefined;
   const [innerValues, setInnerValues] = React.useState<string[]>(defaultValue);
@@ -136,13 +139,13 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
       name,
       values: currentValues,
       onToggle: handleToggle,
-      disabled,
+      disabled: isDisabled,
       invalid,
       size,
       variant,
       cardVariant,
     }),
-    [name, currentValues, handleToggle, disabled, invalid, size, variant, cardVariant]
+    [name, currentValues, handleToggle, isDisabled, invalid, size, variant, cardVariant]
   );
 
   const enabledValues = React.useMemo(() => {
@@ -194,7 +197,7 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
       )}
       aria-labelledby={label ? labelId : undefined}
       aria-describedby={helperId}
-      aria-disabled={disabled || undefined}
+      aria-disabled={isDisabled || undefined}
     >
       {label && (
         <div id={labelId} className={cn(styles['tedi-checkbox-group__legend'], { 'sr-only': hideLabel })}>
@@ -213,7 +216,7 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
         <Checkbox
           id={`${resolvedId}-select-all`}
           {...indeterminateCheckProps}
-          disabled={disabled || indeterminateCheckProps?.disabled}
+          disabled={isDisabled || indeterminateCheckProps?.disabled}
           value="select-all"
           label={selectAllCheckboxLabel}
           checked={allSelected}

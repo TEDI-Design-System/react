@@ -198,6 +198,26 @@ describe('InlineEdit', () => {
       expect(screen.getByRole('group', { name: 'Toppings' }).getAttribute('aria-describedby')).toContain('grp-helper');
     });
 
+    it('describes the input inside a generic group wrapper, not the wrapper', async () => {
+      const user = userEvent.setup();
+      render(
+        <InlineEdit<string> id="wrapped" label="Nimi" defaultValue="Mari" helper={helper}>
+          {({ value, onChange }) => (
+            <div role="group" aria-label="Wrapper">
+              <input aria-label="Nimi" value={value} onChange={(event) => onChange(event.target.value)} />
+            </div>
+          )}
+        </InlineEdit>
+      );
+
+      await user.click(screen.getByRole('button', { name: /nimi/i }));
+
+      const input = screen.getByRole('textbox', { name: 'Nimi' });
+      expect(input.getAttribute('aria-describedby')).toContain('wrapped-helper');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('group', { name: 'Wrapper' })).not.toHaveAttribute('aria-describedby');
+    });
+
     it('adds nothing without helper text', async () => {
       const user = userEvent.setup();
       render(<TextEditor />);

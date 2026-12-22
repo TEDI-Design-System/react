@@ -221,6 +221,36 @@ describe('Checkbox.Group', () => {
     screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled());
   });
 
+  it('disables a nested group with its parent, without sharing its selection', () => {
+    const onInnerChange = jest.fn();
+    const { rerender } = render(
+      <Checkbox.Group label="Food" disabled defaultValue={['fruit']}>
+        <Checkbox value="fruit" label="Fruit" />
+        <Checkbox.Group label="Vegetables" disabled={false} defaultValue={['carrot']} onChange={onInnerChange}>
+          <Checkbox value="carrot" label="Carrot" />
+          <Checkbox value="potato" label="Potato" />
+        </Checkbox.Group>
+      </Checkbox.Group>
+    );
+
+    expect(screen.getByRole('group', { name: 'Vegetables' })).toHaveAttribute('aria-disabled', 'true');
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled());
+    expect(screen.getByRole('checkbox', { name: 'Carrot' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Potato' })).not.toBeChecked();
+
+    rerender(
+      <Checkbox.Group label="Food" defaultValue={['fruit']}>
+        <Checkbox value="fruit" label="Fruit" />
+        <Checkbox.Group label="Vegetables" defaultValue={['carrot']} onChange={onInnerChange}>
+          <Checkbox value="carrot" label="Carrot" />
+          <Checkbox value="potato" label="Potato" />
+        </Checkbox.Group>
+      </Checkbox.Group>
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Potato' })).toBeEnabled();
+  });
+
   it('does not mark the select-all box invalid', () => {
     render(
       <Checkbox.Group label="Toppings" invalid indeterminateCheck="All">
