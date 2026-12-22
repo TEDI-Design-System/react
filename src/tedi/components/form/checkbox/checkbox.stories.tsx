@@ -8,7 +8,6 @@ import { Button } from '../../buttons/button/button';
 import { Col, Row } from '../../layout/grid';
 import { VerticalSpacing } from '../../layout/vertical-spacing';
 import Alert from '../../notifications/alert/alert';
-import FeedbackText from '../feedback-text/feedback-text';
 import Checkbox, { CheckboxGroup, CheckboxGroupProps, CheckboxProps } from '.';
 
 /**
@@ -201,16 +200,6 @@ const STATE_COLUMNS = [
   { suffix: 'error-selected', selected: true, error: true },
 ];
 
-export const HiddenLabel: Story = {
-  render: Template,
-
-  args: {
-    id: 'hidden-label-check',
-    name: 'hidden-label-check',
-    hideLabel: true,
-  },
-};
-
 export const WithHelper: Story = {
   render: Template,
 
@@ -314,7 +303,7 @@ export const Group: StoryObj = {
 
 /**
  * A `required` group means "at least one must be selected". It's conveyed via the
- * group's accessible name (legend), not native `required` on each box — that would
+ * group's accessible name (its label), not native `required` on each box — that would
  * demand every box be ticked, and there's no `aria-required` for a checkbox group.
  */
 export const GroupRequired: StoryObj = {
@@ -331,9 +320,8 @@ export const GroupRequired: StoryObj = {
 };
 
 /**
- * An `invalid` group marks the fieldset `aria-invalid`. The boxes keep their default look
- * and are not marked `aria-invalid` (no single box's value is wrong); the error `helper`
- * shows and announces the reason.
+ * An `invalid` group marks every checkbox `aria-invalid`, since the `group` role does not support it.
+ * The boxes keep their default look; the error `helper` shows and announces the reason.
  */
 export const GroupInvalid: StoryObj = {
   render: () => {
@@ -592,17 +580,6 @@ const cardStatesPseudo = (cardVariant: string) => {
   return { hover: ids('Hover'), active: ids('Active'), focusVisible: ids('Focus') };
 };
 
-/**
- * Places the error message under a card group. The cards keep their natural width, while the
- * message may widen the column to stay on one line, and wraps only when the matrix runs out of room.
- */
-const CardErrorCell = ({ message, children }: { message: string; children: React.ReactNode }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-grid-gutters-04)' }}>
-    <div style={{ width: 'max-content' }}>{children}</div>
-    <FeedbackText text={message} type="error" />
-  </div>
-);
-
 const renderCardStates = (cardVariant: 'primary' | 'secondary') => (
   <StateMatrix
     alignItems="center"
@@ -628,33 +605,33 @@ const renderCardStates = (cardVariant: 'primary' | 'secondary') => (
       {
         label: 'Error',
         cells: [
-          <CardErrorCell key="unselected" message="Kohustuslik on valida vähemalt 1 väärtus">
-            <Checkbox.Group
-              label="Error unselected"
-              hideLabel
-              variant="card"
-              cardVariant={cardVariant}
-              direction="row"
-              invalid
-            >
-              <Checkbox value="a" label="Tekst" />
-              <Checkbox value="b" label="Tekst" />
-            </Checkbox.Group>
-          </CardErrorCell>,
-          <CardErrorCell key="selected" message="Kohustuslik on valida vähemalt 2 väärtust">
-            <Checkbox.Group
-              label="Error selected"
-              hideLabel
-              variant="card"
-              cardVariant={cardVariant}
-              direction="row"
-              invalid
-              defaultValue={['a']}
-            >
-              <Checkbox value="a" label="Tekst" />
-              <Checkbox value="b" label="Tekst" />
-            </Checkbox.Group>
-          </CardErrorCell>,
+          <Checkbox.Group
+            key="unselected"
+            label="Error unselected"
+            hideLabel
+            variant="card"
+            cardVariant={cardVariant}
+            direction="row"
+            invalid
+            helper={{ text: 'Kohustuslik on valida vähemalt 1 väärtus', type: 'error' }}
+          >
+            <Checkbox value="a" label="Tekst" />
+            <Checkbox value="b" label="Tekst" />
+          </Checkbox.Group>,
+          <Checkbox.Group
+            key="selected"
+            label="Error selected"
+            hideLabel
+            variant="card"
+            cardVariant={cardVariant}
+            direction="row"
+            invalid
+            helper={{ text: 'Kohustuslik on valida vähemalt 2 väärtust', type: 'error' }}
+            defaultValue={['a']}
+          >
+            <Checkbox value="a" label="Tekst" />
+            <Checkbox value="b" label="Tekst" />
+          </Checkbox.Group>,
         ],
       },
     ]}
@@ -707,7 +684,6 @@ export const CardStatesSecondary: StoryObj = {
 const visualTestBlocks: { label: string; content: React.ReactNode }[] = [
   { label: 'Default', content: <VisualTestStory story={Default as StoryObj} /> },
   { label: 'Sizes', content: <VisualTestStory story={Sizes as StoryObj} /> },
-  { label: 'Hidden label', content: <VisualTestStory story={HiddenLabel as StoryObj} /> },
   { label: 'With helper', content: <VisualTestStory story={WithHelper as StoryObj} /> },
   { label: 'With tooltip', content: <VisualTestStory story={WithTooltip as StoryObj} /> },
   { label: 'With long title', content: <VisualTestStory story={{ render: WithLongTitle }} /> },

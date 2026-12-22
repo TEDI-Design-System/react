@@ -4,6 +4,7 @@ import React from 'react';
 import { BreakpointSupport, useBreakpointProps } from '../../../../helpers';
 import { useLabels } from '../../../../providers/label-provider';
 import { ChoiceInputCardVariant, ChoiceInputVariant } from '../../choice-input.types';
+import { FeedbackLiveRegion } from '../../feedback-text/feedback-live-region';
 import FeedbackText, { FeedbackTextProps } from '../../feedback-text/feedback-text';
 import Checkbox, { CheckboxBaseProps } from '../checkbox';
 import styles from './checkbox-group.module.scss';
@@ -17,13 +18,13 @@ interface CheckboxGroupBreakpointProps {
   id?: string;
   /** Shared `name` for the checkboxes. */
   name?: string;
-  /** Group label, rendered as the fieldset legend. */
+  /** Group label; it names the group for assistive technology. */
   label: React.ReactNode;
-  /** Visually hide the legend while keeping it available to screen readers. */
+  /** Visually hide the label while keeping it available to screen readers. */
   hideLabel?: boolean;
   /** Helper / feedback text rendered below the group. */
   helper?: FeedbackTextProps;
-  /** Additional class name(s) applied to the fieldset. */
+  /** Additional class name(s) applied to the group element. */
   className?: string;
   /** Controlled selected values. Pair with `onChange`. */
   value?: string[];
@@ -33,9 +34,9 @@ interface CheckboxGroupBreakpointProps {
   onChange?: (value: string[]) => void;
   /** Disables the whole group and every checkbox within it. */
   disabled?: boolean;
-  /** Marks the group as invalid. The checkboxes keep their default look; pair with an error `helper`. */
+  /** Marks each option checkbox `aria-invalid`; their look is unchanged. Pair with an error `helper`. */
   invalid?: boolean;
-  /** Marks the group as required, adding a required indicator to the legend. */
+  /** Marks the group as required, adding a required indicator to the label. */
   required?: boolean;
   /** Size forwarded to every checkbox. @default 'default' */
   size?: 'default' | 'large';
@@ -113,6 +114,7 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
     [isControlled, value, innerValues]
   );
   const helperId = helper ? helper.id ?? `${resolvedId}-helper` : undefined;
+  const labelId = `${resolvedId}-label`;
 
   const setValues = React.useCallback(
     (next: string[]) => {
@@ -135,11 +137,12 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
       values: currentValues,
       onToggle: handleToggle,
       disabled,
+      invalid,
       size,
       variant,
       cardVariant,
     }),
-    [name, currentValues, handleToggle, disabled, size, variant, cardVariant]
+    [name, currentValues, handleToggle, disabled, invalid, size, variant, cardVariant]
   );
 
   const enabledValues = React.useMemo(() => {
@@ -180,19 +183,21 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
   }, [allSelected, currentValues, enabledValues, setValues]);
 
   return (
-    <fieldset
+    // Not a fieldset: VoiceOver with Chrome does not read a fieldset's aria-describedby.
+    <div
+      role="group"
       className={cn(
         styles['tedi-checkbox-group'],
         styles[`tedi-checkbox-group--${direction}`],
         { [styles['tedi-checkbox-group--card']]: variant === 'card' },
         className
       )}
-      disabled={disabled}
-      aria-invalid={invalid || undefined}
+      aria-labelledby={label ? labelId : undefined}
       aria-describedby={helperId}
+      aria-disabled={disabled || undefined}
     >
       {label && (
-        <legend className={cn(styles['tedi-checkbox-group__legend'], { 'sr-only': hideLabel })}>
+        <div id={labelId} className={cn(styles['tedi-checkbox-group__legend'], { 'sr-only': hideLabel })}>
           {label}
           {required && (
             <>
@@ -202,12 +207,13 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
               <span className="sr-only"> {getLabel('required')}</span>
             </>
           )}
-        </legend>
+        </div>
       )}
       {indeterminateCheck && (
         <Checkbox
           id={`${resolvedId}-select-all`}
           {...indeterminateCheckProps}
+          disabled={disabled || indeterminateCheckProps?.disabled}
           value="select-all"
           label={selectAllCheckboxLabel}
           checked={allSelected}
@@ -225,8 +231,8 @@ export const CheckboxGroup = (props: CheckboxGroupProps): JSX.Element => {
           {children}
         </div>
       </CheckboxGroupContext.Provider>
-      {helper && <FeedbackText id={helperId} {...helper} />}
-    </fieldset>
+      <FeedbackLiveRegion>{helper && <FeedbackText id={helperId} {...helper} />}</FeedbackLiveRegion>
+    </div>
   );
 };
 

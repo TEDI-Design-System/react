@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
+import { Checkbox } from '../checkbox';
 import { Radio } from '../radio';
 import { ISelectOption, Select } from '../select/select';
 import { TextField } from '../textfield/textfield';
@@ -167,6 +168,34 @@ describe('InlineEdit', () => {
       const radios = screen.getAllByRole('radio');
       radios.forEach((radio) => expect(radio).not.toHaveAttribute('aria-describedby', 'grp-helper'));
       expect(document.querySelector('[aria-describedby~="grp-helper"]')).toBeInTheDocument();
+    });
+
+    it('describes a checkbox group as a whole, not one checkbox', async () => {
+      const user = userEvent.setup();
+      render(
+        <InlineEdit<string[]>
+          id="grp"
+          label="Toppings"
+          defaultValue={['cheese']}
+          renderValue={(v) => v.join(', ')}
+          helper={helper}
+        >
+          {({ value, onChange }) => (
+            <Checkbox.Group id="toppings" label="Toppings" hideLabel value={value} onChange={onChange}>
+              <Checkbox value="cheese" label="Cheese" />
+              <Checkbox value="ham" label="Ham" />
+            </Checkbox.Group>
+          )}
+        </InlineEdit>
+      );
+
+      await user.click(screen.getByRole('button', { name: /toppings/i }));
+
+      screen.getAllByRole('checkbox').forEach((box) => {
+        expect(box).not.toHaveAttribute('aria-describedby', 'grp-helper');
+        expect(box).not.toHaveAttribute('aria-invalid');
+      });
+      expect(screen.getByRole('group', { name: 'Toppings' }).getAttribute('aria-describedby')).toContain('grp-helper');
     });
 
     it('adds nothing without helper text', async () => {

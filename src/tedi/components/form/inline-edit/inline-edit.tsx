@@ -184,7 +184,9 @@ export interface InlineEditProps<T> extends UseInlineEditOptions<T> {
 
 const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === '';
 
-const CONTROL_SELECTOR = 'fieldset, [role="radiogroup"], [role="combobox"], input, textarea';
+const CONTROL_SELECTOR = 'fieldset, [role="group"], [role="radiogroup"], [role="combobox"], input, textarea';
+// Neither supports `aria-invalid`; their options carry it.
+const GROUP_SELECTOR = 'fieldset, [role="group"]';
 
 const splitIds = (value: string | null): string[] => (value ?? '').split(/\s+/).filter(Boolean);
 
@@ -288,7 +290,7 @@ export function InlineEdit<T>({
       if (missing.length) {
         control.setAttribute('aria-describedby', [...current, ...missing].join(' '));
       }
-      if (isInvalid && !control.matches('fieldset') && control.getAttribute('aria-invalid') !== 'true') {
+      if (isInvalid && !control.matches(GROUP_SELECTOR) && control.getAttribute('aria-invalid') !== 'true') {
         control.setAttribute('aria-invalid', 'true');
       }
     };
