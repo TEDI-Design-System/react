@@ -269,18 +269,116 @@ describe('FileUpload component', () => {
     expect(screen.getByText(/file-upload.failed/i)).toBeInTheDocument();
   });
 
-  it('moves focus to the add button after removing a file', () => {
-    render(
-      <FileUpload
-        {...defaultProps}
-        defaultFiles={[
-          { name: 'a.jpg', id: '1' },
-          { name: 'b.png', id: '2' },
-        ]}
-      />
-    );
-    fireEvent.click(screen.getByRole('button', { name: /remove a.jpg/i }));
-    expect(screen.getByRole('button', { name: /file-upload.add/i })).toHaveFocus();
+  describe('focus after removing a file', () => {
+    const threeFiles = [
+      { name: 'a.jpg', id: '1' },
+      { name: 'b.png', id: '2' },
+      { name: 'c.png', id: '3' },
+    ];
+    const removeButton = (name: string) => screen.getByRole('button', { name: new RegExp(`remove ${name}`, 'i') });
+
+    it('moves to the remove button of the next file', () => {
+      render(<FileUpload {...defaultProps} defaultFiles={threeFiles} />);
+
+      fireEvent.click(removeButton('a.jpg'));
+      expect(removeButton('b.png')).toHaveFocus();
+    });
+
+    it('moves to the previous remove button when the last file is removed', () => {
+      render(<FileUpload {...defaultProps} defaultFiles={threeFiles} />);
+
+      fireEvent.click(removeButton('c.png'));
+      expect(removeButton('b.png')).toHaveFocus();
+    });
+
+    it('skips a file that is still uploading and has no remove button', () => {
+      render(
+        <FileUpload
+          {...defaultProps}
+          defaultFiles={[threeFiles[0], { ...threeFiles[1], isLoading: true }, threeFiles[2]]}
+        />
+      );
+
+      fireEvent.click(removeButton('a.jpg'));
+      expect(removeButton('c.png')).toHaveFocus();
+    });
+
+    it('moves to the add button when no file is left', () => {
+      render(<FileUpload {...defaultProps} defaultFiles={[threeFiles[0]]} />);
+
+      fireEvent.click(removeButton('a.jpg'));
+      expect(screen.getByRole('button', { name: /file-upload.add/i })).toHaveFocus();
+    });
+
+    it('leaves the focus where the user has moved it before a controlled list drops the file', () => {
+      const { rerender } = render(
+        <>
+          <input aria-label="Other" />
+          <FileUpload {...defaultProps} files={threeFiles} />
+        </>
+      );
+
+      fireEvent.click(removeButton('a.jpg'));
+      screen.getByLabelText('Other').focus();
+      rerender(
+        <>
+          <input aria-label="Other" />
+          <FileUpload {...defaultProps} files={threeFiles.slice(1)} />
+        </>
+      );
+
+      expect(screen.getByLabelText('Other')).toHaveFocus();
+    });
+
+    it('leaves the focus alone when a controlled list keeps the file', () => {
+      const { rerender } = render(<FileUpload {...defaultProps} files={threeFiles} />);
+
+      removeButton('a.jpg').focus();
+      fireEvent.click(removeButton('a.jpg'));
+      rerender(<FileUpload {...defaultProps} files={threeFiles.map((file) => ({ ...file }))} />);
+
+      expect(removeButton('a.jpg')).toHaveFocus();
+    });
+
+    it('follows a file without an id by its name when a controlled list hands back copies', () => {
+      const withoutIds = threeFiles.map(({ name }) => ({ name }));
+      const { rerender } = render(<FileUpload {...defaultProps} files={withoutIds} />);
+
+      removeButton('c.png').focus();
+      fireEvent.click(removeButton('c.png'));
+      rerender(<FileUpload {...defaultProps} files={withoutIds.map((file) => ({ ...file }))} />);
+      expect(removeButton('c.png')).toHaveFocus();
+
+      rerender(<FileUpload {...defaultProps} files={withoutIds.slice(0, 2).map((file) => ({ ...file }))} />);
+      expect(removeButton('b.png')).toHaveFocus();
+    });
+
+    it('still moves focus when files without an id share a name', () => {
+      render(
+        <FileUpload
+          {...defaultProps}
+          defaultFiles={[{ name: 'a.jpg' }, { name: 'a.jpg' }, { name: 'b.jpg' }, { name: 'a.jpg' }]}
+        />
+      );
+      const lastButton = screen.getAllByRole('button', { name: /remove a.jpg/i })[2];
+
+      lastButton.focus();
+      fireEvent.click(lastButton);
+
+      expect(screen.getAllByRole('button', { name: /remove a.jpg/i })).toHaveLength(2);
+      expect(removeButton('b.jpg')).toHaveFocus();
+    });
+
+    it('waits for a controlled list to drop the file before moving focus', () => {
+      const { rerender } = render(<FileUpload {...defaultProps} files={threeFiles} />);
+
+      removeButton('a.jpg').focus();
+      fireEvent.click(removeButton('a.jpg'));
+      expect(removeButton('a.jpg')).toHaveFocus();
+
+      rerender(<FileUpload {...defaultProps} files={threeFiles.slice(1)} />);
+      expect(removeButton('b.png')).toHaveFocus();
+    });
   });
 
   it('rejects files with invalid extensions', async () => {
@@ -762,24 +860,50 @@ describe('FileUpload component', () => {
     });
   });
 
+  it('announces from a persistent region outside the field, one element per message', () => {
+    jest.useFakeTimers();
+    try {
+      const { container } = render(<FileUpload {...defaultProps} />);
+      const liveRegion = document.body.querySelector('[aria-live="polite"]') as HTMLElement;
+
+      expect(container).not.toContainElement(liveRegion);
+      expect(liveRegion).toHaveAttribute('aria-atomic', 'false');
+      expect(liveRegion).not.toHaveAttribute('role');
+      expect(liveRegion).toBeEmptyDOMElement();
+
+      fireEvent.change(screen.getByLabelText(/Upload files/i), {
+        target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] },
+      });
+      act(() => {
+        jest.advanceTimersByTime(700);
+      });
+
+      expect(document.body.querySelector('[aria-live="polite"]')).toBe(liveRegion);
+      expect(liveRegion.children).toHaveLength(1);
+      expect(liveRegion.firstElementChild).toHaveTextContent('file-upload.added');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('resets the live region so an identical consecutive announcement is re-announced', () => {
     jest.useFakeTimers();
     try {
       render(<FileUpload {...defaultProps} />);
       const input = screen.getByLabelText(/Upload files/i);
-      const liveRegion = screen.getByRole('status');
+      const liveRegion = document.body.querySelector('[aria-live="polite"]') as HTMLElement;
 
       fireEvent.change(input, { target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] } });
       expect(liveRegion).toBeEmptyDOMElement();
       act(() => {
-        jest.advanceTimersByTime(100);
+        jest.advanceTimersByTime(700);
       });
       expect(liveRegion).toHaveTextContent('file-upload.added');
 
       fireEvent.change(input, { target: { files: [new File(['b'], 'b.jpg', { type: 'image/jpeg' })] } });
       expect(liveRegion).toBeEmptyDOMElement();
       act(() => {
-        jest.advanceTimersByTime(100);
+        jest.advanceTimersByTime(700);
       });
       expect(liveRegion).toHaveTextContent('file-upload.added');
     } finally {

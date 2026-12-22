@@ -478,7 +478,7 @@ describe('FileDropzone', () => {
     });
 
     render(<FileDropzone id="ann" name="file" label="Upload File" />);
-    expect(screen.getByRole('status')).toHaveTextContent('file-upload.added');
+    expect(document.body.querySelector('[aria-live="polite"]')).toHaveTextContent('file-upload.added');
   });
 
   it('renders uploaded files', () => {
