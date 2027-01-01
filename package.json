@@ -93,7 +93,7 @@
     "@storybook/addon-docs": "10.5.10",
     "@storybook/builder-vite": "10.5.10",
     "@storybook/react": "10.5.10",
-    "@storybook/react-vite": "10.5.10",
+    "@storybook/react-vite": "11.1.2",
     "@storybook/test-runner": "^0.24.4",
     "@testing-library/dom": "^9.3.4",
     "@testing-library/jest-dom": "^6.4.2",
